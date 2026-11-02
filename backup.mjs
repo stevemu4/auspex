@@ -2,7 +2,7 @@ import {getStore} from '@edgeone/pages-blob';
 import {randomUUID} from 'node:crypto';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {seal,unseal,sha256,keyFromEnv,safeKey,fullList,retention} from './backup-core.mjs';
+import {seal,unseal,sha256,keyFromEnv,safeKey,fullList,retention,pool} from './backup-core.mjs';
 const env=process.env,mode=process.argv[2]||'backup';
 const key=keyFromEnv(env.AUSPEX_BACKUP_KEY);
 if(!env.EDGEONE_API_TOKEN||!env.EDGEONE_PROJECT_ID)throw Error('BLOB_CREDENTIALS_REQUIRED');
@@ -28,14 +28,14 @@ async function restore(){
 }
 async function backup(){
  const at=new Date().toISOString(),root='backups-v1/'+at.slice(0,10)+'/'+randomUUID(),entries=[];
- const beforeBlob=(await fullList(source)).filter(business),beforeDb=await dbKeys();
- async function save(kind,k,b){safeKey(k);const object=String(entries.length).padStart(6,'0')+'.enc';await privateSet(root+'/'+object,seal(b,key));entries.push({kind,key:k,object,sha256:sha256(b),bytes:b.length});}
- for(const k of beforeDb)await save('database',k,await dbGet(k));
- for(const b of beforeBlob)await save('blob',b.key,await binary(source,b.key));
+ const beforeBlob=(await fullList(source)).filter(business),beforeDb=await dbKeys();let sequence=0;
+ async function save(kind,k,b){safeKey(k);const object=String(sequence++).padStart(6,'0')+'.enc';await privateSet(root+'/'+object,seal(b,key));entries.push({kind,key:k,object,sha256:sha256(b),bytes:b.length});}
+ await pool(beforeDb,async k=>save('database',k,await dbGet(k)));
+ await pool(beforeBlob,async b=>save('blob',b.key,await binary(source,b.key)));
  await save('schema','cloudbase-objects.sql',await readFile(new URL('./cloudbase-objects.sql',import.meta.url)));
  // Logical snapshot only: compare complete listings and database payload hashes twice.
  if(JSON.stringify(await dbKeys())!==JSON.stringify(beforeDb))throw Error('SOURCE_CHANGED');
- for(const e of entries.filter(e=>e.kind==='database'))if(sha256(await dbGet(e.key))!==e.sha256)throw Error('SOURCE_CHANGED');
+ await pool(entries.filter(e=>e.kind==='database'),async e=>{if(sha256(await dbGet(e.key))!==e.sha256)throw Error('SOURCE_CHANGED');});
  if(JSON.stringify((await fullList(source)).filter(business))!==JSON.stringify(beforeBlob))throw Error('SOURCE_CHANGED');
  const manifest={format:1,root,at,namespace:env.AUSPEX_CLOUDBASE_NAMESPACE,consistency:'double-read-stable-logical-export',entries};
  await privateSet(root+'/manifest.enc',seal(Buffer.from(JSON.stringify(manifest)),key));
