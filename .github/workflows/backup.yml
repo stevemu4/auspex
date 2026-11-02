@@ -1,0 +1,38 @@
+name: AUSPEX encrypted backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 19 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: auspex-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: vars.AUSPEX_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EDGEONE_PROJECT_ID: ${{ vars.EDGEONE_PROJECT_ID }}
+      EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+      AUSPEX_CLOUDBASE_ENV_ID: ${{ vars.AUSPEX_CLOUDBASE_ENV_ID }}
+      AUSPEX_CLOUDBASE_NAMESPACE: ${{ vars.AUSPEX_CLOUDBASE_NAMESPACE }}
+      AUSPEX_CLOUDBASE_API_KEY: ${{ secrets.AUSPEX_CLOUDBASE_API_KEY }}
+      AUSPEX_BACKUP_KEY: ${{ secrets.AUSPEX_BACKUP_KEY }}
+      AUSPEX_BACKUP_PRUNE: ${{ vars.AUSPEX_BACKUP_PRUNE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node backup.mjs
+      - name: Notify failure
+        if: failure()
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SIGN_SECRET: ${{ secrets.FEISHU_SIGN_SECRET }}
+        run: node --input-type=module -e 'import {notify} from "./monitor-core.mjs"; console.log(await notify("自动备份失败，请检查私有运维仓库的运行记录。"));'
