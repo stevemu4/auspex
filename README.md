@@ -28,7 +28,7 @@ GitHub cron 使用 UTC。定时工作流可能延迟，不能承诺整点 SLA。
 - `AUSPEX_CLOUDBASE_API_KEY`：备份逻辑对象所需服务端权限。后续宜限制为只读导出身份；当前既有 RPC key 权限较大，配置前确认 GitHub Secrets 为所选私有仓库。
 - `AUSPEX_BACKUP_KEY`：随机32字节 base64，加密用。另存用户密码管理器；丢失后无法解密。轮换前保留旧钥以读取旧快照。
 - `TENCENT_SECRET_ID / TENCENT_SECRET_KEY`：独立只读 CAM 账号，最少 `tcb:DescribeEnvAccountCircle` 与 `tcb:DescribeCreditsUsageDetail`，不使用临时CLI钥。2026-11-02已用专用只读账号验证两项真实API；账期2026-11-02至2026-12-02，用量存在统计延迟。
-- `FEISHU_WEBHOOK / FEISHU_SIGN_SECRET`：用户指定接收群后再配；未配置会显示 unconfigured，不冒充已通知。
+- `FEISHU_WEBHOOK / FEISHU_SIGN_SECRET`：用户指定接收群后再配；未配置会显示 unconfigured，不冒充已通知。云函数也有即时失败/批次未完成通知入口；接群时须在 CloudBase 函数环境变量同样配置，并验证送达。
 
 网站的手动启动可选接入 `AUSPEX_OPS_REPOSITORY=owner/repo` 和单仓库 Actions write 的 `AUSPEX_GITHUB_ACTIONS_TOKEN`。不要将个人CLI全权限令牌长期放到网站。未配置时网站按钮会立即执行一步，并明确提示批次未接通；GitHub 的 Run workflow 可独立运行整批。
 
