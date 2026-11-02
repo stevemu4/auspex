@@ -31,13 +31,13 @@ async function backup(){
  const at=new Date().toISOString(),root='backups-v1/'+at.slice(0,10)+'/'+randomUUID(),entries=[];
  const beforeBlob=(await fullList(source)).filter(business),beforeDb=await dbKeys();let sequence=0;console.log(JSON.stringify({stage:'inventory',database:beforeDb.length,blob:beforeBlob.length}));
  async function save(kind,k,b){safeKey(k);const object=String(sequence++).padStart(6,'0')+'.enc';await privateSet(root+'/'+object,seal(b,key));entries.push({kind,key:k,object,sha256:sha256(b),bytes:b.length});if(entries.length%200===0)console.log(JSON.stringify({stage:'encrypted-upload',objects:entries.length}));}
- await pool(beforeDb,async k=>save('database',k,await dbGet(k)));
- await pool(beforeBlob,async b=>save('blob',b.key,await binary(source,b.key)));
+ await pool(beforeDb,async k=>save('database',k,await dbGet(k)),8);
+ await pool(beforeBlob,async b=>save('blob',b.key,await binary(source,b.key)),8);
  await save('schema','cloudbase-objects.sql',await readFile(new URL('./cloudbase-objects.sql',import.meta.url)));
  console.log(JSON.stringify({stage:'verify-source',objects:entries.length}));
  // Logical snapshot only: compare complete listings and database payload hashes twice.
  if(JSON.stringify(await dbKeys())!==JSON.stringify(beforeDb))throw Error('SOURCE_CHANGED');
- await pool(entries.filter(e=>e.kind==='database'),async e=>{if(sha256(await dbGet(e.key))!==e.sha256)throw Error('SOURCE_CHANGED');});
+ await pool(entries.filter(e=>e.kind==='database'),async e=>{if(sha256(await dbGet(e.key))!==e.sha256)throw Error('SOURCE_CHANGED');},8);
  if(JSON.stringify((await fullList(source)).filter(business))!==JSON.stringify(beforeBlob))throw Error('SOURCE_CHANGED');
  const manifest={format:1,root,at,namespace:env.AUSPEX_CLOUDBASE_NAMESPACE,consistency:'double-read-stable-logical-export',entries};
  await privateSet(root+'/manifest.enc',seal(Buffer.from(JSON.stringify(manifest)),key));
