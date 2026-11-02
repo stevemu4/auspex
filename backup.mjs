@@ -30,11 +30,12 @@ async function restore(){
 }
 async function backup(){
  const at=new Date().toISOString(),root='backups-v1/'+at.slice(0,10)+'/'+randomUUID(),entries=[];
+ await privateSet('operations-v1/write-check.enc',seal(Buffer.from(at),key));console.log(JSON.stringify({stage:'write-access-verified'}));
  const previous=await manifestsFrom(await fullList(target,'backups-v1/'));const reusable=new Map();for(const m of previous)for(const e of m.entries)reusable.set(e.sha256+':'+e.bytes,entryObjectKey(m,e));let reused=0;
- const beforeBlob=(await fullList(source)).filter(business),beforeDb=await dbKeys();let sequence=0;console.log(JSON.stringify({stage:'inventory',database:beforeDb.length,blob:beforeBlob.length}));
+ const beforeBlob=(await fullList(source)).filter(business),beforeDb=await dbKeys();let sequence=0,uploadedBytes=0;console.log(JSON.stringify({stage:'inventory',database:beforeDb.length,blob:beforeBlob.length}));
  async function save(kind,k,b){safeKey(k);const digest=sha256(b),cached=reusable.get(digest+':'+b.length);let ref;
   if(cached){const existing=unseal(await binary(target,cached),key);if(sha256(existing)!==digest||existing.length!==b.length)throw Error('BACKUP_VERIFY_FAILED');ref=cached;reused++;}
-  else{ref=root+'/'+String(sequence++).padStart(6,'0')+'.enc';await privateSet(ref,seal(b,key));}
+  else{ref=root+'/'+String(sequence++).padStart(6,'0')+'.enc';const encrypted=seal(b,key);await privateSet(ref,encrypted);uploadedBytes+=encrypted.length;}
   entries.push({kind,key:k,ref,sha256:digest,bytes:b.length});if(entries.length%200===0)console.log(JSON.stringify({stage:'encrypted-snapshot',objects:entries.length,reused}));}
 
  await pool(beforeDb,async k=>save('database',k,await dbGet(k)),8);
@@ -52,7 +53,7 @@ async function backup(){
  const listing=await fullList(target,'backups-v1/'),manifests=await manifestsFrom(listing);
  const expired=retention(manifests),pruneKeys=retentionObjects(manifests,listing);
  if(env.AUSPEX_BACKUP_PRUNE==='true')await pool(pruneKeys,k=>retryTransient(()=>target.delete(k)),4);
- console.log(JSON.stringify({state:'backup-verified',objects:entries.length,reused,uploaded:sequence,retentionCandidates:expired.length,prunedObjects:env.AUSPEX_BACKUP_PRUNE==='true'?pruneKeys.length:0}));
+ console.log(JSON.stringify({state:'backup-verified',objects:entries.length,reused,uploaded:sequence,uploadedBytes,retentionCandidates:expired.length,prunedObjects:env.AUSPEX_BACKUP_PRUNE==='true'?pruneKeys.length:0}));
 }
 try{if(mode==='restore')await restore();else if(mode==='backup')await backup();else throw Error('INVALID_MODE');}
 catch(error){const code=/^[A-Z_0-9]+$/.test(error?.message||'')?error.message:/^[A-Z_]+$/.test(error?.code||'')?error.code:'BACKUP_OR_RESTORE_FAILED';if(mode==='backup')await source.setJSON('operations-v1/backup.json',{at:new Date().toISOString(),state:'failed',code:'BACKUP_FAILED'},{cacheControl:'private, no-store'}).catch(()=>{});const status=/^(?:PagesBlob: )?(?:COS returned |HTTP_)(\d+)/.exec(error?.message||'')?.[1];console.error(status?code+'_HTTP_'+status:code);process.exitCode=1;}
