@@ -19,3 +19,18 @@ export async function retryTransient(fn,wait=ms=>new Promise(r=>setTimeout(r,ms)
   await wait(1000*2**attempt);
  }
 }
+
+const backupRoot=/^backups-v1\/\d{4}-\d{2}-\d{2}\/[a-f0-9-]{36}$/;
+const backupObject=/^backups-v1\/\d{4}-\d{2}-\d{2}\/[a-f0-9-]{36}\/\d{6}\.enc$/;
+export function entryObjectKey(manifest,entry){const ref=manifest.format===1?manifest.root+'/'+entry.object:entry.ref;if(!backupObject.test(ref||''))throw Error('INVALID_MANIFEST_REFERENCE');return ref;}
+export function validateManifest(m){
+ if(![1,2].includes(m?.format)||!backupRoot.test(m.root||'')||!Number.isFinite(Date.parse(m.at))||!Array.isArray(m.entries)||!m.entries.length)throw Error('INVALID_MANIFEST');
+ const seen=new Set();for(const e of m.entries){if(!['database','blob','schema'].includes(e.kind)||!Number.isSafeInteger(e.bytes)||e.bytes<0||!/^[a-f0-9]{64}$/.test(e.sha256||''))throw Error('INVALID_MANIFEST');safeKey(e.key);entryObjectKey(m,e);const id=e.kind+'/'+e.key;if(seen.has(id))throw Error('INVALID_MANIFEST');seen.add(id);}
+ if(m.format===2&&(!Array.isArray(m.managedRoots)||m.managedRoots.some(r=>!backupRoot.test(r))))throw Error('INVALID_MANIFEST');return m;
+}
+/** Prune only objects from known completed snapshots; preserve all live shared references. */
+export function retentionObjects(manifests,listing){
+ manifests.forEach(validateManifest);const expired=new Set(retention(manifests).map(m=>m.root)),kept=manifests.filter(m=>!expired.has(m.root));
+ const managed=new Set(manifests.flatMap(m=>[m.root,...(m.managedRoots||[])]));const live=new Set(kept.flatMap(m=>[m.root+'/manifest.enc',...m.entries.map(e=>entryObjectKey(m,e))]));
+ return listing.map(b=>b.key).filter(k=>managed.has(k.slice(0,k.lastIndexOf('/')))&&!live.has(k)&&(backupObject.test(k)||k.endsWith('/manifest.enc'))).sort();
+}

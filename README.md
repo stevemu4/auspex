@@ -30,7 +30,7 @@ GitHub cron 使用 UTC。定时工作流可能延迟，不能承诺整点 SLA。
 - `TENCENT_SECRET_ID / TENCENT_SECRET_KEY`：独立只读 CAM 账号，最少 `tcb:DescribeEnvAccountCircle` 与 `tcb:DescribeCreditsUsageDetail`，不使用临时CLI钥。2026-11-02已用专用只读账号验证两项真实API；账期2026-11-02至2026-12-02，用量存在统计延迟。
 - `FEISHU_WEBHOOK / FEISHU_SIGN_SECRET`：用户指定接收群后再配；未配置会显示 unconfigured，不冒充已通知。云函数也有即时失败/批次未完成通知入口；接群时须在 CloudBase 函数环境变量同样配置，并验证送达。
 
-网站的手动启动可选接入 `AUSPEX_OPS_REPOSITORY=owner/repo` 和单仓库 Actions write 的 `AUSPEX_GITHUB_ACTIONS_TOKEN`。不要将个人CLI全权限令牌长期放到网站。未配置时网站按钮会立即执行一步，并明确提示批次未接通；GitHub 的 Run workflow 可独立运行整批。
+网站已接入（2026-11-02，令牌有效期至2027-11-02） `AUSPEX_OPS_REPOSITORY=owner/repo` 和单仓库 Actions write 的 `AUSPEX_GITHUB_ACTIONS_TOKEN`。不要将个人CLI全权限令牌长期放到网站。未配置时网站按钮会立即执行一步，并明确提示批次未接通；GitHub 的 Run workflow 可独立运行整批。
 
 ## 备份、恢复与限制
 
@@ -38,7 +38,7 @@ GitHub cron 使用 UTC。定时工作流可能延迟，不能承诺整点 SLA。
 
 这是应用逻辑备份：CloudBase 当前 namespace 的完整 archive/collection 对象（包括所有历史版本）、原 Blob 全部业务对象（包括图片、账号、权限、私人方案）及 SQL/RPC 定义。不是完整 PostgreSQL 集群物理备份，不含云账号系统表。`operations-v1` 运维快照排除以避免监控刷新干扰。
 
-备份并发上限8，恢复并发上限4；首次GitHub实跑使用前一版4并发，后续8并发已做上限和完整等待测试，真实耗时需后续运行观察。按两次完整列表、Blob ETag 和数据库对象摘要核对变化；源发生变动会失败，不发布完整清单。该检查不提供数据库事务级一致性；首次恢复/重要升级时须暂停业务写入。每个对象独立 AES-256-GCM 加密，清单也加密，上传后读回验证。
+备份并发上限8，恢复并发上限4。格式2完整清单引用已有的相同内容加密对象，只上传新增或变化内容；每次仍读取并解密校验复用对象。恢复兼容格式1；保留策略先计算所有保留清单的引用，再清理不再引用的对象，绝不删除仍被其他快照引用的图片。未完成上传不自动删除。按两次完整列表、Blob ETag 和数据库对象摘要核对变化；源发生变动会失败，不发布完整清单。该检查不提供数据库事务级一致性；首次恢复/重要升级时须暂停业务写入。每个对象独立 AES-256-GCM 加密，清单也加密，上传后读回验证。
 
 恢复演练设置 `AUSPEX_RESTORE_MANIFEST`（完整快照的 manifest.enc key）、`AUSPEX_RESTORE_DIR`（尚不存在的本地目录），执行 `node backup.mjs restore`。拒绝已有目标、路径穿越、摘要错误和错误密钥；不自动覆盖生产。恢复到云端必须先在隔离 namespace 验证仓储读取、历史版本、原图、账号和私有方案的对应关系，再选择正式维护窗口。
 
