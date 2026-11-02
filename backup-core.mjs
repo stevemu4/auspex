@@ -7,13 +7,13 @@ export function safeKey(key){if(typeof key!=='string'||!key||key.startsWith('/')
 export function weeklyKey(date){const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(+d))throw Error('INVALID_DATE');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);}
 /** Keep latest snapshot per each of 7 dates and latest snapshot in each of 4 weeks. */
 export function retention(manifests){const daily=new Set(),weekly=new Set(),keep=new Set();for(const m of [...manifests].sort((a,b)=>b.at.localeCompare(a.at))){const day=m.at.slice(0,10),week=weeklyKey(day);if(!daily.has(day)&&daily.size<7){daily.add(day);keep.add(m.root);}if(!weekly.has(week)&&weekly.size<4){weekly.add(week);keep.add(m.root);}}return manifests.filter(m=>!keep.has(m.root));}
-export async function fullList(store,prefix=''){const out=[];let cursor;const seen=new Set();do{const page=await store.list({prefix,paginate:false,limit:200,cursor,consistency:'strong'});out.push(...page.blobs);cursor=page.cursor;if(cursor){if(seen.has(cursor))throw Error('PAGINATION_LOOP');seen.add(cursor);}}while(cursor);if(new Set(out.map(x=>x.key)).size!==out.length)throw Error('DUPLICATE_KEYS');return out.sort((a,b)=>a.key.localeCompare(b.key));}
+export async function fullList(store,prefix=''){const out=[];let cursor;const seen=new Set();do{const page=await retryTransient(()=>store.list({prefix,paginate:false,limit:200,cursor,consistency:'strong'}));out.push(...page.blobs);cursor=page.cursor;if(cursor){if(seen.has(cursor))throw Error('PAGINATION_LOOP');seen.add(cursor);}}while(cursor);if(new Set(out.map(x=>x.key)).size!==out.length)throw Error('DUPLICATE_KEYS');return out.sort((a,b)=>a.key.localeCompare(b.key));}
 
 export async function pool(items,fn,concurrency=4){let cursor=0;await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{for(;;){const index=cursor++;if(index>=items.length)return;await fn(items[index],index);}}));}
 
 export async function retryTransient(fn,wait=ms=>new Promise(r=>setTimeout(r,ms))){
  for(let attempt=0;;attempt++)try{return await fn();}catch(error){
-  const status=Number(/^(?:COS returned |HTTP_)(\d+)/.exec(error?.message||'')?.[1]);
+  const status=Number(/^(?:PagesBlob: )?(?:COS returned |HTTP_)(\d+)/.exec(error?.message||'')?.[1]);
   const retryable=['TypeError','TimeoutError','AbortError'].includes(error?.name)||[0,408,429,500,502,503,504].includes(status);
   if(!retryable||attempt>=2)throw error;
   await wait(1000*2**attempt);

@@ -50,4 +50,4 @@ async function backup(){
  console.log(JSON.stringify({state:'backup-verified',objects:entries.length,retentionCandidates:expired.length,pruned:env.AUSPEX_BACKUP_PRUNE==='true'}));
 }
 try{if(mode==='restore')await restore();else if(mode==='backup')await backup();else throw Error('INVALID_MODE');}
-catch(error){const code=/^[A-Z_0-9]+$/.test(error?.message||'')?error.message:/^[A-Z_]+$/.test(error?.code||'')?error.code:'BACKUP_OR_RESTORE_FAILED';if(mode==='backup')await source.setJSON('operations-v1/backup.json',{at:new Date().toISOString(),state:'failed',code:'BACKUP_FAILED'},{cacheControl:'private, no-store'}).catch(()=>{});console.error(code);process.exitCode=1;}
+catch(error){const code=/^[A-Z_0-9]+$/.test(error?.message||'')?error.message:/^[A-Z_]+$/.test(error?.code||'')?error.code:'BACKUP_OR_RESTORE_FAILED';if(mode==='backup')await source.setJSON('operations-v1/backup.json',{at:new Date().toISOString(),state:'failed',code:'BACKUP_FAILED'},{cacheControl:'private, no-store'}).catch(()=>{});const status=/^(?:PagesBlob: )?(?:COS returned |HTTP_)(\d+)/.exec(error?.message||'')?.[1];console.error(status?code+'_HTTP_'+status:code);process.exitCode=1;}
