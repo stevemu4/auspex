@@ -9,7 +9,7 @@ export function weeklyKey(date){const d=new Date(date+'T00:00:00Z');if(!Number.i
 export function retention(manifests){const daily=new Set(),weekly=new Set(),keep=new Set();for(const m of [...manifests].sort((a,b)=>b.at.localeCompare(a.at))){const day=m.at.slice(0,10),week=weeklyKey(day);if(!daily.has(day)&&daily.size<7){daily.add(day);keep.add(m.root);}if(!weekly.has(week)&&weekly.size<4){weekly.add(week);keep.add(m.root);}}return manifests.filter(m=>!keep.has(m.root));}
 export async function fullList(store,prefix=''){const out=[];let cursor;const seen=new Set();do{const page=await retryTransient(()=>store.list({prefix,paginate:false,limit:200,cursor,consistency:'strong'}));out.push(...page.blobs);cursor=page.cursor;if(cursor){if(seen.has(cursor))throw Error('PAGINATION_LOOP');seen.add(cursor);}}while(cursor);if(new Set(out.map(x=>x.key)).size!==out.length)throw Error('DUPLICATE_KEYS');return out.sort((a,b)=>a.key.localeCompare(b.key));}
 
-export async function pool(items,fn,concurrency=4){let cursor=0;await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{for(;;){const index=cursor++;if(index>=items.length)return;await fn(items[index],index);}}));}
+export async function pool(items,fn,concurrency=4){let cursor=0,error;await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{while(!error){const index=cursor++;if(index>=items.length)return;try{await fn(items[index],index);}catch(e){error??=e;}}}));if(error)throw error;}
 
 export async function retryTransient(fn,wait=ms=>new Promise(r=>setTimeout(r,ms))){
  for(let attempt=0;;attempt++)try{return await fn();}catch(error){
