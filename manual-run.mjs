@@ -4,5 +4,7 @@ import {createRunner} from './runner.cjs';
 try{
  const result=await createRunner({env:{...process.env,AUSPEX_SCHEDULE_WINDOW:'false'},windowMs:840000})();
  console.log(JSON.stringify(result));
- if(!['done','idle','budget_reached'].includes(result.state))process.exitCode=1;
+ const bounded=result.state==='incomplete'&&['TIME_LIMIT','STEP_LIMIT'].includes(result.reason);
+ if(!['done','idle','budget_reached'].includes(result.state)&&!bounded)process.exitCode=1;
 }catch{console.error('COLLECTION_BATCH_FAILED');process.exitCode=1;}
+
