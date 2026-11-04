@@ -1,8 +1,8 @@
 'use strict';
 const ENDPOINT='https://auspex-ai.cn/api/collection/tick';
-const STATES=new Set(['paused','idle','busy','queued','running','done','partial','budget','source-missing','cooldown','waiting']);
+const STATES=new Set(['paused','idle','busy','queued','running','done','budget_reached','partial','budget','source-missing','cooldown','waiting']);
 const STEPS=new Set(['supplement','source','review','analysis','image','apply']);
-const STOP=new Set(['paused','idle','busy','done','partial','cooldown','waiting']);
+const STOP=new Set(['paused','idle','busy','done','budget_reached','partial','cooldown','waiting']);
 async function readResult(response){
  if(!response.body)throw Error('INVALID_RESPONSE');
  const reader=response.body.getReader(),chunks=[];let length=0;
@@ -12,7 +12,7 @@ async function readResult(response){
  return {state:value.state,...(STEPS.has(value.step)?{step:value.step}:{}),...(typeof value.until==='string'&&Number.isFinite(Date.parse(value.until))?{until:value.until}:{})};
 }
 function inWindow(now){const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return m>=580&&m<690;}
-function createRunner({env=process.env,fetchImpl=globalThis.fetch,log=console.log,timeoutMs=100000,now=Date.now,maxSteps=100,windowMs=Number(env.AUSPEX_RUN_WINDOW_MS||110000)}={}){
+function createRunner({env=process.env,fetchImpl=globalThis.fetch,log=console.log,timeoutMs=150000,now=Date.now,maxSteps=100,windowMs=Number(env.AUSPEX_RUN_WINDOW_MS||110000)}={}){
  return async function run(){
   if(env.AUSPEX_SCHEDULER_ENABLED!=='true')return {state:'disabled'};
   // Explicit manual workflow can opt out using its server-side environment, never event input.
