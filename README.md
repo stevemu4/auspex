@@ -4,13 +4,13 @@
 
 ## 计划与开关
 
-| 工作流 | 北京时间 | 默认行为 |
-| --- | --- | --- |
-| independent watchdog | 每天 11:30 | 只读状态、每日深度检查、余额检查；缺配置明确失败 |
-| encrypted backup | 每天 03:20；13:20补跑 | `AUSPEX_BACKUP_ENABLED=true` 才运行 |
-| quota snapshot | 每天 11:25 | `AUSPEX_QUOTA_ENABLED=true` 才运行 |
-| manual collection batch | 手动 Run workflow | `AUSPEX_COLLECTION_ENABLED=true` 才运行；最长14分钟，保留任务进度 |
-| 轻量 ping | 每10分钟 | `AUSPEX_PING_ENABLED=true` 才运行；两次检查失败告警 |
+| 工作流                  | 北京时间              | 默认行为                                                          |
+| ----------------------- | --------------------- | ----------------------------------------------------------------- |
+| independent watchdog    | 每天 11:30            | 只读状态、每日深度检查、余额检查；缺配置明确失败                  |
+| encrypted backup        | 每天 03:20；13:20补跑 | `AUSPEX_BACKUP_ENABLED=true` 才运行                               |
+| quota snapshot          | 每天 11:25            | `AUSPEX_QUOTA_ENABLED=true` 才运行                                |
+| manual collection batch | 手动 Run workflow     | `AUSPEX_COLLECTION_ENABLED=true` 才运行；最长14分钟，保留任务进度 |
+| 轻量 ping               | 每10分钟              | `AUSPEX_PING_ENABLED=true` 才运行；两次检查失败告警               |
 
 GitHub cron 使用 UTC。定时工作流可能延迟，不能承诺整点 SLA。高频工作流会使用 Actions 运行额度；开通前查看账号额度和预算，不自动启用额外付费。应用采集主计划仍使用 CloudBase，每日09:40、10:10，11:10至23:10每半小时补偿（先读Blob状态跳过已完成/未到期任务），不能同时启用另一套主计划。
 
