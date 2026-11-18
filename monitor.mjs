@@ -70,7 +70,7 @@ try {
         "近七日记录：" +
           (status?.history?.filter((x) => x?.state === "done" && x.finishedAt && !x.failures)
             .length || 0) +
-          "/7 日任务完整完成。今日备份及深度检查通过；空缺日期不计成功。",
+          "/7 日任务完整完成。今日深度检查通过。",
         env,
       )
     ).state;

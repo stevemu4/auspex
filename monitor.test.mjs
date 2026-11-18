@@ -21,7 +21,11 @@ test("missing, partial and stale execution never pass watchdog", () => {
   assert.ok(
     inspectStatus({ ...good, collection: { ...good.collection, state: "partial" } }, now).length,
   );
-  assert.ok(inspectStatus({ ...good, backup: { state: "ok", at: "2020-01-01" } }, now).length);
+});
+test("manual backup status does not affect the daily watchdog", () => {
+  for (const backup of [undefined, { state: "failed" }, { state: "ok", at: "2020-01-01" }]) {
+    assert.deepEqual(inspectStatus({ ...good, backup }, now), []);
+  }
 });
 test("quota 50 and 80 percent thresholds", () => {
   for (const n of [50, 80])

@@ -3,7 +3,6 @@ export function inspectStatus(status, now = Date.now()) {
   const issues = [],
     today = new Date(now + 28800000).toISOString().slice(0, 10),
     c = status?.collection,
-    b = status?.backup,
     q = status?.quota;
   if (!c || c.date !== today) issues.push("今日采集未留下执行记录");
   else if (c.state !== "done" || !c.finishedAt || c.failures)
@@ -11,13 +10,6 @@ export function inspectStatus(status, now = Date.now()) {
       "今日采集未完整完成：" +
         (["paused", "partial", "running", "queued"].includes(c.state) ? c.state : "unknown"),
     );
-  if (
-    !b ||
-    b.state !== "ok" ||
-    !Number.isFinite(Date.parse(b.at)) ||
-    now - Date.parse(b.at) > 26 * 3600000
-  )
-    issues.push("备份失败或超过 26 小时未更新");
   if (!q || !Number.isFinite(Date.parse(q.at)) || now - Date.parse(q.at) > 72 * 3600000)
     issues.push("CloudBase 额度数据未接入或已过期");
   else if (Number.isFinite(q.used) && Number.isFinite(q.limit) && q.limit > 0) {
