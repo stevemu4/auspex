@@ -1,0 +1,27 @@
+name: AUSPEX quota snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 3 * * *"
+permissions:
+  contents: read
+jobs:
+  quota:
+    if: vars.AUSPEX_QUOTA_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node quota.mjs
+        env:
+          TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID }}
+          TENCENT_SECRET_KEY: ${{ secrets.TENCENT_SECRET_KEY }}
+          AUSPEX_CLOUDBASE_ENV_ID: ${{ vars.AUSPEX_CLOUDBASE_ENV_ID }}
+          AUSPEX_CLOUDBASE_MONTHLY_POINTS: ${{ vars.AUSPEX_CLOUDBASE_MONTHLY_POINTS }}
+          EDGEONE_PROJECT_ID: ${{ vars.EDGEONE_PROJECT_ID }}
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}

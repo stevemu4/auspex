@@ -1,0 +1,578 @@
+{
+  "note": "构造的校验回归题集，不是真实案卷；品牌名只用于名称匹配。改提示词或校验规则前后都要跑。",
+  "sources": {
+    "A01": {
+      "id": "c1",
+      "brand": "喜茶",
+      "title": "联名甲",
+      "statuses": ["来源记载"],
+      "excerpt": true
+    },
+    "A02": {
+      "id": "c2",
+      "brand": "喜茶",
+      "title": "联名乙",
+      "statuses": ["来源记载"],
+      "excerpt": true
+    },
+    "A03": {
+      "id": "c3",
+      "brand": "古茗",
+      "title": "首日买一送一",
+      "statuses": ["仅预告"],
+      "excerpt": false
+    },
+    "A04": {
+      "id": "c4",
+      "brand": "林里LINLEE手打柠檬茶",
+      "title": "周边套餐",
+      "statuses": ["来源记载"],
+      "excerpt": true
+    },
+    "A05": {
+      "id": "c5",
+      "brand": "蜜雪冰城",
+      "title": "新品",
+      "statuses": ["待复核"],
+      "excerpt": false
+    },
+    "A06": {
+      "id": "c6",
+      "brand": "柠野",
+      "title": "限定杯套",
+      "statuses": ["来源记载", "仅预告"],
+      "excerpt": false
+    }
+  },
+  "cases": [
+    {
+      "name": "单案卷动向通过",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "同品牌两场独立联名被写进一条动向（线上出现过的形状）",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01", "A02"],
+            "text": "喜茶联名甲期间同步上线联名乙周边。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "grouping"
+      },
+      "lenient": {
+        "kinds": ["动向", "动向"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "跨案卷共同点用归纳",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "归纳",
+            "refs": ["A01", "A02"],
+            "text": "喜茶两场独立联名都配了周边。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "只引一份案卷的归纳改标为动向",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "归纳",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "动向正文出现未引用案卷的品牌",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶和古茗都在做首日优惠。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "brand"
+      },
+      "lenient": {
+        "cause": "empty"
+      }
+    },
+    {
+      "name": "品牌不一致的条目移除后保留其余",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶和古茗都在做首日优惠。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A02"],
+            "text": "喜茶推出联名乙。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "brand"
+      },
+      "lenient": {
+        "kinds": ["动向"],
+        "dropped": 1,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "给林里的建议可以不引用林里案卷",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "可借鉴",
+            "refs": ["A03"],
+            "text": "推测：林里可参考古茗的首日买一送一预告，需另看核销率。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["可借鉴"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["可借鉴"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "动向里提到林里但没有引用林里案卷",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶联名甲的周边与林里相似。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "brand"
+      },
+      "lenient": {
+        "cause": "empty"
+      }
+    },
+    {
+      "name": "竹林里这类地点词不算提到林里",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶联名甲的快闪开在竹林里。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "品牌别名同样需要引用",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A03"],
+            "text": "古茗预告首日买一送一，HEYTEA 同期也有活动。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "brand"
+      },
+      "lenient": {
+        "cause": "empty"
+      }
+    },
+    {
+      "name": "资料库以外配置的品牌按名称匹配",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶联名甲与柠野的杯套撞期。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "brand"
+      },
+      "lenient": {
+        "cause": "empty"
+      }
+    },
+    {
+      "name": "概览把含仅预告的引用说成均为来源记载（线上出现过的形状）",
+      "answer": {
+        "summary": "三条打法均为来源记载。",
+        "items": [
+          {
+            "kind": "可借鉴",
+            "refs": ["A01"],
+            "text": "推测：可借鉴联名周边。"
+          },
+          {
+            "kind": "可借鉴",
+            "refs": ["A03"],
+            "text": "推测：可借鉴首日买一送一（仅预告）。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "status"
+      },
+      "lenient": {
+        "kinds": ["可借鉴", "可借鉴"],
+        "dropped": 0,
+        "statusConflict": true
+      }
+    },
+    {
+      "name": "引用全为来源记载时概览可以这样说",
+      "answer": {
+        "summary": "两场活动均为来源记载。",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["动向"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "未提供的案卷编号",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A09"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "citation"
+      },
+      "lenient": {
+        "cause": "citation"
+      }
+    },
+    {
+      "name": "超过五个引用",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "归纳",
+            "refs": ["A01", "A02", "A03", "A04", "A05", "A06"],
+            "text": "多品牌都有活动。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "citation"
+      },
+      "lenient": {
+        "cause": "citation"
+      }
+    },
+    {
+      "name": "未知的条目类型",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "结论",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "item"
+      },
+      "lenient": {
+        "cause": "item"
+      }
+    },
+    {
+      "name": "条目超过上限",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          },
+          {
+            "kind": "动向",
+            "refs": ["A01"],
+            "text": "喜茶推出联名甲。"
+          }
+        ]
+      },
+      "strict": {
+        "cause": "items"
+      },
+      "lenient": {
+        "cause": "items"
+      }
+    },
+    {
+      "name": "没有条目但有概览",
+      "answer": {
+        "summary": "证据不足，无法归纳。",
+        "items": []
+      },
+      "strict": {
+        "kinds": [],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": [],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "引用写成顿号分隔的字符串",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "归纳",
+            "refs": "A01、A02",
+            "text": "喜茶两场独立联名都配了周边。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "建议同时提到的两个品牌都有引用",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "可借鉴",
+            "refs": ["A01", "A03"],
+            "text": "推测：喜茶的联名周边和古茗的首日预告可以组合。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["可借鉴"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["可借鉴"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    },
+    {
+      "name": "跨品牌归纳每个品牌都有引用",
+      "answer": {
+        "summary": "概览",
+        "items": [
+          {
+            "kind": "归纳",
+            "refs": ["A03", "A05"],
+            "text": "古茗与蜜雪冰城各有一条未落地或待复核的记录。"
+          }
+        ]
+      },
+      "strict": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      },
+      "lenient": {
+        "kinds": ["归纳"],
+        "dropped": 0,
+        "statusConflict": false
+      }
+    }
+  ]
+}

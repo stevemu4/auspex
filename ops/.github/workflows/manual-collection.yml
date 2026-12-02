@@ -1,0 +1,24 @@
+name: AUSPEX manual collection batch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: auspex-manual-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: vars.AUSPEX_COLLECTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node manual-run.mjs
+        env:
+          AUSPEX_SCHEDULER_ENABLED: "true"
+          AUSPEX_COLLECTION_TOKEN: ${{ secrets.AUSPEX_COLLECTION_TOKEN }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SIGN_SECRET: ${{ secrets.FEISHU_SIGN_SECRET }}

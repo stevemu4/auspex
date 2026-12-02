@@ -1,0 +1,38 @@
+name: AUSPEX independent watchdog
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * *"
+    - cron: "7,17,27,37,47,57 * * * *"
+permissions:
+  contents: read
+concurrency:
+  group: auspex-watchdog
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 3 * * *' || vars.AUSPEX_PING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .monitor-state.json
+          key: monitor-${{ github.event.schedule || 'manual' }}-${{ github.run_id }}
+          restore-keys: monitor-${{ github.event.schedule || 'manual' }}-
+      - name: Check without database polling
+        env:
+          AUSPEX_MONITOR_TOKEN: ${{ secrets.AUSPEX_MONITOR_TOKEN }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SIGN_SECRET: ${{ secrets.FEISHU_SIGN_SECRET }}
+          CHECK_MODE: ${{ github.event.schedule == '7,17,27,37,47,57 * * * *' && 'ping' || 'daily' }}
+        run: node monitor.mjs "$CHECK_MODE"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .monitor-state.json
+          key: monitor-${{ github.event.schedule || 'manual' }}-${{ github.run_id }}

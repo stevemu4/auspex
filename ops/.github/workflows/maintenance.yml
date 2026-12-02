@@ -1,0 +1,22 @@
+name: AUSPEX expired coordination cleanup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 18 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: auspex-maintenance
+  cancel-in-progress: false
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node maintenance.mjs
+        env:
+          AUSPEX_COLLECTION_TOKEN: ${{ secrets.AUSPEX_COLLECTION_TOKEN }}
