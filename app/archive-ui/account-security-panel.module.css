@@ -1,0 +1,70 @@
+.panel {
+  padding: 24px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg, 18px);
+  background: var(--ui-glass);
+  box-shadow: var(--ui-shadow);
+  margin-top: 24px;
+  color: var(--ui-ink);
+}
+.panel h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.panel p {
+  font-size: 13px;
+  color: var(--ui-muted);
+  line-height: 1.7;
+}
+.panel form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 740px;
+}
+.panel label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.panel input,
+.panel select {
+  min-height: 44px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-field);
+  color: var(--ui-ink);
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.panel button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ui-accent);
+  color: white;
+  padding: 10px 18px;
+  justify-self: start;
+  cursor: pointer;
+}
+.panel form p,
+.panel form button {
+  grid-column: 1/-1;
+}
+.panel .error {
+  color: var(--ui-danger, #b53952);
+}
+.panel button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 18px;
+  }
+  .panel form {
+    grid-template-columns: 1fr;
+  }
+}

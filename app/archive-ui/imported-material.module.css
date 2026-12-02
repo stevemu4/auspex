@@ -1,0 +1,92 @@
+.material {
+  margin: 24px 0 32px;
+  color: var(--ink, #192332);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.header {
+  padding: 18px 22px;
+  border: 1px solid #dbe2ec;
+  background: #f3f6fa;
+  border-radius: 12px;
+}
+.header span {
+  display: block;
+  font:
+    12px ui-monospace,
+    monospace;
+  color: #607086;
+  margin-bottom: 8px;
+}
+.header strong {
+  font-size: 16px;
+}
+.header p {
+  font-size: 13px;
+  color: #526078;
+  margin: 8px 0 0;
+}
+.images {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.images figure {
+  margin: 0;
+  max-width: 100%;
+}
+.images img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 640px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.images figcaption {
+  margin-top: 8px;
+  color: #607086;
+  font-size: 12px;
+}
+.section {
+  border-bottom: 1px solid #dbe2ec;
+  padding: 17px 0;
+}
+.section summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 17px;
+}
+.section dl {
+  margin: 14px 0 0;
+}
+.section dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 20px;
+  padding: 9px 0;
+}
+.section dt {
+  font-size: 13px;
+  color: #607086;
+}
+.section dd {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.origin {
+  font-size: 12px;
+  color: #607086;
+}
+@media (max-width: 600px) {
+  .section dl > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .header {
+    padding: 14px;
+  }
+}

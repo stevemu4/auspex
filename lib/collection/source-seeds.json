@@ -1,0 +1,577 @@
+[
+  {
+    "id": "rss-sec-chagee",
+    "name": "霸王茶姬（SEC 公告）",
+    "kind": "rss",
+    "config": {
+      "feedUrl": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002013649&type=6-K&dateb=&owner=include&count=20&output=atom",
+      "_aihot": {
+        "initialBackfillLimit": 4
+      }
+    },
+    "tier": "T1",
+    "owner_entity_id": "chagee",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "财报"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "mp-linlee",
+    "name": "林里（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "LINLEE林里手打柠檬茶"
+    },
+    "tier": "T1",
+    "owner_entity_id": "linlee",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-yeye",
+    "name": "爷爷不泡茶（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "爷爷不泡茶"
+    },
+    "tier": "T1",
+    "owner_entity_id": "yeye",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-chagee",
+    "name": "霸王茶姬（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "霸王茶姬"
+    },
+    "tier": "T1",
+    "owner_entity_id": "chagee",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-lelecha",
+    "name": "乐乐茶（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "乐乐茶"
+    },
+    "tier": "T1",
+    "owner_entity_id": "lelecha",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-heytea",
+    "name": "喜茶（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "喜茶"
+    },
+    "tier": "T1",
+    "owner_entity_id": "heytea",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-nayuki",
+    "name": "奈雪的茶（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "奈雪的茶"
+    },
+    "tier": "T1",
+    "owner_entity_id": "nayuki",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-mixue",
+    "name": "蜜雪冰城（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "蜜雪冰城"
+    },
+    "tier": "T1",
+    "owner_entity_id": "mixue",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-chabaidao",
+    "name": "茶百道（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "茶百道"
+    },
+    "tier": "T1",
+    "owner_entity_id": "chabaidao",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-guming",
+    "name": "古茗（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "古茗"
+    },
+    "tier": "T1",
+    "owner_entity_id": "guming",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-ningji",
+    "name": "柠季（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "柠季"
+    },
+    "tier": "T1",
+    "owner_entity_id": "ningji",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-hushang",
+    "name": "沪上阿姨（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "沪上阿姨"
+    },
+    "tier": "T1",
+    "owner_entity_id": "hushang",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-molly",
+    "name": "茉莉奶白（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "茉莉奶白"
+    },
+    "tier": "T1",
+    "owner_entity_id": "molly",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-shuyi",
+    "name": "书亦烧仙草（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "书亦烧仙草"
+    },
+    "tier": "T1",
+    "owner_entity_id": "shuyi",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "品牌"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "xhs-linlee",
+    "name": "小红书：林里",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "linlee",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-yeye",
+    "name": "小红书：爷爷不泡茶",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "yeye",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-chagee",
+    "name": "小红书：霸王茶姬",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "chagee",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-lelecha",
+    "name": "小红书：乐乐茶",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "lelecha",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-heytea",
+    "name": "小红书：喜茶",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "heytea",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-nayuki",
+    "name": "小红书：奈雪的茶",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "nayuki",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-mixue",
+    "name": "小红书：蜜雪冰城",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "mixue",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-chabaidao",
+    "name": "小红书：茶百道",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "chabaidao",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-guming",
+    "name": "小红书：古茗",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "guming",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-ningji",
+    "name": "小红书：柠季",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "ningji",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-hushang",
+    "name": "小红书：沪上阿姨",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "hushang",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-molly",
+    "name": "小红书：茉莉奶白",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "molly",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "xhs-shuyi",
+    "name": "小红书：书亦烧仙草",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "shuyi",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "mp-kamen",
+    "name": "咖门（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "咖门"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 180,
+    "tags": ["行业媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-hongcan",
+    "name": "红餐网（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "红餐网"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 180,
+    "tags": ["行业媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-canyinlaobanneican",
+    "name": "餐饮老板内参（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "餐饮老板内参"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 240,
+    "tags": ["行业媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-canyinzhiye",
+    "name": "职业餐饮网（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "职业餐饮网"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 240,
+    "tags": ["行业媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-kuaiwan",
+    "name": "筷玩思维（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "筷玩思维"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["行业媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-zhaimen",
+    "name": "窄门餐眼（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "窄门餐眼"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["数据"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-langchao",
+    "name": "浪潮新消费（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "浪潮新消费"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["消费媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-36kr-consumer",
+    "name": "36氪未来消费（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "36氪未来消费"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["消费媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-brandstar",
+    "name": "品牌星球BrandStar（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "品牌星球BrandStar"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["消费媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-fbif",
+    "name": "FBIF食品饮料创新（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "FBIF食品饮料创新"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["食品饮料"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-latepost",
+    "name": "晚点LatePost（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "晚点LatePost"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["财经媒体"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  },
+  {
+    "id": "mp-ccfa",
+    "name": "中国连锁经营协会（公众号）",
+    "kind": "mp_account",
+    "config": {
+      "nickname": "中国连锁经营协会"
+    },
+    "tier": "T2",
+    "participation_mode": "editorial",
+    "interval_minutes": 720,
+    "tags": ["协会", "数据"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false,
+    "enabled": false
+  }
+]

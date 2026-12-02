@@ -1,0 +1,923 @@
+{
+  "rows": [],
+  "stats": {
+    "baseCases": 0,
+    "coveredCases": 0,
+    "rows": 0,
+    "forms": 0,
+    "brands": 0,
+    "ipCount": 0,
+    "partnerCount": 0,
+    "sources": 0,
+    "kindCounts": {
+      "收藏周边": 0,
+      "主题包材": 0,
+      "活动物料": 0,
+      "数字周边": 0
+    }
+  },
+  "sources": {
+    "https://api.socialbeta.com/article/110904": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://cd.bendibao.com/youhui/202461/184633.shtm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://cfsn.cn/news/detail/203/246902.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://cn.mollytea.com/molly-tea-x-hello-kitty/": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://ent.cnr.cn/canyin/zixun/20240531/t20240531_526725737.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://finance.sina.cn/2024-07-24/detail-incffsef6248568.d.html?cid=76675&node_id=76675&vt=4": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://finance.sina.com.cn/jjxw/2024-02-06/doc-inahavry2083352.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://finance.sina.com.cn/jjxw/2025-02-07/doc-ineisaue7599101.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://finance.sina.com.cn/jjxw/2025-07-11/doc-inffcarf2642385.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://finance.sina.com.cn/roll/2025-03-07/doc-inenvmwf5723898.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://i.ifeng.com/c/8e6LxFTMdZG": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://ipaiban.com/topics/68809132929f409395e54e01": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://life.hsw.cn/system/2025/0710/188297.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://m.bendibao.com/show986593.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://m.chinapp.net.cn/pinpaichajiu/2025/0120/11904.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://news.hubeidaily.net/pc/c_4036179.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://news.ifeng.com/c/8p8bRb3r8t6": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://news.sina.com.cn/sx/2025-01-03/detail-inecsvus8761382.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://news.sina.com.cn/sx/2025-09-08/detail-infptzmr4765539.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://pangjing.cn/6099430-2/": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://pdf.dfcfw.com/pdf/H3_AP202601041814489859_1.pdf%3F1767519060000.pdf#page=1": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://sichuan.scol.com.cn/ggxw/202412/82869082.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/article/110843": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/19298": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/19690": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/19730": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/19753": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/19954": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20105": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20136": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20145": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20175": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20684": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20703": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20982": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/20994": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21018": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21021": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21030": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21119": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21152": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21211": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21354": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21461": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21584": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21604": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21650": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21790": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21791": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21871": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/21963": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22059": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22238": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22270": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22304": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22453": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22476": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22529": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22604": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22633": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22830": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/22973": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23073": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23093": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23098": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23139": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23188": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23273": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23279": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23293": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23332": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23380": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23398": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23424": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23490": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23526": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23726": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/23764": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24000": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24208": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24231": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24342": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24394": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24399": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24600": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24699": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24775": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24840": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24852": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/24881": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25015": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25027": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25029": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25075": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25220": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25284": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25310": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25364": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25398": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25473": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25488": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25599": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25613": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25624": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25664": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25747": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25830": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25908": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/25916": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26091": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26106": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26116": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26134": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26153": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26194": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26241": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26271": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26290": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26304": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26398": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26427": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26565": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26582": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26592": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26649": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26685": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://socialbeta.com/campaign/26686": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://static.nfnews.com/content/202401/20/c8525182.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://static.nfnews.com/content/202401/31/c8562297.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://static.nfnews.com/content/202503/24/c11112139.html?enterColumnId=49930": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://sw.wuhan.gov.cn/xwdt/mtbd/202409/t20240928_2461288.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://wap.zhengguannews.cn/html/zgh/308715.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.36kr.com/p/3255504982877443": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.36kr.com/p/3560678475005059": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.4anet.com/p/01jw5k8zapmhq0ccmhrqm8hw05": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.4anet.com/p/01jwfzqtgs9b555rh87m5nmw86": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.4anet.com/p/01k9c74p5ysxr0jbwdh8qx2kg4": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.4anet.com/p/01kcray75b5n87g48rkxh32qdg": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.bilibili.com/opus/883038425588957206": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.bilibili.com/opus/970198258569707544": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.bjnews.com.cn/detail/1748441674168140.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.cfsn.cn/news/detail/36/268157.html?view=pc": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.chagee.com.sg/zh-sg/about/history/2024": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.chinanews.com/sh/2025/12-11/10531441.shtml": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.cqn.com.cn/mclz/content/2024-01/31/content_9025445.htm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.cqn.com.cn/mclz/content/2024-08/05/content_9059587.htm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.cqn.com.cn/mclz/content/2025-01/03/content_9085690.htm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.ctdsb.net/c1666_202408/2213384.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.ctdsb.net/c1666_202508/2512301.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.ctdsb.net/c1734_202508/2502524.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.digitaling.com/projects/277150.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.digitaling.com/projects/307229.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.drinknewspaper.com/news/294.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.foodaily.com/articles/38836": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.foodaily.com/articles/39010": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.foodtalks.cn/fbifwowfoodawards/gallery/wowmarketing/detail/7140": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.goodideamedia.com/work/heytea-kusama/": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.onsiteclub.com/case/CHAGEE-Art-Exhibition-SHANGHAI-2024-12-11": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.onsiteclub.com/case/CHAGEE-GIANT-IGLOO-POP-UP-STORE-CHONGQIN-2024-8-29": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.onsiteclub.com/case/GUANGXI-MUSEUM-CHAGEE-EXHIBITION-NN-2025-2-10": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.qieyou.com/content/147297": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sina.cn/news/detail/5110335537155497.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sina.cn/news/detail/5164054583444449.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sina.cn/news/detail/5203590014306802.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sina.cn/news/detail/5216545922091738.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sina.cn/news/detail/5244146388305086.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sohu.com/a/754543514_121124455": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sohu.com/a/772288034_350514": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sohu.com/a/790936150_391486": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sznews.com/news/content/mb/2024-04/30/content_30908976.htm?cxid=sssd": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.sznews.com/news/content/mb/2024-11/08/content_31323383.htm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.taptap.cn/moment/618408103389430486": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.taptap.cn/moment/664559645695675443": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.toodaylab.com/82582": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.weibo.com/1704709632/PvQZ4DKsF?mod=weibotime": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.yilantop.com/news/43259": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.yilantop.com/news/62747": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://www.zhaoguang.com/anli/detail/32187": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://xa.bendibao.com/youhui/2025317/139225.shtm": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    },
+    "https://yanfa.foodmate.net/news/show-1578.html": {
+      "title": "",
+      "publisher": "",
+      "publishedDate": ""
+    }
+  },
+  "kinds": [],
+  "roles": []
+}

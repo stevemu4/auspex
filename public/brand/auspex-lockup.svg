@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 132" width="540" height="132" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <!-- templum mark -->
+  <rect x="34" y="38" width="60" height="60" fill="none" stroke="#1B1D23" stroke-width="3.6"/>
+  <line x1="64" y1="38" x2="64" y2="98" stroke="#1B1D23" stroke-width="2.2"/>
+  <line x1="34" y1="68" x2="94" y2="68" stroke="#1B1D23" stroke-width="2.2"/>
+  <circle cx="49" cy="53" r="5.8" fill="#A9711A"/>
+
+  <!-- wordmark -->
+  <text x="130" y="82" font-size="46" font-weight="600" letter-spacing="5" fill="#1B1D23">AUSPEX</text>
+  <text x="132" y="110" font-size="17" font-weight="500" fill="#34317A" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">反推台</text>
+  <line x1="186" y1="97" x2="186" y2="112" stroke="#C9CAC4" stroke-width="1"/>
+  <text x="198" y="110" font-size="11" letter-spacing="2.5" fill="#6B6F78" font-family="'SF Mono','JetBrains Mono',Menlo,Consolas,monospace">REVERSE BRIEF BENCH</text>
+</svg>

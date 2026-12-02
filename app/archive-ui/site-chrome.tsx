@@ -1,0 +1,282 @@
+"use client";
+import { cabinetHistoryAvailable } from "./cabinet-history";
+import { LinkFeedback } from "./navigation-feedback";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import s from "./site-chrome.module.css";
+
+export interface SiteViewer {
+  displayName: string;
+  email?: string;
+  isAdmin: boolean;
+  canEditArchive?: boolean;
+  privateRooms?: boolean;
+}
+export function SiteHeader({
+  viewer,
+  preview = false,
+  onIngest,
+  compareCount = 0,
+}: {
+  viewer?: SiteViewer;
+  preview?: boolean;
+  onIngest?: () => void;
+  compareCount?: number;
+}) {
+  const identity = viewer?.email ?? viewer?.displayName;
+  const [profile, setProfile] = useState<{
+    identity: string;
+    privateRooms: boolean;
+    nickname: string;
+    avatar: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!identity) return;
+    const c = new AbortController();
+    let seq = 0;
+    const load = () => {
+      const ticket = ++seq;
+      void fetch("/api/account/profile", { signal: c.signal, cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) return;
+          const d = await r.json();
+          if (ticket === seq && !c.signal.aborted)
+            setProfile({
+              identity,
+              nickname: d.nickname,
+              avatar: d.avatar,
+              privateRooms: d.privateRooms === true,
+            });
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("auspex-profile-updated", load);
+    return () => {
+      c.abort();
+      window.removeEventListener("auspex-profile-updated", load);
+    };
+  }, [identity]);
+  const currentProfile = profile?.identity === identity ? profile : null;
+  const name = currentProfile?.nickname || viewer?.displayName || "";
+  const path = usePathname();
+  const router = useRouter();
+  const search = useSearchParams();
+  const active =
+    path.includes("/workbench") || path.endsWith("/research")
+      ? "/workbench"
+      : path.startsWith("/c/") && search.get("from") === "calendar"
+        ? "/calendar"
+        : path.startsWith("/c/") || path.startsWith("/b/")
+          ? "/"
+          : path;
+  const menu = useRef<HTMLDetailsElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      if (menu.current && !menu.current.contains(e.target as Node)) menu.current.open = false;
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const sync = () => {
+      setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+    };
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [compareCount]);
+
+  const closeMenu = () => {
+    if (menu.current) menu.current.open = false;
+  };
+  async function logout() {
+    if (busy || preview) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch("/api/auth/logout", { method: "POST" });
+      if (!r.ok) throw new Error("退出失败，请重试。");
+      window.location.assign("/login");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+  const navItems: [string, string, number?][] = [
+    ["/", "档案柜"],
+    ["/calendar", "竞品日历"],
+    ["/compare", "对比台", compareCount || undefined],
+    ["/merch", "周边策划室"],
+    ["/opportunities", "机会情报台"],
+    ["/ask", "问询"],
+    ["/workbench", "分析方案"],
+    ["/plans", "方案历史"],
+    ["/studio", "AI 创作室"],
+  ];
+  return (
+    <>
+      <header className={s.header + " " + s.roomHeader}>
+        <Link className={s.brand} href="/">
+          <span aria-hidden="true">⟁</span> AUSPEX
+        </Link>
+        <div className={s.navWrap} data-overflow={canScrollRight || undefined}>
+          <nav ref={navRef} className={s.nav} aria-label="主导航">
+            {navItems
+              .filter(
+                ([href]) =>
+                  (href !== "/merch" && href !== "/opportunities") ||
+                  viewer?.privateRooms ||
+                  currentProfile?.privateRooms,
+              )
+              .map(([href, label, badge]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  prefetch={false}
+                  onNavigate={
+                    path === "/compare" && href === "/"
+                      ? (event) => {
+                          if (cabinetHistoryAvailable()) {
+                            event.preventDefault();
+                            router.back();
+                          }
+                        }
+                      : undefined
+                  }
+                  aria-current={active === href ? "page" : undefined}
+                >
+                  {label}
+                  {badge !== undefined && (
+                    <span key={badge} className={s.badge} aria-label={`已选 ${badge} 份`}>
+                      {badge}
+                    </span>
+                  )}
+                  <LinkFeedback label={label} />
+                </Link>
+              ))}
+          </nav>
+          {canScrollRight && (
+            <span className={s.navHint} aria-hidden="true">
+              滑动 ›
+            </span>
+          )}
+        </div>
+        <div className={s.headerActions}>
+          {(viewer?.canEditArchive ?? viewer?.isAdmin) &&
+            (onIngest ? (
+              <button className={s.ingest} type="button" onClick={onIngest}>
+                ＋ 投料
+              </button>
+            ) : (
+              <Link className={s.ingest} href="/?ingest=1">
+                ＋ 投料
+              </Link>
+            ))}
+          {viewer ? (
+            <details ref={menu} className={s.accountMenu}>
+              <summary className={s.accountTrigger} aria-label={`账户菜单：${name}`}>
+                <span className={s.avatar} aria-hidden="true">
+                  {currentProfile?.avatar ? (
+                    <img
+                      src={currentProfile.avatar}
+                      alt=""
+                      width="28"
+                      height="28"
+                      style={{ borderRadius: "50%" }}
+                    />
+                  ) : (
+                    name.slice(0, 1).toUpperCase()
+                  )}
+                </span>
+                <span className={s.accountName}>{name}</span>
+                <span className={s.chevron} aria-hidden="true">
+                  ⌄
+                </span>
+              </summary>
+              <div className={s.accountPanel}>
+                <div className={s.accountIdentity}>
+                  <strong>{name}</strong>
+                  <span>{preview ? "本地演示身份" : viewer.email}</span>
+                  <small>
+                    {preview
+                      ? "管理员预览"
+                      : viewer.isAdmin
+                        ? "管理员"
+                        : viewer.canEditArchive
+                          ? "授权编辑者"
+                          : "只读阅览者"}
+                  </small>
+                </div>
+                <Link onClick={closeMenu} href="/account">
+                  我的账户 <span>↗</span>
+                </Link>
+                <Link onClick={closeMenu} href="/plans">
+                  我的方案历史 <span>↗</span>
+                </Link>
+                {preview ? (
+                  <p className={s.previewAccountNote}>
+                    当前是本机演示身份，未登录真实账号。
+                    <Link onClick={closeMenu} href="/login">
+                      查看登录页
+                    </Link>
+                  </p>
+                ) : (
+                  <button className={s.logout} type="button" onClick={logout} disabled={busy}>
+                    {busy ? "正在退出…" : "退出登录"}
+                  </button>
+                )}
+                {error && (
+                  <p role="alert" className={s.accountError}>
+                    {error}
+                  </p>
+                )}
+              </div>
+            </details>
+          ) : (
+            <Link className={s.accountLogin} href="/login">
+              登录 / 注册
+            </Link>
+          )}
+          {viewer?.isAdmin && (
+            <Link
+              className={s.adminEntry}
+              href="/admin"
+              prefetch={false}
+              aria-current={path === "/admin" ? "page" : undefined}
+            >
+              管理后台
+              <LinkFeedback label="管理后台" />
+            </Link>
+          )}
+        </div>
+      </header>
+      {preview && (
+        <div className={s.preview + " " + s.previewRoom}>本地预览 · 当前为隔离测试环境</div>
+      )}
+    </>
+  );
+}

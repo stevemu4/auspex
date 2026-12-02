@@ -1,0 +1,59 @@
+import type { CaseRecord } from "./domain.ts";
+
+export function caseEvidenceFingerprint(c: CaseRecord) {
+  // Stable source comparison excludes plan links, verdicts and other metadata.
+  return JSON.stringify({
+    brand: c.brandName,
+    title: c.title,
+    facts: c.facts
+      .filter((f) => f.confirmedBy)
+      .map((f) => ({ id: f.id, key: f.key, value: f.value, evidenceIds: f.evidenceIds })),
+    evidence: c.evidence.map((e) => ({
+      id: e.id,
+      source: e.source,
+      observedAt: e.observedAt,
+      url: e.url,
+      verbatim: e.verbatim,
+    })),
+  });
+}
+const fields: Record<string, string> = {
+  start: "timeline",
+  end: "timeline",
+  ip: "campaign",
+  title: "campaign",
+  mechanic: "mechanism",
+  threshold: "mechanism",
+  merch: "visual",
+  platforms: "channels",
+  kolNote: "kol",
+  周期: "timeline",
+  机制: "mechanism",
+  门槛: "mechanism",
+  开始日期: "timeline",
+  结束日期: "timeline",
+  联名对象: "campaign",
+  活动机制: "mechanism",
+  购买门槛: "mechanism",
+  周边: "visual",
+  平台: "channels",
+  达人: "kol",
+};
+export function caseToBriefForm(
+  c: CaseRecord,
+): Record<string, string> & { brand: string; project: string } {
+  const form: Record<string, string> & { brand: string; project: string } = {
+    brand: c.brandName,
+    project: c.title,
+  };
+  for (const f of c.facts.filter((f) => f.confirmedBy)) {
+    const key = fields[f.key] || "extra";
+    const sources = c.evidence
+      .filter((e) => f.evidenceIds.includes(e.id))
+      .map((e) => `${e.id} · ${e.source} · 观察于 ${e.observedAt}${e.url ? " · " + e.url : ""}`)
+      .join("；");
+    const line = `[事实 ${f.id}] ${f.key}：${f.value}\n来源：${sources || "未记录来源，需补证"}`;
+    form[key] = [form[key], line].filter(Boolean).join("\n\n");
+  }
+  return form;
+}

@@ -1,0 +1,209 @@
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+a,
+button,
+summary,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Shared glass materials, motion grammar, and adaptive surfaces for every AUSPEX workspace. */
+:root {
+  --ui-font: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --ui-num: "SFMono-Regular", Consolas, monospace;
+  --ui-font-xs: 12px;
+  --ui-font-sm: 13px;
+  --ui-font-base: 14px;
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 20px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+
+  /* Apple-calibrated motion grammar: fast, restrained, interruptible */
+  --ui-dur-press: 90ms;
+  --ui-dur-micro: 150ms;
+  --ui-dur-content: 220ms;
+  --ui-dur-spatial: 320ms;
+  --ui-dur-exit: 200ms;
+  --ui-ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ui-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ui-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+
+  --ui-surface: #f5f8fc;
+  --ui-surface-strong: #ffffff;
+  --ui-surface-elevated: rgba(255, 255, 255, 0.94);
+  --ui-backdrop: rgba(20, 36, 54, 0.24);
+  --ui-accent-strong: #0866b7;
+  --ui-accent-soft: #e4efff;
+  --ui-success: #3c6858;
+  --ui-success-soft: #dfebe4;
+  --ui-warning: #986317;
+  --ui-warning-soft: #f8efdc;
+  --ui-danger: #a23b2c;
+  --ui-danger-soft: #f8e8e4;
+  --ui-ink: #243448;
+  --ui-muted: #63758b;
+  --ui-accent: #147bd1;
+  --ui-line: #b7c9da70;
+  --ui-rim: #ffffffc9;
+  --ui-glass: linear-gradient(130deg, #ffffffba, #ffffff65 65%, #ffffff8a);
+  --ui-field: #ffffffb3;
+  --ui-edge: inset 0 1px 0 #fff, inset 0 -1px 0 #ffffff66;
+  --ui-shadow: 0 10px 34px #45688812;
+  --ui-shadow-float: 0 20px 60px rgba(24, 42, 66, 0.16);
+  --ui-bg-solid: #edf4fa;
+  --ui-bg:
+    radial-gradient(ellipse at 5% 8%, #cce9f5aa, transparent 54%),
+    radial-gradient(ellipse at 95% 25%, #e1d7f7a6, transparent 50%),
+    linear-gradient(135deg, #edf4fa, #e8edf5 58%, #f1f5f8);
+}
+
+body {
+  background: var(--ui-bg-solid);
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+  font-size: var(--ui-font-base);
+  isolation: isolate;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ui-bg);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+@keyframes ui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ui-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes ui-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes ui-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(-4px);
+  }
+  48% {
+    transform: translateX(4px);
+  }
+  74% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-dur-press: 0ms;
+    --ui-dur-micro: 80ms;
+    --ui-dur-content: 120ms;
+    --ui-dur-spatial: 140ms;
+    --ui-dur-exit: 100ms;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+  @keyframes ui-fade-up {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ui-slide-next {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ui-slide-prev {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ui-shake {
+    0%,
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ui-pop {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "auspex-private-operations",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@edgeone/pages-blob": "0.0.18"
+  }
+}

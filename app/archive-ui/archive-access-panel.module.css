@@ -1,0 +1,161 @@
+.panel {
+  margin: 24px 0;
+  padding: 28px;
+  border: 1px solid var(--ui-rim, #ffffffb0);
+  border-radius: 22px;
+  background: var(--ui-glass, #ffffffb0);
+  box-shadow: var(--ui-shadow);
+  backdrop-filter: blur(22px);
+  color: var(--ui-ink, #213248);
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.panel h2 {
+  font-size: 23px;
+  margin: 6px 0 12px;
+}
+.panel h3 {
+  font-size: 17px;
+  margin: 20px 0 12px;
+}
+.panel p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.panel small {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #718298;
+}
+.badge {
+  font-size: 12px;
+  background: #e7f0ff;
+  padding: 6px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.panel label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.panel input {
+  accent-color: #3478cd;
+  flex-shrink: 0;
+}
+.panel button,
+.panel select {
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 14px;
+  border: 1px solid #becde066;
+  border-radius: 10px;
+  background: #ffffffa0;
+  color: #285895;
+}
+.panel button {
+  cursor: pointer;
+}
+.panel button:hover {
+  background: #fff;
+}
+.panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cases {
+  max-height: 280px;
+  overflow: auto;
+  padding: 8px 14px;
+  background: #ffffff55;
+  border-radius: 12px;
+}
+.editors {
+  margin-top: 24px;
+  padding-top: 4px;
+  border-top: 1px solid #becde055;
+}
+.editor {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.hint {
+  color: #718298;
+}
+.error {
+  color: #b23d33;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 20px;
+  }
+  .panel header,
+  .editor {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .panel select {
+    max-width: 100%;
+  }
+  .editors label {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.casePicker > input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-field);
+  font-size: 14px;
+}
+.cases {
+  max-height: 400px;
+  overflow: auto;
+  padding: 4px;
+}
+.cases fieldset {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.cases legend {
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0 6px;
+}
+.panel .groupToggle {
+  background: transparent;
+  color: var(--ui-accent);
+  font-size: 12px;
+  padding: 5px 0;
+  margin-bottom: 8px;
+  border: 0;
+}
+.panel input[type="checkbox"],
+.panel input[type="radio"] {
+  accent-color: var(--ui-accent);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.cases label {
+  min-height: 36px;
+  align-items: center;
+}

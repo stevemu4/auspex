@@ -1,0 +1,115 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 16px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.export {
+  border: 1px solid color-mix(in srgb, var(--ui-success) 38%, var(--ui-line));
+  border-radius: 9px;
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--ui-dur-micro) var(--ui-ease-standard),
+    border-color var(--ui-dur-micro) var(--ui-ease-standard),
+    transform var(--ui-dur-press) var(--ui-ease-standard),
+    opacity var(--ui-dur-micro) var(--ui-ease-standard);
+}
+.export:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.export:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.cancel,
+.dismiss {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.status {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.6;
+  animation: global(ui-fade-up) var(--ui-dur-content) var(--ui-ease-apple);
+}
+.status a {
+  color: var(--ui-accent);
+  text-decoration: underline;
+}
+.scope {
+  font-size: 12px;
+}
+.wrap[data-compact] {
+  margin: 0;
+  position: relative;
+}
+.wrap[data-compact] .export {
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 12px;
+  color: var(--ui-accent);
+  border-color: var(--ui-line);
+  background: var(--ui-field);
+}
+.wrap[data-compact] .status {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  z-index: 22;
+  min-width: 268px;
+  padding: 10px 12px;
+  background: var(--ui-surface-elevated);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-shadow-float), var(--ui-edge);
+  color: var(--ui-ink);
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .export:hover:not(:disabled) {
+    border-color: var(--ui-accent);
+  }
+  .dismiss:hover,
+  .cancel:hover {
+    color: var(--ui-ink);
+    background: var(--ui-accent-soft);
+  }
+}
+@media (max-width: 600px) {
+  .wrap {
+    gap: 8px;
+  }
+  .export {
+    padding: 8px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .export:active:not(:disabled) {
+    transform: none;
+  }
+  .status {
+    animation: none;
+  }
+}
+
+/* Local keyframes for CSS Modules scoping */

@@ -1,0 +1,447 @@
+"use client";
+import { useState, useRef, useEffect, type ClipboardEvent, type FormEvent } from "react";
+import type { Draft, IngestJob, CaseRecord } from "../../lib/archive/domain";
+import { caseTypes } from "../../lib/archive/domain";
+import { api } from "./archive-api";
+import s from "./archive.module.css";
+
+const cn = (...names: string[]) =>
+  names
+    .map((name) => s[name])
+    .filter(Boolean)
+    .join(" ");
+
+const looksLikeUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
+
+export function IngestModal({
+  vision,
+  model,
+  current,
+  initialJobId,
+  onClose,
+  onSaved,
+}: {
+  vision: boolean;
+  model: boolean;
+  current: CaseRecord | null;
+  initialJobId?: string;
+  onClose: () => void;
+  onSaved: (id: string) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const resetTimer = useRef<number | null>(null);
+  const [text, setText] = useState("");
+  const [url, setUrl] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [job, setJob] = useState<IngestJob | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
+  const [target, setTarget] = useState("new");
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [batchCase, setBatchCase] = useState<CaseRecord | null>(null);
+  const preferredCase = batchCase ?? current;
+  const candidates = [
+    ...(preferredCase ? [preferredCase] : []),
+    ...(current && current.id !== preferredCase?.id ? [current] : []),
+    ...(job?.candidates.filter((c) => c.id !== preferredCase?.id && c.id !== current?.id) ?? []),
+  ];
+  const requestId = useRef(crypto.randomUUID());
+
+  useEffect(() => {
+    ref.current?.showModal();
+    if (initialJobId)
+      api<IngestJob>("/api/jobs/" + initialJobId)
+        .then((j) => {
+          setJob(j);
+          setDraft(j.draft);
+          setTarget(j.candidates[0]?.id || "new");
+          requestId.current = j.id;
+        })
+        .catch((e) => setError(e.message));
+    return () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      if (resetTimer.current) window.clearTimeout(resetTimer.current);
+    };
+  }, [initialJobId]);
+
+  const addFiles = (list: File[]) => {
+    const images = list.filter((f) => f.type.startsWith("image/"));
+    if (!images.length) return;
+    if (!vision) {
+      setError("当前未开启图片识别，请粘贴文字或链接。");
+      return;
+    }
+    if (images.some((f) => f.size > 4 * 1024 * 1024)) {
+      setError("单张图片请控制在 4 MB 内。");
+      return;
+    }
+    setError("");
+    const room = Math.max(0, 10 - files.length);
+    const added = images.slice(0, room);
+    setFiles((old) => [...old, ...added].slice(0, 10));
+    setHint(
+      added.length < images.length
+        ? `已添加 ${added.length} 张图片；最多 10 张，其余未加入`
+        : `已添加 ${added.length} 张图片`,
+    );
+  };
+
+  function handleSmartPaste(e: ClipboardEvent<HTMLDivElement>) {
+    if (busy || draft) return;
+    const pastedFiles = Array.from(e.clipboardData.files || []);
+    if (pastedFiles.length) {
+      e.preventDefault();
+      addFiles(pastedFiles);
+      return;
+    }
+    const pastedText = e.clipboardData.getData("text/plain").trim();
+    const activeTag = (e.target as HTMLElement)?.tagName;
+    if (looksLikeUrl(pastedText) && !url && activeTag !== "INPUT") {
+      e.preventDefault();
+      setUrl(pastedText);
+      setHint("已自动识别并填入公开链接");
+    }
+  }
+
+  function requestClose() {
+    if (busy) return;
+    if (draft && !confirmClose) {
+      setConfirmClose(true);
+      setHint("草稿尚未入卷，再点一次关闭将放弃当前整理内容");
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+      closeTimer.current = window.setTimeout(() => {
+        setConfirmClose(false);
+        setHint((h) => (h.startsWith("草稿尚未入卷") ? "" : h));
+      }, 3200);
+      return;
+    }
+    onClose();
+  }
+
+  function resetDraft() {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      if (resetTimer.current) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setConfirmReset(false), 3200);
+      return;
+    }
+    setConfirmReset(false);
+    setHint("");
+    setJob(null);
+    setDraft(null);
+    requestId.current = crypto.randomUUID();
+  }
+
+  async function advanceBatch(caseId: string) {
+    if (files.length <= 1) {
+      onSaved(caseId);
+      return;
+    }
+    // The commit can deduplicate into a different case. Carry the actual stored identity.
+    const saved = await api<CaseRecord>("/api/archive/cases/" + caseId);
+    setBatchCase(saved);
+    setFiles(files.slice(1));
+    setJob(null);
+    setDraft(null);
+    requestId.current = crypto.randomUUID();
+    setText("");
+    setUrl("");
+    setHint(`下一张默认追加到「${saved.title}」，确认入卷前可更改归属。`);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setHint("");
+    try {
+      const form = new FormData();
+      form.set("text", text);
+      form.set("url", url);
+      form.set("requestId", requestId.current);
+      if (files[0]) form.set("file", files[0]);
+      const r = await fetch("/api/ingest", { method: "POST", body: form });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "投料失败");
+      if (data.duplicateCaseId) {
+        await advanceBatch(data.duplicateCaseId);
+        return;
+      }
+      setJob(data);
+      setDraft({
+        ...data.draft,
+        ...(preferredCase
+          ? {
+              brand: preferredCase.brandName,
+              category: preferredCase.category,
+              type: preferredCase.type,
+              title: preferredCase.title,
+            }
+          : {}),
+      });
+      setTarget(preferredCase?.id || data.candidates[0]?.id || "new");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!job || !draft) return;
+    setBusy(true);
+    setError("");
+    setHint("");
+    try {
+      let version: number | undefined;
+      if (target !== "new")
+        version = (await api<CaseRecord>("/api/archive/cases/" + target)).version;
+      const result = await api<{ caseId: string }>(`/api/ingest/${job.id}/commit`, {
+        fields: draft,
+        decision: target === "new" ? "new" : "merge",
+        targetCaseId: target === "new" ? undefined : target,
+        version,
+      });
+      await advanceBatch(result.caseId);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const labels: [keyof Draft, string][] = [
+    ["brand", "品牌"],
+    ["title", "案卷标题"],
+    ["ip", "IP 名称"],
+    ["ipKind", "IP 类别"],
+    ["start", "首见 / 官宣日期"],
+    ["end", "结束日期（选填）"],
+    ["observedAt", "材料观察日期"],
+    ["source", "材料来源"],
+    ["mechanic", "活动机制"],
+    ["threshold", "参与门槛"],
+    ["merch", "周边（顿号分隔）"],
+    ["platforms", "平台（顿号分隔）"],
+    ["kolNote", "达人线索"],
+  ];
+
+  return (
+    <dialog
+      ref={ref}
+      className={s.dialog}
+      onClick={(e) => {
+        if (e.target === ref.current && !busy && !draft && !text && !url && !files.length) {
+          onClose();
+        }
+      }}
+      onCancel={(e) => {
+        // Route Esc through the same guard as the close button; the parent unmounts us.
+        e.preventDefault();
+        requestClose();
+      }}
+      onClose={onClose}
+    >
+      <div className={s.dlg} onPaste={handleSmartPaste}>
+        <div className={s.head}>
+          <h2>投入一份材料</h2>
+          <button className={s.textbtn} type="button" disabled={busy} onClick={requestClose}>
+            {confirmClose ? "确认放弃并关闭" : "关闭"}
+          </button>
+        </div>
+        <div className={s.steps}>
+          <span aria-current={!job && !busy ? "step" : undefined}>1 投入材料</span>
+          <span aria-current={busy ? "step" : undefined}>2 整理材料</span>
+          <span aria-current={job ? "step" : undefined}>3 确认归属</span>
+        </div>
+        {error && (
+          <p role="alert" className={s.error}>
+            {error}
+          </p>
+        )}
+        {hint && !error && (
+          <p role="status" className={s.status}>
+            {hint}
+          </p>
+        )}
+        {busy && (
+          <p role="status" className={s.status}>
+            正在整理字段与查重，请保持窗口打开…
+          </p>
+        )}
+        {job?.recoveryMessage && (
+          <p role="status" className={s.status}>
+            {job.recoveryMessage}
+          </p>
+        )}
+        {!draft ? (
+          <form className={s.form} onSubmit={submit}>
+            <label>
+              公开链接
+              <input
+                type="url"
+                value={url}
+                placeholder="直接粘贴链接，系统自动识别抓取（https://…）"
+                onChange={(e) => setUrl(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            <label>
+              粘贴材料文字
+              <textarea
+                value={text}
+                maxLength={20000}
+                placeholder="粘贴原文、日期和来源；也可直接按 Cmd/Ctrl+V 贴入链接或截图。"
+                onChange={(e) => setText(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            {vision ? (
+              <div
+                className={s.drop}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (!busy) addFiles(Array.from(e.dataTransfer.files));
+                }}
+              >
+                <label>
+                  拖入、选择或直接粘贴图片
+                  <input
+                    aria-label="上传图片"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    disabled={busy}
+                    onChange={(e) => addFiles(Array.from(e.target.files || []))}
+                  />
+                </label>
+                <p className={s.muted}>单张 ≤ 4 MB，最多 10 张，系统逐张整理。</p>
+                {files.length > 0 && (
+                  <ul className={s.fileList}>
+                    {files.map((file, index) => (
+                      <li key={`${file.name}-${file.size}-${index}`}>
+                        <span>
+                          {index === 0 ? "下一张：" : ""}
+                          {file.name}
+                        </span>
+                        <button
+                          type="button"
+                          className={s.textbtn}
+                          disabled={busy}
+                          onClick={() => setFiles((old) => old.filter((_, i) => i !== index))}
+                        >
+                          移除
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <p className={s.muted}>当前环境仅开启链接与文字投料（图片识别未启用）。</p>
+            )}
+            {!model && <p className={s.muted}>本地预览使用手动整理，不会自动猜测品牌或日期。</p>}
+            <div className={s.dlgActions}>
+              <button
+                className={s.btn}
+                disabled={busy || (!text.trim() && !url.trim() && !files.length)}
+              >
+                {model ? "开始整理" : "进入手动整理"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <p className={s.muted}>琥珀底色表示缺失或低把握，请重点复核；其余字段已由系统预填。</p>
+            <div className={s.fields}>
+              {labels.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <input
+                    data-low={draft.lowFields.includes(key)}
+                    type={["start", "end", "observedAt"].includes(key) ? "date" : "text"}
+                    value={String(draft[key] || "")}
+                    onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                  />
+                </label>
+              ))}
+              <label>
+                动作类型
+                <select
+                  value={draft.type}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      type: e.target.value as Draft["type"],
+                    })
+                  }
+                >
+                  {caseTypes.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                日期依据
+                <select
+                  value={draft.dateBasis}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      dateBasis: e.target.value as Draft["dateBasis"],
+                    })
+                  }
+                >
+                  {["官宣", "首见", "推算"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className={s.merge}>
+              <strong>归入哪一份案卷？</strong>
+              {candidates.map((c) => (
+                <label key={c.id}>
+                  <input
+                    type="radio"
+                    name="merge"
+                    checked={target === c.id}
+                    onChange={() => setTarget(c.id)}
+                  />{" "}
+                  追加到「{c.title}」
+                </label>
+              ))}
+              <label>
+                <input
+                  type="radio"
+                  name="merge"
+                  checked={target === "new"}
+                  onChange={() => setTarget("new")}
+                />{" "}
+                创建新案卷
+              </label>
+            </div>
+            <div className={s.dlgActions}>
+              <button
+                type="button"
+                className={cn("btn", "ghost")}
+                disabled={busy}
+                onClick={resetDraft}
+              >
+                {confirmReset ? "再点一次确认清空重投" : "重新投入"}
+              </button>
+              <button type="button" className={s.btn} disabled={busy} onClick={save}>
+                确认入卷
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}

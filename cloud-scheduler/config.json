@@ -1,0 +1,7 @@
+{
+  "triggers": [
+    { "name": "auspex-daily-primary", "type": "timer", "config": "0 40 9 * * * *" },
+    { "name": "auspex-daily-retry", "type": "timer", "config": "0 10 10 * * * *" },
+    { "name": "auspex-daily-compensate", "type": "timer", "config": "0 10,40 11-23 * * * *" }
+  ]
+}

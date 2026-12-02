@@ -1,0 +1,2 @@
+/* Workbench and admin share the base.css design tokens. */
+@import "./styles/workbench.css";

@@ -1,0 +1,10 @@
+node_modules
+.next
+.next-preview
+.edgeone
+.archive-preview
+.local-runtime
+coverage
+package-lock.json
+shared/brief-prompt.ts
+public

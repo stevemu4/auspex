@@ -1,0 +1,58 @@
+.lookup {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-muted);
+  padding: 12px 0;
+}
+.lookup summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  width: fit-content;
+  color: var(--ui-ink);
+}
+.body {
+  padding: 13px 0 0;
+}
+.directories,
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 9px 16px;
+}
+.directories a {
+  color: var(--ui-accent-strong);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+.form {
+  margin: 13px 0 6px;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.form input,
+.form select,
+.form button {
+  min-height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-line);
+  border-radius: 7px;
+  color: var(--ui-ink);
+  background: var(--ui-surface-strong);
+  padding: 6px 9px;
+}
+.form button {
+  color: var(--ui-accent-strong);
+  cursor: pointer;
+}
+.body small {
+  overflow-wrap: anywhere;
+}
+.lookup :focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
