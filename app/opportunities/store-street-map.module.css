@@ -190,4 +190,7 @@
   text-decoration: underline;
 }
 
-.districtPin { background: #306b72; border-radius: 9px; }
+.districtPin {
+  background: #306b72;
+  border-radius: 9px;
+}

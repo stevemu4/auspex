@@ -327,11 +327,23 @@ async function preview() {
   cli(["build", "--mode", "prod"]);
   await rm(join(artifact, ".cache"), { recursive: true, force: true });
   const verified = await checkedArtifact(true);
-  const routeFolder=join(artifact,"assets/_next/static/chunks/app/opportunities");
-  const routeAssets=(await readdir(routeFolder)).filter(name=>/^page-[a-z0-9]+\.js$/.test(name));
-  assert.equal(routeAssets.length,1,"Expected one opportunities route bundle");
-  const routeJs=await readFile(join(routeFolder,routeAssets[0]),"utf8");
-  for (const marker of ["linlee-ref-c688c10760c8e5","859614","1223153545","linlee-macau-samdang","linlee-b0h1s7i551"]) assert.ok(!routeJs.includes(marker),"Unexpected branch data in public route bundle: "+marker);
+  const routeFolder = join(artifact, "assets/_next/static/chunks/app/opportunities");
+  const routeAssets = (await readdir(routeFolder)).filter((name) =>
+    /^page-[a-z0-9]+\.js$/.test(name),
+  );
+  assert.equal(routeAssets.length, 1, "Expected one opportunities route bundle");
+  const routeJs = await readFile(join(routeFolder, routeAssets[0]), "utf8");
+  for (const marker of [
+    "linlee-ref-c688c10760c8e5",
+    "859614",
+    "1223153545",
+    "linlee-macau-samdang",
+    "linlee-b0h1s7i551",
+  ])
+    assert.ok(
+      !routeJs.includes(marker),
+      "Unexpected branch data in public route bundle: " + marker,
+    );
   console.log("[auspex] Confirmed protected branch data is absent from the public route bundle.");
   await normalizeDeploymentPermissions(artifact);
   await checkDeploymentPermissions(artifact);
