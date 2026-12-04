@@ -51,4 +51,6 @@ PBKDF2 哈希，登录态使用 HttpOnly 会话 Cookie；历史、草稿和最�
 - `npm run build`：构建正式版本
 - `npm test`：构建并验证服务端页面
 
+GitHub 的源码检查使用合成案例验证周边权限和门店地图行为。公司发布前，在装有完整周边目录和门店数据的工作副本中另运行 `npm run test:datasets`，核对实际图片与条目数量、城市覆盖和逐店来源。
+
 品牌资产位于 `public/brand/`，包括 AUSPEX 标志、锁定组合与品牌规范页。

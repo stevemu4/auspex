@@ -2,9 +2,23 @@
 import { useRef, useState } from "react";
 import { campaignEvents, eventInMonth } from "../../lib/archive/campaign-view";
 import type { Brand, CaseSummary } from "../../lib/archive/domain";
-import audit from "../../lib/archive/monthly-audit.json";
-import { monthCoverage, coverageMessage } from "../../lib/archive/monthly-audit-view";
+import snapshot from "../../lib/archive/monthly-audit.json";
+import {
+  monthCoverage,
+  coverageMessage,
+  type AuditLead,
+} from "../../lib/archive/monthly-audit-view";
 import s from "./monthly-audit.module.css";
+const audit: {
+  caseIds: string[];
+  brandIds: string[];
+  months: string[];
+  pending: AuditLead[];
+  reviewedAt: string;
+  cutoff: string;
+  method: string;
+} = snapshot;
+
 export function MonthlyAudit({
   cases,
   brands,

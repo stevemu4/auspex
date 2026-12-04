@@ -1,12 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { projectMerch, merchVisibility } from "../lib/merch/scope.ts";
-const load = (name) =>
-  JSON.parse(readFileSync(new URL(`../lib/merch/${name}.json`, import.meta.url), "utf8"));
-const catalog = load("catalog"),
-  pictures = load("photos");
+const rows = ["a", "b"].map((caseId) => ({
+  caseId,
+  brand: "示例茶饮",
+  kind: "杯",
+  form: "随行杯",
+  evidenceUrls: ["https://example.org/" + caseId],
+}));
+const catalog = {
+  rows,
+  kinds: ["杯"],
+  roles: [],
+  sources: Object.fromEntries(rows.map((row) => [row.evidenceUrls[0], { title: row.caseId }])),
+  stats: { rows: 2, brands: 1, coveredCases: 2, forms: 1, kindCounts: { 杯: 2 } },
+};
+const pictures = rows.map(({ caseId, brand }) => ({ id: "photo-" + caseId, caseId, brand }));
 test("merch shares the table-import case IDs across records, images, evidence and download", () => {
   const id = pictures[0].caseId;
   const caseId =
@@ -42,7 +52,7 @@ test("the full workbook is available to full archive readers and editors only", 
   ]) {
     const view = projectMerch(catalog, pictures, access);
     assert.equal(view.fullDownload, true);
-    assert.equal(view.photos.length, 175);
-    assert.equal(view.catalog.rows.length, 670);
+    assert.deepEqual(view.photos, pictures);
+    assert.deepEqual(view.catalog.rows, rows);
   }
 });
