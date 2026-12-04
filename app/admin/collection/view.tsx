@@ -1,6 +1,18 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import {
+  PanelsTopLeft,
+  Layers3,
+  Radio,
+  Settings2,
+  CalendarDays,
+  ChevronRight,
+  ListChecks,
+  FileSearch,
+  CircleHelp,
+  CalendarCheck2,
+} from "lucide-react";
 import { reviewGroup } from "../../../lib/collection/review-status";
 import { brands, categoryNames, type Settings } from "../../../lib/collection/config";
 import type { NewsItem, Run, Proposal } from "../../../lib/collection/state";
@@ -55,7 +67,7 @@ const readable = (v: string) =>
     ({
       MODEL_SCHEMA: "AI 返回格式不完整，将自动重新整理",
       SOURCE_BLOCKED: "来源暂时无法读取，已保留线索",
-      SOURCE_REQUIRES_LOCAL_CAPTURE: "等待小红书本机采集器提供正文",
+      SOURCE_REQUIRES_LOCAL_CAPTURE: "等待公司小红书采集器提供正文",
       MODEL_NOT_CONFIGURED: "AI 服务尚未配置",
       NETWORK_OR_STORAGE_ERROR: "网络或存储异常，将按额度重试",
     }) as Record<string, string>
@@ -66,6 +78,7 @@ export default function CollectionView() {
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false),
     [query, setQuery] = useState({ tab: "automatic", page: 1 });
+  const [section, setSection] = useState("overview");
   const tab = query.tab,
     sequence = useRef(0);
   const load = useCallback(async () => {
@@ -131,219 +144,309 @@ export default function CollectionView() {
   const run = data.runs[0];
   return (
     <main className={s.page}>
-      <header className={s.hero}>
-        <div>
-          <p className={s.eyebrow}>AUSPEX / 每日情报</p>
-          <h1>让活动日历持续更新</h1>
-          <p>13 个品牌 · AI 核对原文 · 证据充分自动入日历 · 信息不足持续补证</p>
-        </div>
-        <Link href="/calendar">查看日历 ↗</Link>
-      </header>
-      <XhsManualPanel />
-      <section className={s.overview}>
-        <div>
-          <span>每日采集</span>
-          <strong>{data.settings.enabled ? "已开启" : "已暂停"}</strong>
-          <small>
-            北京时间 {String(data.settings.hour).padStart(2, "0")}:
-            {String(data.settings.minute).padStart(2, "0")}
-          </small>
-        </div>
-        <div>
-          <span>云端采集</span>
-          <strong>{data.execution}</strong>
-          <small>{run ? "最近任务 " + run.date : "等待每日计划触发"}</small>
-        </div>
-        <div>
-          <span>AI 自动处理</span>
-          <strong>{data.counts.automatic}</strong>
-          <small>
-            待补证 {data.counts.waiting} · 需你判断 {data.counts.conflict}
-          </small>
-        </div>
-        <div>
-          <span>已归入日历</span>
-          <strong>{data.counts.imported}</strong>
-          <small>图片仍显示机器初筛状态</small>
-        </div>
-      </section>
-      <div className={s.toolbar}>
-        <button
-          disabled={busy}
-          onClick={() =>
-            act({
-              action: "settings",
-              settings: { ...data.settings, enabled: !data.settings.enabled },
-              version: data.settings.version,
-            })
-          }
-        >
-          {data.settings.enabled ? "暂停每日采集" : "开启每日采集"}
-        </button>
-        <button
-          disabled={busy || !data.settings.enabled || data.runs.some((r) => r.date === data.today)}
-          onClick={() => act({ action: "start" })}
-        >
-          开始今日采集
-        </button>
-        <button disabled={busy} onClick={() => load()}>
-          刷新状态
-        </button>
-        <button disabled={busy || !data.settings.enabled} onClick={() => act({ action: "step" })}>
-          立即推进一步
-        </button>
-        <span>
-          {data.configured.cloudDispatch
-            ? "手动任务每批最长14分钟，可关闭页面；批次结束后可继续。"
-            : "手动云端批次尚未接通；开始/继续会立即执行一步，其余由计划批次推进。"}{" "}
-          页面不自动读取资料；点击刷新查看进度。AI 使用现有 DS
-          API；补证检索按品牌轮换，信息不足保留至后续处理。
-        </span>
-      </div>
-      {error && (
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-      )}
-      <section className={s.run}>
-        <strong>
-          {data.spend.error
-            ? "今日计量暂不可读"
-            : `今日预估 ¥${((data.spend.spentNanoCny || 0) / 1e9).toFixed(4)} / ¥${data.spend.dailySpendCapCny}（计价 ${data.spend.pricedRequests} 次，未计价 ${data.spend.unpricedRequests} 次）`}
-        </strong>
-        <p>
-          {data.spend.enabled
-            ? "全站 DeepSeek 调用共用此金额上限；未知费用含保守占位金额。"
-            : "金额总闸尚未启用，采集仍使用现有次数上限。"}
-        </p>
-        {!data.spend.error && (
-          <BudgetForm
-            key={data.spend.version}
-            cap={data.spend.dailySpendCapCny!}
-            busy={busy}
-            save={(dailySpendCapCny) =>
-              act({ action: "spend-settings", dailySpendCapCny, version: data.spend.version })
-            }
-          />
-        )}
-      </section>
-      {run && (
-        <section className={s.run}>
-          <div>
-            <strong>
-              {run.date} · {data.execution}
-            </strong>
-            <span>
-              {data.spend.enabled
-                ? `检索 ${run.searches} · 分析 ${run.analyses} · 图片 ${run.images}`
-                : `检索 ${run.searches}/${run.settings.maxSearches} · 分析 ${run.analyses}/${run.settings.maxAnalyses} · 图片 ${run.images}/${run.settings.maxImages}`}
+      <div className={s.board}>
+        <nav className={s.rail} aria-label="采集工作区">
+          {(
+            [
+              ["overview", "总览", PanelsTopLeft],
+              ["materials", "材料", Layers3],
+              ["sources", "信源", Radio],
+              ["settings", "设置", Settings2],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              title={label}
+              aria-current={section === id ? "page" : undefined}
+              onClick={() => {
+                setSection(id);
+                if (id === "sources") setQuery({ tab: "sources", page: 1 });
+                else if ((id === "materials" || id === "overview") && tab === "sources")
+                  setQuery({ tab: "automatic", page: 1 });
+              }}
+            >
+              <Icon size={22} strokeWidth={1.6} />
+              <span>{label}</span>
+            </button>
+          ))}
+          <Link href="/calendar" title="活动日历">
+            <CalendarDays size={21} />
+            <span>日历</span>
+          </Link>
+        </nav>
+        <div className={s.boardBody}>
+          <header className={s.boardHeader}>
+            <h1>
+              <span>AUSPEX</span>
+              <ChevronRight size={14} />
+              采集工作台
+            </h1>
+            <span className={s.scheduleState} data-on={data.settings.enabled}>
+              <i />
+              {data.settings.enabled ? "新闻采集已开启" : "新闻采集已暂停"}
             </span>
-          </div>
-          <p>{run.message}</p>
-          {run.status === "partial" && (
-            <p>
-              异常次数为本轮累计记录，修复后仍保留。未处理线索按每日额度继续；缺少证据的活动不会自动入库。
+          </header>
+          {section === "overview" && (
+            <XhsManualPanel>
+              <section className={s.queueBox}>
+                <h3>材料队列</h3>
+                {(
+                  [
+                    ["automatic", "AI 处理队列", ListChecks],
+                    ["waiting", "待补证", FileSearch],
+                    ["conflict", "需你判断", CircleHelp],
+                    ["imported", "已入日历", CalendarCheck2],
+                  ] as const
+                ).map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setSection("materials");
+                      setQuery({ tab: id, page: 1 });
+                    }}
+                  >
+                    <Icon size={19} strokeWidth={1.55} />
+                    <span>{label}</span>
+                    <b>{data.counts[id]}</b>
+                    <ChevronRight size={15} />
+                  </button>
+                ))}
+              </section>
+            </XhsManualPanel>
+          )}
+          {section === "settings" && (
+            <section className={s.subPane}>
+              <h2>运行与设置</h2>
+              <section className={s.overview}>
+                <div>
+                  <span>每日采集</span>
+                  <strong>{data.settings.enabled ? "已开启" : "已暂停"}</strong>
+                  <small>
+                    北京时间 {String(data.settings.hour).padStart(2, "0")}:
+                    {String(data.settings.minute).padStart(2, "0")}
+                  </small>
+                </div>
+                <div>
+                  <span>云端采集</span>
+                  <strong>{data.execution}</strong>
+                  <small>{run ? "最近任务 " + run.date : "等待每日计划触发"}</small>
+                </div>
+                <div>
+                  <span>AI 自动处理</span>
+                  <strong>{data.counts.automatic}</strong>
+                  <small>
+                    待补证 {data.counts.waiting} · 需你判断 {data.counts.conflict}
+                  </small>
+                </div>
+                <div>
+                  <span>已归入日历</span>
+                  <strong>{data.counts.imported}</strong>
+                  <small>图片仍显示机器初筛状态</small>
+                </div>
+              </section>
+              <div className={s.toolbar}>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    act({
+                      action: "settings",
+                      settings: { ...data.settings, enabled: !data.settings.enabled },
+                      version: data.settings.version,
+                    })
+                  }
+                >
+                  {data.settings.enabled ? "暂停每日采集" : "开启每日采集"}
+                </button>
+                <button
+                  disabled={
+                    busy || !data.settings.enabled || data.runs.some((r) => r.date === data.today)
+                  }
+                  onClick={() => act({ action: "start" })}
+                >
+                  开始今日采集
+                </button>
+                <button disabled={busy} onClick={() => load()}>
+                  刷新状态
+                </button>
+                <button
+                  disabled={busy || !data.settings.enabled}
+                  onClick={() => act({ action: "step" })}
+                >
+                  立即推进一步
+                </button>
+                <span>
+                  {data.configured.cloudDispatch
+                    ? "手动任务每批最长14分钟，可关闭页面；批次结束后可继续。"
+                    : "手动云端批次尚未接通；开始/继续会立即执行一步，其余由计划批次推进。"}{" "}
+                  页面不自动读取资料；点击刷新查看进度。AI 使用现有 DS
+                  API；补证检索按品牌轮换，信息不足保留至后续处理。
+                </span>
+              </div>
+              {error && (
+                <p role="alert" className={s.error}>
+                  {error}
+                </p>
+              )}
+              <section className={s.run}>
+                <strong>
+                  {data.spend.error
+                    ? "今日计量暂不可读"
+                    : `今日预估 ¥${((data.spend.spentNanoCny || 0) / 1e9).toFixed(4)} / ¥${data.spend.dailySpendCapCny}（计价 ${data.spend.pricedRequests} 次，未计价 ${data.spend.unpricedRequests} 次）`}
+                </strong>
+                <p>
+                  {data.spend.enabled
+                    ? "全站 DeepSeek 调用共用此金额上限；未知费用含保守占位金额。"
+                    : "金额总闸尚未启用，采集仍使用现有次数上限。"}
+                </p>
+                {!data.spend.error && (
+                  <BudgetForm
+                    key={data.spend.version}
+                    cap={data.spend.dailySpendCapCny!}
+                    busy={busy}
+                    save={(dailySpendCapCny) =>
+                      act({
+                        action: "spend-settings",
+                        dailySpendCapCny,
+                        version: data.spend.version,
+                      })
+                    }
+                  />
+                )}
+              </section>
+              {run && (
+                <section className={s.run}>
+                  <div>
+                    <strong>
+                      {run.date} · {data.execution}
+                    </strong>
+                    <span>
+                      {data.spend.enabled
+                        ? `检索 ${run.searches} · 分析 ${run.analyses} · 图片 ${run.images}`
+                        : `检索 ${run.searches}/${run.settings.maxSearches} · 分析 ${run.analyses}/${run.settings.maxAnalyses} · 图片 ${run.images}/${run.settings.maxImages}`}
+                    </span>
+                  </div>
+                  <p>{run.message}</p>
+                  {run.status === "partial" && (
+                    <p>
+                      异常次数为本轮累计记录，修复后仍保留。未处理线索按每日额度继续；缺少证据的活动不会自动入库。
+                    </p>
+                  )}
+                  {
+                    <button disabled={busy} onClick={() => act({ action: "resume", id: run.id })}>
+                      继续未完成任务（沿用当天额度）
+                    </button>
+                  }
+                </section>
+              )}
+              <details className={s.settings}>
+                <summary>采集设置与运行记录</summary>
+                <SettingsForm
+                  settings={data.settings}
+                  busy={busy}
+                  save={(settings) =>
+                    act({ action: "settings", settings, version: data.settings.version })
+                  }
+                />
+                <p>
+                  每日任务按北京时间创建，重复触发不会重复入库。新闻采集由独立调度服务触发；小红书由公司服务器使用已登录的专用浏览器巡检。
+                </p>
+                <ul>
+                  {data.runs.map((r) => (
+                    <li key={r.id}>
+                      {r.date} · {names[r.status]} · 累计 {r.failures} 次异常记录
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          )}
+          {(section === "materials" || section === "sources") && (
+            <section className={s.subPane}>
+              <h2>{section === "sources" ? "信源配置" : "采集材料"}</h2>
+              {section === "materials" && (
+                <nav className={s.tabs} aria-label="采集视图">
+                  {[
+                    ["automatic", "AI 处理队列"],
+                    ["waiting", "待补证"],
+                    ["conflict", "需你判断"],
+                    ["imported", "已入日历"],
+                    ["industry", "行业资讯"],
+                    ["all", "全部线索"],
+                  ].map(([id, name]) => (
+                    <button
+                      key={id}
+                      aria-pressed={tab === id}
+                      disabled={busy}
+                      onClick={() => setQuery({ tab: id, page: 1 })}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </nav>
+              )}
+              {section === "sources" ? (
+                <section className={s.sources}>
+                  <h2>信源覆盖</h2>
+                  <p>
+                    新闻检索是发现线索；小红书由公司采集器投递；公众号需要 Key 和账号原始
+                    ID。未接通的渠道不计为成功。
+                  </p>
+                  {data.sources.map((source) => (
+                    <SourceRow
+                      key={source.id}
+                      source={source}
+                      configured={data.configured}
+                      save={(source) => act({ action: "source", source })}
+                    />
+                  ))}
+                </section>
+              ) : (
+                <section aria-label="新闻线索" className={s.items}>
+                  <p>
+                    当前分类共 {data.pagination.total} 条 · 第 {data.pagination.page} /{" "}
+                    {data.pagination.pages} 页 · 全部线索 {data.totalItems} 条
+                  </p>
+                  <nav aria-label="线索分页">
+                    <button
+                      disabled={busy || loading || data.pagination.page <= 1}
+                      onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page - 1 }))}
+                    >
+                      上一页
+                    </button>
+                    <button
+                      disabled={busy || loading || data.pagination.page >= data.pagination.pages}
+                      onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page + 1 }))}
+                    >
+                      下一页
+                    </button>
+                  </nav>
+                  {loading && <p role="status">正在读取这一页…</p>}
+                  {!loading && !rows.length && (
+                    <div className={s.empty}>
+                      <h2>这里暂时没有{tab === "review" ? "待核材料" : "记录"}</h2>
+                      <p>采集成功后，原文、活动阶段与处理理由会显示在这里。</p>
+                    </div>
+                  )}
+                  {rows.map((item) => (
+                    <NewsRow
+                      key={item.id + "-" + item.version}
+                      item={item}
+                      archive={data.archive}
+                      busy={busy}
+                      act={act}
+                    />
+                  ))}
+                </section>
+              )}
+            </section>
+          )}
+          {error && section !== "settings" && (
+            <p role="alert" className={s.error}>
+              {error}
             </p>
           )}
-          {
-            <button disabled={busy} onClick={() => act({ action: "resume", id: run.id })}>
-              继续未完成任务（沿用当天额度）
-            </button>
-          }
-        </section>
-      )}
-      <details className={s.settings}>
-        <summary>采集设置与运行记录</summary>
-        <SettingsForm
-          settings={data.settings}
-          busy={busy}
-          save={(settings) => act({ action: "settings", settings, version: data.settings.version })}
-        />
-        <p>
-          每日任务按北京时间创建，重复触发不会重复入库。新闻采集由独立调度服务触发；本机小红书采集仍依赖电脑与登录状态。
-        </p>
-        <ul>
-          {data.runs.map((r) => (
-            <li key={r.id}>
-              {r.date} · {names[r.status]} · 累计 {r.failures} 次异常记录
-            </li>
-          ))}
-        </ul>
-      </details>
-      <nav className={s.tabs} aria-label="采集视图">
-        {[
-          ["automatic", "AI 处理队列"],
-          ["waiting", "待补证"],
-          ["conflict", "需你判断"],
-          ["imported", "已入日历"],
-          ["industry", "行业资讯"],
-          ["all", "全部线索"],
-          ["sources", "信源配置"],
-        ].map(([id, name]) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            disabled={busy}
-            onClick={() => setQuery({ tab: id, page: 1 })}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
-      {tab === "sources" ? (
-        <section className={s.sources}>
-          <h2>信源覆盖</h2>
-          <p>
-            新闻检索是发现线索；小红书需要本机采集器投递；公众号需要 Key 和账号原始
-            ID。未接通的渠道不计为成功。
-          </p>
-          {data.sources.map((source) => (
-            <SourceRow
-              key={source.id}
-              source={source}
-              configured={data.configured}
-              save={(source) => act({ action: "source", source })}
-            />
-          ))}
-        </section>
-      ) : (
-        <section aria-label="新闻线索" className={s.items}>
-          <p>
-            当前分类共 {data.pagination.total} 条 · 第 {data.pagination.page} /{" "}
-            {data.pagination.pages} 页 · 全部线索 {data.totalItems} 条
-          </p>
-          <nav aria-label="线索分页">
-            <button
-              disabled={busy || loading || data.pagination.page <= 1}
-              onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page - 1 }))}
-            >
-              上一页
-            </button>
-            <button
-              disabled={busy || loading || data.pagination.page >= data.pagination.pages}
-              onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page + 1 }))}
-            >
-              下一页
-            </button>
-          </nav>
-          {loading && <p role="status">正在读取这一页…</p>}
-          {!loading && !rows.length && (
-            <div className={s.empty}>
-              <h2>这里暂时没有{tab === "review" ? "待核材料" : "记录"}</h2>
-              <p>采集成功后，原文、活动阶段与处理理由会显示在这里。</p>
-            </div>
-          )}
-          {rows.map((item) => (
-            <NewsRow
-              key={item.id + "-" + item.version}
-              item={item}
-              archive={data.archive}
-              busy={busy}
-              act={act}
-            />
-          ))}
-        </section>
-      )}
+        </div>
+      </div>
     </main>
   );
 }

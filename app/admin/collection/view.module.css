@@ -349,28 +349,814 @@
 /* === Tactile feedback & dark mode === */
 
 .xhsManual {
-  margin: 0 0 20px;
-  padding: 18px 22px;
+  margin-bottom: 22px;
+  padding: 24px 28px 16px;
   border: 1px solid var(--ui-line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--ui-surface-strong);
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums;
+}
+.xhsManual h2,
+.xhsManual h3,
+.xhsManual p,
+.xhsManual dl,
+.xhsManual dd {
+  margin: 0;
 }
 .xhsManual h2 {
-  margin: 0;
-  font-size: 17px;
+  font-size: 21px;
+  letter-spacing: -0.03em;
 }
-.xhsManual p {
-  margin: 8px 0;
-  font-size: 14px;
-  line-height: 1.55;
+.xhsManual h3 {
+  font-size: 15px;
+  font-weight: 650;
 }
-.xhsManual > div {
+.quotaHeader,
+.headerTools,
+.manualBox header,
+.quotaLine,
+.quotaControls,
+.quotaHistory header,
+.dateChoice {
   display: flex;
+  align-items: center;
+}
+.quotaHeader,
+.manualBox header,
+.quotaLine,
+.quotaHistory header {
+  justify-content: space-between;
+  gap: 12px;
+}
+.headerTools {
+  gap: 6px;
+}
+.xhsManual button,
+.xhsManual input {
+  font: inherit;
+  color: inherit;
+}
+.xhsManual button:focus-visible,
+.xhsManual input:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+.dateChoice,
+.xhsManual .refresh {
+  height: 34px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface-strong);
+  border-radius: 8px;
+  color: var(--ui-muted);
+}
+.dateChoice {
+  gap: 6px;
+  padding: 0 7px;
+}
+.dateChoice input {
+  font-size: 13px;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+.xhsManual .refresh {
+  width: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.quotaColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin: 20px 0;
+}
+.quotaSnapshot {
+  align-self: center;
+}
+.quotaMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 440px;
+  padding: 16px 0 12px;
+}
+.quotaMetrics dt,
+.snapshotNote,
+.manualHint,
+.quotaHistory header span,
+.runCounts,
+.quotaLine {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.quotaMetrics dd {
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 620;
+  letter-spacing: -0.05em;
+  line-height: 1.15;
+}
+.quotaMetrics div:first-child dd {
+  color: var(--ui-accent-strong);
+}
+.quotaMetrics small {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-inline-start: 6px;
+  color: var(--ui-muted);
+}
+.manualBox {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  padding: 16px 20px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.xhsManual .settingsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 4px 0 4px 8px;
+  color: var(--ui-accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.quotaLine {
+  margin-top: 16px;
+}
+.quotaLine strong {
+  color: var(--ui-ink);
+  font-size: 20px;
+  line-height: 1;
+}
+.manualBox progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  display: block;
+  margin: 9px 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: var(--ui-line);
+  overflow: hidden;
+}
+.manualBox progress::-webkit-progress-bar {
+  background: var(--ui-line);
+}
+.manualBox progress::-webkit-progress-value {
+  background: var(--ui-accent);
+  border-radius: 6px;
+}
+.manualBox progress::-moz-progress-bar {
+  background: var(--ui-accent);
+}
+.manualHint,
+.snapshotNote {
+  line-height: 1.6;
+}
+.quotaControls {
   flex-wrap: wrap;
   gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.quotaControls input {
+  max-width: 6em;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  background: var(--ui-surface-strong);
+}
+.quotaControls button,
+.xhsManual .startButton {
+  border-radius: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface-strong);
+}
+.xhsManual .startButton {
+  background: var(--ui-accent-strong);
+  color: white;
+}
+.quotaHistory {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 14px;
+}
+.quotaHistory ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+.quotaHistory li {
+  display: grid;
+  grid-template-columns: 7em minmax(8em, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: 14px;
+}
+.quotaHistory li:last-child {
+  border-bottom: 0;
+}
+.quotaHistory strong {
+  font-weight: 550;
+}
+.runTime {
+  font-variant-numeric: tabular-nums;
+}
+.xhsManual [role="status"],
+.xhsManual [role="alert"] {
+  margin: 8px 0;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .xhsManual {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .xhsManual h2 {
+    font-size: 17px;
+  }
+  .quotaHeader {
+    flex-wrap: wrap;
+  }
+  .quotaColumns {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .quotaMetrics {
+    padding: 8px 0 4px;
+  }
+  .manualBox {
+    padding: 12px 14px;
+  }
+  .quotaHistory li {
+    grid-template-columns: auto 1fr;
+    gap: 2px 10px;
+  }
+  .runCounts {
+    grid-column: 2;
+  }
+  .quotaLine {
+    margin-top: 10px;
+  }
+}
+
+/* Collection workspace */
+.page {
+  --night: #19263c;
+  --bodyink: #283c50;
+  --sub: #536777;
+  --rim: rgba(255, 255, 255, 0.82);
+  --glass: rgba(242, 248, 251, 0.65);
+  max-width: none;
+  min-height: 84vh;
+  padding: clamp(16px, 3.8vw, 60px) clamp(12px, 4.2vw, 72px) 64px;
+  color: var(--bodyink);
+  background:
+    radial-gradient(ellipse at 2% 5%, #f4fafb 0, transparent 58%),
+    radial-gradient(ellipse at 98% 90%, #b4c7d4 0, transparent 66%), #cbdce2;
+}
+.board {
+  max-width: 1380px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 18px;
+  padding: 12px;
+  border-radius: 28px;
+  border: 1px solid #fff;
+  background: linear-gradient(125deg, #f1f8fad9, #d4e4ebbb 58%, #e0e9efad);
+  box-shadow:
+    0 20px 60px -28px #51698199,
+    inset 0 0 0 1px #ffffff77;
+}
+.rail {
+  background: #f4fafce8;
+  border: 1px solid var(--rim);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 7px;
+  box-shadow: 0 5px 15px -9px #728ca2;
+}
+.page .rail button,
+.page .rail a {
+  width: 50px;
+  min-height: 55px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sub);
+  border-radius: 14px;
+  text-decoration: none;
+}
+.page .rail button:hover,
+.page .rail a:hover {
+  background: #dce7ed;
+}
+.page .rail [aria-current="page"] {
+  background: var(--night);
+  color: white;
+  box-shadow: 0 5px 12px -7px #24374e;
+}
+.rail span {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.page .rail a {
+  margin-top: auto;
+}
+.boardBody {
+  min-width: 0;
+  padding: 0 6px 6px 0;
+}
+.boardHeader,
+.boardHeader h1,
+.scheduleState,
+.paneTitle,
+.summaryCard header,
+.clockCard,
+.monthBox header,
+.monthBox header div {
+  display: flex;
+  align-items: center;
+}
+.boardHeader {
+  height: 60px;
+  justify-content: space-between;
+  padding: 0 8px 8px;
+  gap: 12px;
+}
+.boardHeader h1 {
+  gap: 9px;
+  font-size: 16px;
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--night);
+}
+.boardHeader h1 span {
+  letter-spacing: 0.1em;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 650;
+}
+.scheduleState {
+  gap: 7px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.scheduleState i {
+  width: 7px;
+  height: 7px;
+  background: #83929d;
+  border-radius: 50%;
+}
+.scheduleState[data-on="true"] i {
+  background: #427c71;
+}
+.xhsManual {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(275px, 0.9fr);
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--bodyink);
+}
+.mainPane,
+.sidePane,
+.subPane {
+  min-width: 0;
+  background: linear-gradient(145deg, #c8dce480, #d6e4ec99 62%, #d1dce9aa);
+  border: 1px solid #f4fcff78;
+  border-radius: 22px;
+  padding: clamp(17px, 2.1vw, 30px);
+}
+.sidePane {
+  background: linear-gradient(145deg, #cbdde59e, #e4edf2ba);
+}
+.paneTitle,
+.summaryCard header,
+.monthBox header {
+  justify-content: space-between;
+  gap: 8px;
+}
+.paneTitle {
+  margin: 0 0 18px;
+}
+.paneTitle h2,
+.sideTitle,
+.subPane > h2 {
+  font-size: 23px !important;
+  letter-spacing: -0.045em;
+  font-weight: 650;
+  color: var(--night);
+}
+.xhsManual .refresh,
+.page .monthBox button,
+.page .queueBox button {
+  color: var(--bodyink);
+  border: 0;
+  background: transparent;
+}
+.xhsManual .refresh:hover,
+.monthBox button:hover:not(:disabled) {
+  background: #ffffffa8;
+}
+.summaryCard,
+.clockCard,
+.monthBox,
+.manualBox {
+  background: linear-gradient(130deg, #fafdfde6, #edf3f7b8);
+  border: 1px solid var(--rim);
+  border-radius: 17px;
+  box-shadow:
+    0 8px 16px -13px #5c728bb0,
+    inset 0 1px #fff9;
+}
+.summaryCard {
+  padding: 18px 22px 20px;
+}
+.summaryCard header span,
+.clockCard span,
+.clockCard small,
+.quotaHistory header span,
+.runCounts,
+.manualHint,
+.quotaLine {
+  color: var(--sub);
+}
+.summaryCard header span {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+.summaryCard dl {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.85fr;
+  margin-top: 18px;
+}
+.summaryCard dl > div + div {
+  border-left: 1px solid #afc0cd70;
+  padding-left: clamp(8px, 2vw, 30px);
+}
+.summaryCard dt {
+  font-size: 12px;
+  color: var(--sub);
+}
+.summaryCard dd {
+  font-size: clamp(31px, 3.8vw, 54px);
+  line-height: 1.16;
+  font-weight: 550;
+  letter-spacing: -0.055em;
+  color: var(--night);
+}
+.summaryCard dd small {
+  font-size: 12px;
+  margin-left: 5px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.queueBox {
+  margin: 26px 0 22px;
+}
+.queueBox h3 {
+  margin: 0 0 10px;
+}
+.page .queueBox button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.page .queueBox button:first-of-type,
+.page .queueBox button:hover {
+  background: #f8fbfccc;
+  box-shadow:
+    0 3px 6px -5px #5c728b99,
+    inset 0 0 0 1px #ffffffcc;
+}
+.queueBox b {
+  margin-left: auto;
+  background: #bed2df66;
+  border-radius: 6px;
+  min-width: 24px;
+  padding: 2px 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.quotaHistory {
+  border-color: #a9bdcb75;
+}
+.quotaHistory ul {
   margin-top: 12px;
 }
-.xhsManual button:first-child {
-  color: white;
-  background: var(--ui-accent-strong);
+.quotaHistory li {
+  background: #f4f8fabd;
+  border: 1px solid var(--rim);
+  padding: 11px 12px;
+  border-radius: 10px;
+  grid-template-columns: auto 1fr auto;
+  font-size: 13px;
+}
+.quotaHistory li + li {
+  margin-top: 6px;
+}
+.quotaHistory li:last-child {
+  border-bottom: 1px solid var(--rim);
+}
+.runTime {
+  white-space: nowrap;
+}
+.sideTitle {
+  margin-bottom: 18px !important;
+}
+.clockCard {
+  gap: clamp(10px, 2vw, 26px);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.clockCard span,
+.clockCard small {
+  display: block;
+  font-size: 12px;
+}
+.clockCard strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  line-height: 1.22;
+  color: var(--night);
+}
+.dial {
+  width: 74px;
+  height: 74px;
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f9fcff, #eaf1f6);
+  box-shadow:
+    inset 0 1px 5px #9caebb44,
+    0 1px 2px #fff;
+}
+.dial i {
+  position: absolute;
+  inset: 4px calc(50% - 0.5px);
+  pointer-events: none;
+}
+.dial i:before {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 2px;
+  background: #96a5b1;
+}
+.dial i[data-major="true"]:before {
+  height: 5px;
+  background: #425469;
+}
+.dial b {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--night);
+  transform-origin: 50% 100%;
+  border-radius: 3px;
+}
+.hourHand {
+  height: 23%;
+}
+.minuteHand {
+  height: 35%;
+}
+.dial em {
+  position: absolute;
+  top: calc(50% - 3px);
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--night);
+  border-radius: 50%;
+}
+.monthBox {
+  padding: 14px 16px;
+  margin: 0 0 16px;
+}
+.page .monthBox header button {
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  place-items: center;
+  text-align: center;
+  row-gap: 2px;
+  margin: 10px 0 4px;
+}
+.calendarGrid span {
+  font-size: 11px;
+  color: var(--sub);
+  padding: 3px;
+}
+.page .calendarGrid button {
+  border-radius: 7px;
+  padding: 0;
+  width: 100%;
+  max-width: 32px;
+  height: 27px;
+  font-size: 12px;
+}
+.page .calendarGrid button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--night);
+}
+.page .calendarGrid button:disabled {
+  opacity: 0.42;
+}
+.page .backToday {
+  font-size: 11px;
+  padding: 3px 0;
+  color: var(--sub);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.manualBox {
+  padding: 14px 16px;
+}
+.xhsManual .settingsButton {
+  color: var(--night);
+}
+.manualBox progress::-webkit-progress-value,
+.xhsManual .startButton {
+  background: var(--night);
+}
+.manualBox progress::-moz-progress-bar {
+  background: var(--night);
+}
+.subPane > h2 {
+  margin: 0 0 18px;
+}
+.subPane .tabs {
+  margin: 12px 0 18px;
+}
+@media (min-width: 1500px) {
+  .mainPane,
+  .sidePane {
+    padding: 32px;
+  }
+}
+@media (max-width: 980px) {
+  .page {
+    padding: 20px 12px 60px;
+  }
+  .board {
+    gap: 10px;
+    grid-template-columns: 55px minmax(0, 1fr);
+  }
+  .page .rail button,
+  .page .rail a {
+    width: 43px;
+  }
+  .mainPane,
+  .sidePane,
+  .subPane {
+    padding: 16px;
+  }
+  .xhsManual {
+    grid-template-columns: minmax(0, 1.3fr) minmax(245px, 0.9fr);
+  }
+  .runCounts {
+    grid-column: 2/-1;
+  }
+  .quotaHistory li {
+    grid-template-columns: auto 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .page {
+    padding: 10px 7px 40px;
+  }
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px;
+    border-radius: 18px;
+  }
+  .rail {
+    flex-direction: row;
+    gap: 3px;
+    padding: 3px;
+    justify-content: space-between;
+    border-radius: 12px;
+  }
+  .page .rail button,
+  .page .rail a {
+    width: 19%;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 9px;
+    padding: 4px;
+  }
+  .rail svg {
+    width: 16px;
+  }
+  .page .rail a {
+    margin: 0;
+  }
+  .boardBody {
+    padding: 0;
+  }
+  .boardHeader {
+    height: 43px;
+    padding: 0 5px;
+  }
+  .boardHeader h1 {
+    font-size: 14px;
+  }
+  .boardHeader h1 span {
+    font-size: 11px;
+  }
+  .scheduleState {
+    font-size: 11px;
+  }
+  .xhsManual {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mainPane,
+  .sidePane,
+  .subPane {
+    border-radius: 14px;
+  }
+  .paneTitle,
+  .sideTitle {
+    margin-bottom: 12px !important;
+  }
+  .paneTitle h2,
+  .sideTitle {
+    font-size: 20px !important;
+  }
+  .summaryCard {
+    padding: 13px;
+  }
+  .summaryCard dl {
+    margin-top: 10px;
+  }
+  .queueBox {
+    margin: 20px 0;
+  }
+  .page .queueBox button {
+    padding: 9px 10px;
+  }
+  .clockCard {
+    padding: 10px 15px;
+  }
+  .dial {
+    width: 64px;
+    height: 64px;
+  }
+  .sidePane {
+    scroll-margin: 12px;
+  }
+  .subPane .overview {
+    grid-template-columns: 1fr 1fr;
+  }
+  .subPane .overview > div {
+    padding: 10px;
+  }
+  .runTime {
+    white-space: normal;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .page {
+    color-scheme: light;
+  }
 }

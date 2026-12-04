@@ -1,5 +1,6 @@
 import { counted } from "./telemetry.ts";
 import { getStore } from "@edgeone/pages-blob";
+import { getStore as companyStore } from "../../shared/company-blob.ts";
 import { mkdir, readFile, writeFile, readdir, rename, link, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
@@ -86,7 +87,10 @@ export class FileObjectStore implements ObjectStore {
 }
 export function baseArchiveStore(): ObjectStore {
   if (previewEnabled()) return new FileObjectStore(resolve(process.cwd(), ".archive-preview"));
-  const store = getStore("auspex-data");
+  const store =
+    process.env.AUSPEX_DATABASE_BACKEND === "company-postgres"
+      ? companyStore("auspex-data")
+      : getStore("auspex-data");
   return {
     cacheNamespace: "blob:auspex-data",
     get: <T>(key: string) =>

@@ -73,3 +73,12 @@ test("stale worker results cannot overwrite a replacement; daily limit and login
   );
   assert.equal((await readJob(s)).status, "failed");
 });
+
+test("the selected detail count survives claim, replay and duplicate enqueue", async () => {
+  const s = store(),
+    first = await enqueue(s, 0, 100, 3);
+  assert.equal((await enqueue(s, 0, 101, 12)).detailLimit, 3);
+  assert.equal(await claimJob(s, first.id, "worker", 102), 3);
+  assert.equal(await claimJob(s, first.id, "worker", 103), 3);
+  assert.equal(publicJob(await readJob(s)).detailLimit, 3);
+});

@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
+  output: "standalone",
+  serverExternalPackages: ["postgres"],
   devIndicators: false,
   // Preserve both supported Linux native targets when the build host is macOS.
   outputFileTracingIncludes: {

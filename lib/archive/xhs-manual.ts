@@ -15,6 +15,7 @@ type Job = {
   startedAt?: number;
   finishedAt?: number;
   claim?: string;
+  detailLimit?: number;
   result?: Result;
 };
 type Snapshot = Job & { version: number };
@@ -26,6 +27,7 @@ export function publicJob(job: Snapshot | null, now = Date.now()) {
   return {
     id,
     version,
+    detailLimit: job.detailLimit,
     createdAt,
     startedAt,
     finishedAt,
@@ -34,19 +36,34 @@ export function publicJob(job: Snapshot | null, now = Date.now()) {
   };
 }
 export type ManualView = NonNullable<ReturnType<typeof publicJob>>;
-export async function enqueue(s: CollectionStore, version: number, now = Date.now()) {
+export async function enqueue(
+  s: CollectionStore,
+  version: number,
+  now = Date.now(),
+  detailLimit?: number,
+) {
   const old = await readJob(s);
   const status = publicJob(old, now)?.status;
   if (old && (status === "queued" || status === "running")) return old;
   if ((old?.version ?? 0) !== version) throw Error("VERSION_CONFLICT");
-  return s.save<Job>(key, { id: randomUUID(), status: "queued", createdAt: now }, version);
+  return s.save<Job>(
+    key,
+    {
+      id: randomUUID(),
+      status: "queued",
+      createdAt: now,
+      ...(detailLimit !== undefined ? { detailLimit } : {}),
+    },
+    version,
+  );
 }
 export async function claimJob(s: CollectionStore, id: string, claim: string, now = Date.now()) {
   const old = await readJob(s);
   if (!old || old.id !== id) throw Error("VERSION_CONFLICT");
-  if (old.status === "running" && old.claim === claim) return;
+  if (old.status === "running" && old.claim === claim) return old.detailLimit;
   if (old.status !== "queued") throw Error("VERSION_CONFLICT");
   await s.save<Job>(key, { ...old, status: "running", claim, startedAt: now }, old.version);
+  return old.detailLimit;
 }
 export async function completeJob(
   s: CollectionStore,

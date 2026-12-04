@@ -1,3 +1,4 @@
+import { companyDb } from "../../shared/company-postgres.ts";
 import { counted } from "./telemetry.ts";
 import { dnsFallbackFetch } from "../../shared/dns-fetch.ts";
 import type { Evidence } from "./domain.ts";
@@ -5,10 +6,18 @@ import type { DirectoryRow, ObjectStore } from "./repository.ts";
 
 export const databaseKey = (key: string) =>
   /^(archive-v1|collection-v1)\//.test(key) && !/^archive-v1\/[^/]+\/plans(?:\/|$)/.test(key);
-export type CloudbaseConfig = { envId: string; apiKey: string; namespace: string };
+export type CloudbaseConfig = {
+  envId: string;
+  apiKey: string;
+  namespace: string;
+  company?: boolean;
+};
 export function cloudbaseConfig(
   env: Record<string, string | undefined> = process.env,
 ): CloudbaseConfig | null {
+  if (env.AUSPEX_DATABASE_BACKEND === "company-postgres") {
+    return { company: true, envId: "company-stage", apiKey: "", namespace: "company_stage" };
+  }
   if (!env.AUSPEX_DATABASE_BACKEND || env.AUSPEX_DATABASE_BACKEND === "blob") return null;
   if (env.AUSPEX_DATABASE_BACKEND !== "cloudbase") throw Error("DATABASE_BACKEND_INVALID");
   const envId = env.AUSPEX_CLOUDBASE_ENV_ID || "";
@@ -92,6 +101,24 @@ export class CloudbaseObjectStore implements ObjectStore {
     onlyIfNew: boolean,
     after: string,
   ) {
+    if (this.config.company) {
+      try {
+        const [row] = await counted("rpc", operation, key, () =>
+          companyDb().unsafe("SELECT public.auspex_objects_v1($1,$2,$3,$4,$5,$6) AS result", [
+            operation,
+            this.config.namespace,
+            key,
+            payload,
+            onlyIfNew,
+            after,
+          ]),
+        );
+        return row.result;
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") throw Error("PRECONDITION_FAILED");
+        throw error;
+      }
+    }
     const attempts = [
       "get",
       "list",
@@ -181,6 +208,29 @@ export class CloudbaseObjectStore implements ObjectStore {
   private async tableRows<T>(url: URL, operation: string, key: string): Promise<T[]> {
     await acquireRpc();
     try {
+      if (this.config.company) {
+        const db = companyDb();
+        if (operation === "getMany") {
+          const keys = url.searchParams.get("object_key")!.slice(4, -1).split(",");
+          return (await db.unsafe(
+            "SELECT object_key,payload FROM public.auspex_objects WHERE namespace=$1 AND object_key=ANY($2::text[])",
+            [this.config.namespace, db.array(keys)],
+          )) as unknown as T[];
+        }
+        if (operation === "directory") {
+          const cursor = url.searchParams
+            .getAll("object_key")
+            .find((part) => part.startsWith("gt."))!
+            .slice(3);
+          return (await db.unsafe(
+            `SELECT object_key,payload->>'brandId' AS "brandId",payload->>'brandName' AS "brandName"
+            FROM public.auspex_objects WHERE namespace=$1 AND starts_with(object_key,$2) AND object_key COLLATE "C">$3
+            ORDER BY object_key COLLATE "C" LIMIT 500`,
+            [this.config.namespace, key, cursor],
+          )) as unknown as T[];
+        }
+        throw Error("UNSUPPORTED_COMPANY_QUERY");
+      }
       const response = await this.request("rest", operation, key, 2, () =>
         this.transport(url.toString(), {
           cache: "no-store",

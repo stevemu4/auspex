@@ -39,7 +39,8 @@ async function handlePOST(request: Request) {
     const body = JSON.parse(raw);
     const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
     if (!body || !uuid.test(body.id) || !uuid.test(body.claim)) throw Error("INVALID_FIELDS");
-    if (body.action === "claim") await claimJob(store, body.id, body.claim);
+    if (body.action === "claim")
+      return json({ ok: true, detailLimit: await claimJob(store, body.id, body.claim) });
     else if (body.action === "finish") await completeJob(store, body.id, body.claim, body.result);
     else throw Error("INVALID_FIELDS");
     return json({ ok: true });
