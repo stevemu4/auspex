@@ -9,6 +9,7 @@ import { GUARD_FN, LOGIN_FN, NOTE_FN, PROFILE_FN, type Guard, type NoteResult, t
 export async function openBrowser(cfg: Config, opts: { headless?: boolean; handleSignals?: boolean } = {}): Promise<BrowserContext> {
   mkdirSync(cfg.profileDir, { recursive: true });
   const base = {
+    chromiumSandbox: true,
     headless: opts.headless ?? cfg.headless,
     handleSIGINT: opts.handleSignals ?? true,
     handleSIGTERM: opts.handleSignals ?? true,
