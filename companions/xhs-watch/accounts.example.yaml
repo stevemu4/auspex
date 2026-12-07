@@ -1,0 +1,9 @@
+# 要巡检的品牌官方号。复制成 accounts.yaml 再改。
+# entityId：对应 AIHOT industry/taxonomy.ts 里 ENTITIES 的 id，推送时信源 id 为 xhs-<entityId>
+# profileUrl：在浏览器里打开该账号主页，复制地址栏（问号后面的参数可以去掉）
+- brand: 喜茶
+  entityId: heytea
+  profileUrl: https://www.xiaohongshu.com/user/profile/替换成账号ID
+- brand: 霸王茶姬
+  entityId: chagee
+  profileUrl: https://www.xiaohongshu.com/user/profile/替换成账号ID

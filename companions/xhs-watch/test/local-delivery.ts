@@ -1,0 +1,21 @@
+/** One-off local acceptance using the already collected dry sample; no browser visits. */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { loadConfig } from '../src/config.ts';
+import { pushNotes } from '../src/push.ts';
+import { Store, type NoteRecord } from '../src/store.ts';
+const cfg = loadConfig();
+if (!cfg.ingestUrl.startsWith('http://127.0.0.1:3297/')) throw Error('Local acceptance only');
+const log = readFileSync('data/dry-validation.log', 'utf8');
+const start = log.indexOf('\n[\n'), end = log.indexOf('\n]\n', start);
+if (start < 0 || end < 0) throw Error('Dry sample not found');
+const notes = JSON.parse(log.slice(start + 1, end + 2)) as NoteRecord[];
+const store = new Store('data/delivery-validation.db');
+for (const n of notes) store.saveNote(n);
+const receipts = await pushNotes(store.toPush(), { target: 'auspex', url: cfg.ingestUrl, token: cfg.ingestToken, log: console.log });
+for (const r of receipts) store.setPushResult(r.noteId, r.status, r.status === 'ok' ? new Date().toISOString() : null);
+const retry = await pushNotes(notes, { target: 'auspex', url: cfg.ingestUrl, token: cfg.ingestToken, log: console.log });
+const result = { received: receipts, retry, pending: store.toPush().length, target: 'local-preview:3297', noteCount: notes.length };
+writeFileSync('data/delivery-validation.json', JSON.stringify(result, null, 2));
+store.close();
+console.log(JSON.stringify(result));
+if (receipts.some(r => r.status !== 'ok') || retry.some(r => r.status !== 'ok') || result.pending) process.exitCode = 1;

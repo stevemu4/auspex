@@ -1,0 +1,30 @@
+{
+  "name": "xhs-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "小红书品牌官方号巡检：低频浏览指定账号主页，把新笔记推给 AIHOT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "login": "node --disable-warning=ExperimentalWarning --import tsx src/login.ts",
+    "once": "node --experimental-strip-types src/opencli-run.ts",
+    "dry": "node --disable-warning=ExperimentalWarning --import tsx src/run.ts --dry",
+    "scheduled": "node --experimental-strip-types src/opencli-run.ts --scheduled",
+    "debug": "node --disable-warning=ExperimentalWarning --import tsx src/debug.ts",
+    "report": "node --disable-warning=ExperimentalWarning --import tsx src/report-cli.ts",
+    "install-schedule": "node --disable-warning=ExperimentalWarning --import tsx src/schedule.ts",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "playwright": "1.56.1",
+    "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}
