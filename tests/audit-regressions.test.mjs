@@ -219,30 +219,18 @@ test("private IPv6 and special ranges cannot reach the research page reader", as
     "https://user:pass@example.com/",
   ])
     assert.equal(normalizePublicUrl(url), "");
-  const old = process.env.RBB_SEARCH_KEY;
-  process.env.RBB_SEARCH_KEY = "fixture";
-  try {
-    let calls = 0;
-    const result = await collectPublicResearch({
-      brand: "test",
-      project: "test",
-      fetchImpl: async (url) =>
-        String(url).includes("tavily")
-          ? Response.json({ results: [] })
-          : new Response(
-              '<div class="result "><a class="result__a" href="https://[fc00::1]/private">test</a></div>',
-            ),
-      readPage: async () => {
-        calls++;
-        throw Error("MUST_NOT_RUN");
-      },
-    });
-    assert.equal(calls, 0);
-    assert.equal(result.sources.length, 0);
-  } finally {
-    if (old === undefined) delete process.env.RBB_SEARCH_KEY;
-    else process.env.RBB_SEARCH_KEY = old;
-  }
+  let calls = 0;
+  const result = await collectPublicResearch({
+    brand: "test",
+    project: "test",
+    searchWeb: async () => [{ url: "https://[fc00::1]/private", title: "test" }],
+    readPage: async () => {
+      calls++;
+      throw Error("MUST_NOT_RUN");
+    },
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.sources.length, 0);
 });
 test("SVG and HEIF bytes are rejected before native decoding even with a raster MIME", () => {
   for (const content of ['<svg xmlns="http://www.w3.org/2000/svg"/>', "\x00\x00\x00\x18ftypheic"])

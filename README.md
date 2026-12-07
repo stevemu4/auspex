@@ -21,15 +21,12 @@ npm run dev
 
 打开终端显示的本地地址即可开始反推。模型接口由服务端统一提供，浏览器不会接触 API Key。
 
-本地开发时复制 `.env.example` 为 `.env`，填写 `RBB_KEY` 和 `RBB_SEARCH_KEY`。
+本地开发时复制 `.env.example` 为 `.env`，填写 `RBB_KEY`。
 生产环境通过托管平台配置 `RBB_UPSTREAM`、`RBB_MODEL`、`RBB_KEY`、
-`RBB_DAILY_LIMIT` 和 `RBB_SEARCH_KEY`，不要把密钥写进源码。
+`RBB_DAILY_LIMIT`，不要把密钥写进源码。
 正式部署默认使用 `deepseek-v4-pro`，并在复杂推导阶段显式使用 `reasoning_effort=high`；不要改成已退役的 `deepseek-chat` / `deepseek-reasoner` 别名。
 
-公开信息预研究使用 Tavily Search API，分别检索综合公开网页、微信公众号公开文章和
-小红书公开页面，并把标题、摘要、发布时间和原始链接交给 DeepSeek 做证据归类。
-若 Tavily 未配置或暂时不可用，服务端会尝试一次公开搜索降级；降级结果不足时会明确
-提示用户手动补齐，不会让模型凭空生成事实。
+公开信息预研究通过 DeepSeek 搜索工具检索网页、微信公众号公开文章和小红书公开页面。每次检索计入当前账号的研究用量与全站费用预算，沿用服务端模型密钥。服务端将来源交给 DeepSeek 做证据归类，结果不足时提示手动补齐。
 
 公开版使用 AUSPEX 自己的邮箱 + 密码账户，不依赖 OpenAI 或 ChatGPT 账号。密码只保存
 PBKDF2 哈希，登录态使用 HttpOnly 会话 Cookie；历史、草稿和最近结果均按内部用户 ID 隔离。

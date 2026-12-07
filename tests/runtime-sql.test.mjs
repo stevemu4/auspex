@@ -162,7 +162,6 @@ test("legacy Blob base usage and SQL event duplicates are reconciled once", asyn
   await blob.setJSON("provider-usage/" + day + ".json", {
     usageDate: day,
     deepseek: { requests: 1, costedRequests: 1, maxNanoCny: 10 },
-    tavily: { requests: 0, credits: 0 },
   });
   await blob.setJSON(`provider-usage-events/${day}/copied.json`, final(20));
   await database.put(event("copied"), final(20));

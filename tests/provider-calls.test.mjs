@@ -190,6 +190,7 @@ test("legacy unpriced day snapshots and old events get placeholders while known 
   await store.setJSON("provider-usage/2026-11-03.json", {
     usageDate: "2026-11-03",
     updatedAt: "",
+    archivedSearch: { requests: 9, credits: 12 },
     deepseek: {
       requests: 3,
       promptTokens: 5,
@@ -199,7 +200,12 @@ test("legacy unpriced day snapshots and old events get placeholders while known 
       minNanoCny: 10,
       maxNanoCny: 20,
     },
-    tavily: { requests: 0, credits: 0 },
+  });
+  const legacyOnly = await getStoredProviderUsage("2026-11-03", store);
+  assert.deepEqual(Object.keys(legacyOnly).sort(), ["deepseek", "updatedAt", "usageDate"]);
+  assert.equal(legacyOnly.deepseek.maxNanoCny, 20);
+  await store.setJSON("provider-usage-events/2026-11-03/search.json", {
+    archivedSearch: { requests: 1, credits: 1 },
   });
   await store.setJSON("provider-usage-events/2026-11-03/legacy.json", {
     deepseek: { requests: 1 },

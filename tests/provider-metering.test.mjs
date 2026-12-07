@@ -45,16 +45,10 @@ test("merges daily provider counters without storing request content", () => {
       completionTokens: 340,
       totalTokens: 1540,
     },
-    tavily: { requests: 3, credits: 3 },
   });
   assert.equal(next.deepseek.requests, 1);
   assert.equal(next.deepseek.totalTokens, 1540);
-  assert.equal(next.tavily.requests, 3);
-  assert.equal(next.tavily.credits, 3);
-  assert.deepEqual(
-    Object.keys(next).sort(),
-    ["deepseek", "tavily", "updatedAt", "usageDate"].sort(),
-  );
+  assert.deepEqual(Object.keys(next).sort(), ["deepseek", "updatedAt", "usageDate"].sort());
 });
 
 test("uses the Shanghai calendar day for provider metering", () => {

@@ -22,6 +22,7 @@ test("research checks quota before paid search and refunds the exact reservation
       export const getCurrentUser = async () => ({ id: 'synthetic-user' });
       export const consumeDailyQuota = async () => state.quota = { allowed: state.allowed, limit: 20, remaining: 19, usageDate: '2026-09-20', reservation: { sequence: 9, id: 'test-reservation' } };
       export const refundDailyQuota = async (owner, quota) => { state.refunds.push({ owner, quota }); };
+      export const searchResearchWeb = () => { throw Error("unexpected search transport"); };
       export const collectPublicResearch = async () => { state.searchCalls++; if (state.fail) throw new Error('search unavailable'); return { provider: 'test', sources: [], warnings: [] }; };
       export const deriveTemporalContext = () => ({});
       export const normalizeTimelineYear = text => text;

@@ -3,6 +3,7 @@ import { getCurrentUser } from "../../app-auth";
 import { callFixedModel, consumeDailyQuota, refundDailyQuota } from "../model-service";
 import {
   collectPublicResearch,
+  searchResearchWeb,
   type PublicSearchSource,
   type SearchProviderName,
 } from "./search-provider";
@@ -123,8 +124,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "请填写有效的品牌与项目名" }, { status: 400 });
   }
 
-  // Reserve quota before any paid upstream call. Search credits used to be
-  // spent even when the account had no quota left.
+  // Reserve the account quota before the first metered search.
   let quota: Awaited<ReturnType<typeof consumeDailyQuota>>;
   try {
     quota = await consumeDailyQuota(user.id);
@@ -158,15 +158,25 @@ export async function POST(request: Request) {
   let searchWarnings: string[];
   let publicSources: PublicSearchSource[];
   try {
-    const search = await collectPublicResearch({ brand, project });
+    const search = await collectPublicResearch({
+      brand,
+      project,
+      searchWeb: (query, count) => searchResearchWeb(query, count, user.id),
+    });
     searchProvider = search.provider;
     searchWarnings = search.warnings;
     publicSources = search.sources;
-  } catch {
+  } catch (caught) {
     await refundQuota();
+    const failure = cleanModelError(caught);
     return NextResponse.json(
-      { error: "公开搜索服务暂时不可用，请稍后重试或直接手动填写" },
-      { status: 502 },
+      {
+        error:
+          failure.status === 502
+            ? "公开搜索服务暂时不可用，请稍后重试或直接手动填写"
+            : failure.error,
+      },
+      { status: failure.status },
     );
   }
   const deduped: SearchSource[] = publicSources.slice(0, 18).map((source, index) => ({

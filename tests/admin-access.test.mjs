@@ -45,9 +45,8 @@ test("admin page exposes only operational account fields", async () => {
   );
   assert.match(card, /DeepSeek/);
   assert.doesNotMatch(card, /passwordHash|passwordSalt|tokenHash|RBB_KEY/);
-  assert.doesNotMatch(page, /Tavily/);
   assert.doesNotMatch(page, /passwordHash|passwordSalt|tokenHash/);
-  assert.doesNotMatch(page, /RBB_KEY|TAVILY_API_KEY|RBB_SEARCH_KEY/);
+  assert.doesNotMatch(page, /RBB_KEY/);
   assert.match(storage, /prefix: "users\/by-email\/"/);
   assert.match(storage, /consistency: "strong"/);
   assert.match(storage, /getMetadata/);

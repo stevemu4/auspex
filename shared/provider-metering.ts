@@ -29,10 +29,6 @@ export type StoredProviderUsage = {
     abortedRequests?: number;
     toolRequests?: number;
   };
-  tavily: {
-    requests: number;
-    credits: number;
-  };
 };
 
 export type ProviderUsageDelta = {
@@ -50,7 +46,6 @@ export type ProviderUsageDelta = {
     abortedRequests?: number;
     toolRequests?: number;
   };
-  tavily?: { requests?: number; credits?: number };
 };
 
 function getDataStore() {
@@ -60,11 +55,6 @@ function getDataStore() {
 function wholeNumber(value: unknown) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
-}
-
-function decimalNumber(value: unknown) {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0 ? number : 0;
 }
 
 function providerUsageKey(usageDate: string) {
@@ -111,10 +101,6 @@ export function emptyProviderUsage(usageDate: string): StoredProviderUsage {
       completionTokens: 0,
       totalTokens: 0,
     },
-    tavily: {
-      requests: 0,
-      credits: 0,
-    },
   };
 }
 
@@ -154,10 +140,6 @@ export function mergeProviderUsage(
       toolRequests:
         wholeNumber(current.deepseek.toolRequests) + wholeNumber(delta.deepseek?.toolRequests),
     },
-    tavily: {
-      requests: current.tavily.requests + wholeNumber(delta.tavily?.requests),
-      credits: current.tavily.credits + decimalNumber(delta.tavily?.credits),
-    },
   };
 }
 
@@ -169,7 +151,10 @@ export async function readProviderUsageDay(
     type: "json",
     consistency: "strong",
   });
-  let result = value ? (value as StoredProviderUsage) : emptyProviderUsage(usageDate);
+  const stored = value as StoredProviderUsage | null;
+  let result = stored
+    ? { usageDate: stored.usageDate, updatedAt: stored.updatedAt, deepseek: stored.deepseek }
+    : emptyProviderUsage(usageDate);
   if (result.deepseek.unpricedNanoCny === undefined)
     result = {
       ...result,
@@ -235,12 +220,6 @@ export async function recordProviderUsage(
 ) {
   await store.setJSON(`provider-usage-events/${usageDate}/${crypto.randomUUID()}.json`, delta, {
     onlyIfNew: true,
-  });
-}
-
-export async function recordTavilyUsage(credits: number, usageDate = shanghaiUsageDate()) {
-  await recordProviderUsage(usageDate, {
-    tavily: { requests: 1, credits },
   });
 }
 

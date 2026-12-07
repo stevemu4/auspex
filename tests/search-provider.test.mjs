@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { MemoryLedger } from "./helpers/ledger-memory.mjs";
 
 import {
   buildResearchQueries,
   classifySourceUrl,
   collectPublicResearch,
+  searchResearchWeb,
   extractPageTemporalMetadata,
   normalizePublicUrl,
 } from "../app/api/research/search-provider.ts";
@@ -16,8 +18,8 @@ test("builds separate web, WeChat and Xiaohongshu searches", () => {
     queries.map((query) => query.category),
     ["web", "wechat", "xiaohongshu"],
   );
-  assert.deepEqual(queries[1].includeDomains, ["mp.weixin.qq.com"]);
-  assert.deepEqual(queries[2].includeDomains, ["xiaohongshu.com"]);
+  assert.equal(queries[1].domain, "mp.weixin.qq.com");
+  assert.equal(queries[2].domain, "xiaohongshu.com");
 });
 
 test("normalizes only public HTTPS result URLs", () => {
@@ -51,61 +53,72 @@ test("extracts publication time and explicit event year from source pages", () =
   assert.match(metadata.excerpt, /2026世界杯/);
 });
 
-test("uses Tavily results and preserves platform evidence", async () => {
-  const previousKey = process.env.RBB_SEARCH_KEY;
-  process.env.RBB_SEARCH_KEY = "tvly-test";
-  const requests = [];
-  const mockFetch = async (url, init = {}) => {
-    if (String(url) !== "https://api.tavily.com/search") {
-      return new Response(
-        `<html><head><meta property="article:published_time" content="2026-07-01"></head><body>随着2026世界杯活动启动，品牌推出新品。</body></html>`,
-        { status: 200, headers: { "Content-Type": "text/html" } },
-      );
-    }
-    const body = JSON.parse(init.body);
-    requests.push(body);
-    const domain = body.include_domains?.[0];
-    const resultUrl =
-      domain === "mp.weixin.qq.com"
-        ? "https://mp.weixin.qq.com/s/wechat"
-        : domain === "xiaohongshu.com"
-          ? "https://www.xiaohongshu.com/explore/xhs"
-          : "https://brand.example.com/campaign";
-    return new Response(
-      JSON.stringify({
-        results: [
-          {
-            title: `Result for ${domain || "web"}`,
-            url: resultUrl,
-            content: "A factual source snippet.",
-            published_date: "2026-07-01",
-          },
-        ],
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
+test("uses the metered search tool and attributes each call to the research account", async (t) => {
+  const old = process.env.RBB_KEY;
+  process.env.RBB_KEY = "fixture";
+  t.after(() => {
+    if (old === undefined) delete process.env.RBB_KEY;
+    else process.env.RBB_KEY = old;
+  });
+  const store = new MemoryLedger();
+  const transport = async (url, init) => {
+    assert.equal(url, "https://api.deepseek.com/v1/tools/search");
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer fixture");
+    const { query, count, need_content } = JSON.parse(init.body);
+    assert.ok(count <= 8 && need_content);
+    const host = query.match(/site:([a-z.]+)/)?.[1] || "example.com";
+    return Response.json({ results: [{ url: `https://${host}/report`, title: "Report" }] });
   };
-
-  try {
-    const result = await collectPublicResearch({
-      brand: "林里",
-      project: "世界杯黄皮项目",
-      fetchImpl: mockFetch,
-      readPage: async (url) => (await mockFetch(url)).text(),
+  const result = await collectPublicResearch({
+    brand: "林里",
+    project: "世界杯黄皮项目",
+    searchWeb: (query, count) => searchResearchWeb(query, count, "research-user", store, transport),
+    readPage: async () =>
+      '<meta property="article:published_time" content="2026-07-01"><p>2026世界杯活动启动。</p>',
+  });
+  assert.equal(result.provider, "deepseek");
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.sources.map((s) => s.category).sort(), ["web", "wechat", "xiaohongshu"]);
+  assert.equal(result.sources[0].publishedAt, "2026-07-01");
+  const events = [...store.data.entries()]
+    .filter(([key]) => key.startsWith("provider-usage-events/"))
+    .map(([, event]) => event);
+  assert.equal(events.length, 3);
+  for (const event of events) {
+    assert.deepEqual(event.call.attribution, {
+      kind: "account",
+      accountId: "research-user",
+      operation: "research",
     });
-    assert.equal(result.provider, "tavily");
-    assert.equal(result.sources.length, 3);
-    assert.deepEqual(
-      result.sources.map((source) => source.category).sort(),
-      ["web", "wechat", "xiaohongshu"].sort(),
-    );
-    assert.equal(requests.length, 3);
-    assert.ok(requests.every((request) => request.search_depth === "basic"));
-    assert.ok(requests.every((request) => request.include_usage === true));
-    const webSource = result.sources.find((source) => source.category === "web");
-    assert.match(webSource.snippet, /2026世界杯/);
-  } finally {
-    if (previousKey === undefined) delete process.env.RBB_SEARCH_KEY;
-    else process.env.RBB_SEARCH_KEY = previousKey;
+    assert.equal(event.deepseek.toolRequests, 1);
+    assert.ok(event.deepseek.cost.maxNanoCny > 0);
   }
+});
+test("stops further search calls when the budget gate rejects a reservation", async () => {
+  let calls = 0;
+  await assert.rejects(
+    collectPublicResearch({
+      brand: "test",
+      project: "test",
+      searchWeb: async () => {
+        calls++;
+        throw Error("GLOBAL_SPEND_CAP");
+      },
+    }),
+    /GLOBAL_SPEND_CAP/,
+  );
+  assert.equal(calls, 1);
+});
+test("a failed platform search keeps the available public evidence", async () => {
+  const result = await collectPublicResearch({
+    brand: "test",
+    project: "test",
+    searchWeb: async (query) => {
+      if (query.includes("site:")) throw Error("DeepSeek HTTP 503");
+      return [{ url: "https://example.com/report", title: "Report" }];
+    },
+    readPage: async () => "",
+  });
+  assert.equal(result.sources.length, 1);
+  assert.equal(result.warnings.length, 2);
 });

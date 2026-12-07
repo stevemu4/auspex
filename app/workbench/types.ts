@@ -117,7 +117,7 @@ export type ResearchResult = {
   partialCount: number;
   missingCount: number;
   searchedAt: string;
-  searchProvider?: "tavily" | "duckduckgo";
+  searchProvider?: "deepseek" | "duckduckgo";
   searchWarnings?: string[];
   temporalContext?: TemporalContext;
   quotaRemaining?: number;

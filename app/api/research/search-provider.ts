@@ -1,3 +1,4 @@
+import { fetchMeteredJson, type ProviderLedgerStore } from "../../../shared/provider-metering.ts";
 import { checkUrl } from "../../../lib/archive/safe-fetch.ts";
 import { fetchPublicAsset } from "../../../lib/image-pipeline/public-asset.ts";
 type PageReader = (url: string) => Promise<string>;
@@ -5,7 +6,6 @@ const publicPage: PageReader = async (url) => {
   const result = await fetchPublicAsset(url, false, false, { timeoutMs: 8000, maxBytes: 500000 });
   return result.bytes.toString("utf8");
 };
-import { recordTavilyUsage } from "../../../shared/provider-metering.ts";
 
 export type SearchSourceCategory = "wechat" | "xiaohongshu" | "web";
 
@@ -18,7 +18,7 @@ export type PublicSearchSource = {
   query: string;
 };
 
-export type SearchProviderName = "tavily" | "duckduckgo";
+export type SearchProviderName = "deepseek";
 
 export type SearchRun = {
   sources: PublicSearchSource[];
@@ -29,32 +29,9 @@ export type SearchRun = {
 type ResearchQuery = {
   query: string;
   category: SearchSourceCategory;
-  includeDomains?: string[];
+  domain?: string;
   maxResults: number;
 };
-
-type TavilyResult = {
-  title?: unknown;
-  url?: unknown;
-  content?: unknown;
-  published_date?: unknown;
-};
-
-const TAVILY_ENDPOINT = "https://api.tavily.com/search";
-const SEARCH_TIMEOUT_MS = 18_000;
-
-function wait(milliseconds: number) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function configuredSearchKey() {
-  return (
-    process.env.RBB_SEARCH_KEY?.trim() ||
-    process.env.TAVILY_API_KEY?.trim() ||
-    process.env.SEARCH_API_KEY?.trim() ||
-    ""
-  );
-}
 
 export function normalizePublicUrl(value: unknown) {
   if (typeof value !== "string") return "";
@@ -96,13 +73,13 @@ export function buildResearchQueries(brand: string, project: string): ResearchQu
     {
       query: `${identity} 微信公众号 官宣 活动`,
       category: "wechat",
-      includeDomains: ["mp.weixin.qq.com"],
+      domain: "mp.weixin.qq.com",
       maxResults: 6,
     },
     {
       query: `${identity} 小红书 笔记 种草 评价`,
       category: "xiaohongshu",
-      includeDomains: ["xiaohongshu.com"],
+      domain: "xiaohongshu.com",
       maxResults: 6,
     },
   ];
@@ -111,71 +88,6 @@ export function buildResearchQueries(brand: string, project: string): ResearchQu
 function plainText(value: unknown, maxLength: number) {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
-}
-
-async function searchTavily(search: ResearchQuery, apiKey: string, fetchImpl: typeof fetch) {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
-    try {
-      const response = await fetchImpl(TAVILY_ENDPOINT, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          ...(process.env.TAVILY_PROJECT?.trim()
-            ? { "X-Project-ID": process.env.TAVILY_PROJECT.trim() }
-            : {}),
-        },
-        body: JSON.stringify({
-          query: search.query,
-          topic: "general",
-          search_depth: "basic",
-          max_results: search.maxResults,
-          include_answer: false,
-          include_raw_content: false,
-          include_usage: true,
-          ...(search.includeDomains ? { include_domains: search.includeDomains } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw new Error(`Tavily HTTP ${response.status}`);
-      }
-      const data = (await response.json()) as {
-        results?: unknown;
-        usage?: { credits?: unknown };
-      };
-      const credits = Number(data.usage?.credits);
-      const results = Array.isArray(data.results) ? (data.results as TavilyResult[]) : [];
-      return {
-        credits: Number.isFinite(credits) && credits >= 0 ? credits : 1,
-        sources: results
-          .map((item): PublicSearchSource | null => {
-            const url = normalizePublicUrl(item.url);
-            const title = plainText(item.title, 180);
-            if (!url || !title) return null;
-            const publishedAt = plainText(item.published_date, 80);
-            return {
-              title,
-              url,
-              snippet: plainText(item.content, 1000),
-              ...(publishedAt ? { publishedAt } : {}),
-              category: classifySourceUrl(url),
-              query: search.query,
-            };
-          })
-          .filter((item): item is PublicSearchSource => item !== null),
-      };
-    } catch (error) {
-      lastError = error;
-      if (attempt < 3) await wait(attempt * 500);
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("Tavily search failed");
 }
 
 function decodeEntities(value: string) {
@@ -332,130 +244,91 @@ async function enrichTemporalSources(sources: PublicSearchSource[], readPage: Pa
   return sources.map((source, index) => replacements.get(index) || source);
 }
 
-function resolveDuckDuckGoUrl(value: string) {
-  try {
-    const parsed = new URL(decodeEntities(value), "https://html.duckduckgo.com");
-    if (parsed.hostname.endsWith("duckduckgo.com") && parsed.pathname.startsWith("/l/")) {
-      const destination = parsed.searchParams.get("uddg");
-      if (destination) return normalizePublicUrl(destination);
-    }
-    return normalizePublicUrl(parsed.toString());
-  } catch {
-    return "";
-  }
-}
-
-function parseDuckDuckGoResults(html: string, query: string) {
-  const results: PublicSearchSource[] = [];
-  const blocks = html.split(/class="result(?:\s|")/i).slice(1);
-  for (const block of blocks) {
-    const link = block.match(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    if (!link) continue;
-    const snippet = block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div)>/i);
-    const url = resolveDuckDuckGoUrl(link[1]);
-    const title = stripHtml(link[2]).slice(0, 180);
-    if (!url || !title) continue;
-    results.push({
-      title,
-      url,
-      snippet: stripHtml(snippet?.[1] || "").slice(0, 600),
-      category: classifySourceUrl(url),
-      query,
-    });
-    if (results.length >= 8) break;
-  }
-  return results;
-}
-
-async function searchDuckDuckGo(query: string, fetchImpl: typeof fetch) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const body = new URLSearchParams({ q: query, kl: "cn-zh" });
-    const response = await fetchImpl("https://html.duckduckgo.com/html/", {
+export async function searchResearchWeb(
+  query: string,
+  count: number,
+  accountId: string,
+  store?: ProviderLedgerStore,
+  transport?: typeof fetch,
+) {
+  const key = process.env.RBB_KEY?.trim();
+  const origin = new URL(process.env.RBB_UPSTREAM || "https://api.deepseek.com").origin;
+  if (!key || origin !== "https://api.deepseek.com") throw Error("MODEL_NOT_CONFIGURED");
+  const endpoint = "/v1/tools/search";
+  const response = await fetchMeteredJson(
+    origin + endpoint,
+    {
       method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "User-Agent": "AUSPEX/1.0 (+public marketing research)",
-      },
-      body: body.toString(),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`DuckDuckGo HTTP ${response.status}`);
-    return parseDuckDuckGoResults(await response.text(), query);
-  } finally {
-    clearTimeout(timeout);
-  }
+      redirect: "error",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query, count, need_content: true }),
+      signal: AbortSignal.timeout(30_000),
+    },
+    {
+      provider: "deepseek",
+      endpoint,
+      model: process.env.RBB_MODEL || "deepseek-v4-pro",
+      startedAt: Date.now(),
+      requestKey: `research:${crypto.randomUUID()}`,
+      attribution: { kind: "account", accountId, operation: "research" },
+    },
+    store,
+    transport,
+  );
+  if (!response.ok) throw Error(`DeepSeek HTTP ${response.status}`);
+  if (!Array.isArray(response.data.results)) throw Error("MODEL_RESPONSE_INCOMPATIBLE");
+  return response.data.results as unknown[];
 }
 
 function dedupeSources(sources: PublicSearchSource[]) {
   return Array.from(new Map(sources.map((source) => [source.url, source])).values()).slice(0, 18);
 }
 
-function safeErrorLabel(error: unknown) {
-  if (error instanceof Error && error.name === "AbortError") return "请求超时";
-  if (error instanceof Error && /^Tavily HTTP \d{3}$/.test(error.message)) {
-    return error.message;
-  }
-  return "请求失败";
-}
-
 export async function collectPublicResearch({
   brand,
   project,
-  fetchImpl = fetch,
+  searchWeb,
   readPage = publicPage,
 }: {
   brand: string;
   project: string;
-  fetchImpl?: typeof fetch;
+  searchWeb: (query: string, count: number) => Promise<unknown[]>;
   readPage?: PageReader;
 }): Promise<SearchRun> {
   const searches = buildResearchQueries(brand, project);
-  const apiKey = configuredSearchKey();
+  const sources: PublicSearchSource[] = [];
   const warnings: string[] = [];
-
-  if (apiKey) {
-    const batches = await Promise.all(
-      searches.map(async (search) => {
-        try {
-          return await searchTavily(search, apiKey, fetchImpl);
-        } catch (error) {
-          warnings.push(`${search.category}：${safeErrorLabel(error)}`);
-          console.error(
-            `[research] Tavily ${search.category} search failed: ${safeErrorLabel(error)}`,
-          );
-          return { sources: [], credits: 0 };
-        }
-      }),
-    );
-    const successfulCredits = batches.reduce((total, batch) => total + batch.credits, 0);
-    if (successfulCredits > 0) {
-      await recordTavilyUsage(successfulCredits).catch(() => undefined);
+  for (const search of searches) {
+    const query = search.domain ? `${search.query} site:${search.domain}` : search.query;
+    try {
+      const results = await searchWeb(query, search.maxResults);
+      for (const item of results.slice(0, search.maxResults)) {
+        if (!item || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        const url = normalizePublicUrl(row.url);
+        const title = plainText(row.title, 180);
+        if (!url || !title) continue;
+        const category = classifySourceUrl(url);
+        if (search.domain && category !== search.category) continue;
+        const publishedAt = plainText(row.date || row.published_at, 80);
+        sources.push({
+          title,
+          url,
+          category,
+          query,
+          snippet: plainText(row.content || row.snippet, 1000),
+          ...(publishedAt ? { publishedAt } : {}),
+        });
+      }
+    } catch (error) {
+      // A budget or ledger failure stops all further paid calls.
+      if (!(error instanceof Error) || !/^DeepSeek HTTP 5\d{2}$/.test(error.message)) throw error;
+      warnings.push(`${search.category}：${error.message}`);
     }
-    const sources = dedupeSources(batches.flatMap((batch) => batch.sources));
-    if (sources.length) {
-      return {
-        sources: await enrichTemporalSources(sources, readPage),
-        provider: "tavily",
-        warnings,
-      };
-    }
-    warnings.push("Tavily 未返回可用结果，已尝试公开搜索降级");
-  } else {
-    warnings.push("Tavily 未配置，已使用公开搜索降级");
   }
-
-  try {
-    const fallback = await searchDuckDuckGo(searches[0].query, fetchImpl);
-    return {
-      sources: await enrichTemporalSources(dedupeSources(fallback), readPage),
-      provider: "duckduckgo",
-      warnings,
-    };
-  } catch (error) {
-    console.error(`[research] DuckDuckGo fallback failed: ${safeErrorLabel(error)}`);
-    warnings.push(`公开搜索降级：${safeErrorLabel(error)}`);
-    return { sources: [], provider: "duckduckgo", warnings };
-  }
+  return {
+    sources: await enrichTemporalSources(dedupeSources(sources), readPage),
+    provider: "deepseek",
+    warnings,
+  };
 }
