@@ -11,6 +11,7 @@ export type MotiveFields = {
   sourceUrl: string;
   sourceDate: string;
   caseId?: string;
+  campaignId?: string;
 };
 export type VisibleMotiveCase = {
   id: string;

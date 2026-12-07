@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {skipSlot, slotLimit, profileDwellMs} from './src/company-slots.ts';
+const at = (t) => '2026-12-07T' + t + ':00+08:00';
+const run = (t, error = null) => ({startedAt: at(t), error});
+const skip = (time, ...runs) => skipSlot(runs, Date.parse(at(time)));
+assert.equal(skip('09:59'), 'BEFORE_WINDOW');
+assert.equal(skip('10:00'), null);
+assert.equal(skip('10:01',run('10:00')), 'SLOT_ALREADY_STARTED');
+assert.equal(skip('15:00',run('09:30')), null);
+assert.equal(skip('15:01',run('10:00'),run('15:00')), 'SLOT_ALREADY_STARTED');
+assert.equal(skip('19:00',run('10:00'),run('15:00')), null);
+assert.equal(skip('19:01',run('19:00')), 'SLOT_ALREADY_STARTED');
+assert.equal(skip('19:00',run('15:00','遇到安全验证或访问受限')), 'PLATFORM_ATTENTION_REQUIRED');
+assert.equal(skip('10:00',{startedAt:'2026-12-06T19:00:00+08:00',error:'需要登录'}),null);
+assert.equal(slotLimit,30);
+assert.equal(profileDwellMs,7000);
+console.log('Slot, per-run cap and dwell settings verified.');

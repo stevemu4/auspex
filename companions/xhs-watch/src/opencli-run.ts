@@ -19,7 +19,7 @@ const execute = promisify(execFile),
     : null;
 const executable =
   process.env.XHS_OPENCLI_PATH ||
-  "/Users/fiora/.local/node/node-v26.2.0-darwin-arm64/bin/opencli";
+  "/usr/local/bin/opencli";
 async function cli(...args: string[]) {
   try {
     const r = await execute(
@@ -40,7 +40,7 @@ async function main() {
   if (collectorDisabled(args.includes("--poll-manual"))) return;
   if (
     cfg.ingestTarget !== "auspex" ||
-    new URL(cfg.ingestUrl).origin !== "https://auspex-ai.cn" ||
+    new URL(cfg.ingestUrl).origin !== "http://127.0.0.1:39763" ||
     !cfg.ingestToken
   )
     throw Error("AUSPEX_CONFIG_REQUIRED");

@@ -1,4 +1,4 @@
-import { getStore } from "@edgeone/pages-blob";
+import { getStore } from "../shared/company-blob.ts";
 import { previewEnabled, FileObjectStore } from "../lib/archive/store";
 import { updateState, type MonitorState, type Packet } from "../shared/agent-monitor";
 const KEY = "agent-monitor/v1/state.json";

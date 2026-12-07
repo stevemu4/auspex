@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import {
   PanelsTopLeft,
+  ChartColumnIncreasing,
+  ArrowLeft,
+  ArrowUpRight,
   Layers3,
   Radio,
   Settings2,
@@ -72,13 +75,19 @@ const readable = (v: string) =>
       NETWORK_OR_STORAGE_ERROR: "网络或存储异常，将按额度重试",
     }) as Record<string, string>
   )[v] || (/^DS_HTTP_/.test(v) ? "AI 服务暂时不可用，请检查服务额度与授权" : v);
-export default function CollectionView() {
+export default function CollectionView({
+  preview = false,
+  startReview = false,
+}: {
+  preview?: boolean;
+  startReview?: boolean;
+}) {
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false),
-    [query, setQuery] = useState({ tab: "automatic", page: 1 });
-  const [section, setSection] = useState("overview");
+    [query, setQuery] = useState({ tab: startReview ? "conflict" : "automatic", page: 1 });
+  const [section, setSection] = useState(startReview ? "materials" : "overview");
   const tab = query.tab,
     sequence = useRef(0);
   const load = useCallback(async () => {
@@ -140,7 +149,7 @@ export default function CollectionView() {
         <p>{error || "正在读取采集状态…"}</p>
       </main>
     );
-  const rows = data.pagination.view === tab && !loading ? data.items : [];
+  const rows = data.pagination.view === tab ? data.items : [];
   const run = data.runs[0];
   return (
     <main className={s.page}>
@@ -160,8 +169,9 @@ export default function CollectionView() {
               aria-current={section === id ? "page" : undefined}
               onClick={() => {
                 setSection(id);
-                if (id === "sources") setQuery({ tab: "sources", page: 1 });
-                else if ((id === "materials" || id === "overview") && tab === "sources")
+                if (id === "materials") setQuery({ tab: "conflict", page: 1 });
+                else if (id === "sources") setQuery({ tab: "sources", page: 1 });
+                else if (id === "overview" && tab === "sources")
                   setQuery({ tab: "automatic", page: 1 });
               }}
             >
@@ -169,6 +179,10 @@ export default function CollectionView() {
               <span>{label}</span>
             </button>
           ))}
+          <Link href="/admin#usage-trend" title="AI 费用与用量">
+            <ChartColumnIncreasing size={21} />
+            <span>费用</span>
+          </Link>
           <Link href="/calendar" title="活动日历">
             <CalendarDays size={21} />
             <span>日历</span>
@@ -181,6 +195,7 @@ export default function CollectionView() {
               <ChevronRight size={14} />
               采集工作台
             </h1>
+            {preview && <small className={s.previewLabel}>交互预览 · 示例数据</small>}
             <span className={s.scheduleState} data-on={data.settings.enabled}>
               <i />
               {data.settings.enabled ? "新闻采集已开启" : "新闻采集已暂停"}
@@ -189,12 +204,31 @@ export default function CollectionView() {
           {section === "overview" && (
             <XhsManualPanel>
               <section className={s.queueBox}>
-                <h3>材料队列</h3>
+                <header className={s.queueHead}>
+                  <h3>材料审核</h3>
+                  <span>当前队列</span>
+                </header>
+                <button
+                  className={s.priority}
+                  onClick={() => {
+                    setSection("materials");
+                    setQuery({ tab: "conflict", page: 1 });
+                  }}
+                >
+                  <span className={s.priorityIcon}>
+                    <CircleHelp size={24} />
+                  </span>
+                  <span className={s.priorityTitle}>
+                    <strong>需你判断</strong>
+                    <small>查看分歧与来源证据</small>
+                  </span>
+                  <b>{data.counts.conflict}</b>
+                  <ArrowUpRight size={19} />
+                </button>
                 {(
                   [
                     ["automatic", "AI 处理队列", ListChecks],
                     ["waiting", "待补证", FileSearch],
-                    ["conflict", "需你判断", CircleHelp],
                     ["imported", "已入日历", CalendarCheck2],
                   ] as const
                 ).map(([id, label, Icon]) => (
@@ -366,9 +400,9 @@ export default function CollectionView() {
               {section === "materials" && (
                 <nav className={s.tabs} aria-label="采集视图">
                   {[
+                    ["conflict", "需你判断"],
                     ["automatic", "AI 处理队列"],
                     ["waiting", "待补证"],
-                    ["conflict", "需你判断"],
                     ["imported", "已入日历"],
                     ["industry", "行业资讯"],
                     ["all", "全部线索"],
@@ -379,7 +413,7 @@ export default function CollectionView() {
                       disabled={busy}
                       onClick={() => setQuery({ tab: id, page: 1 })}
                     >
-                      {name}
+                      {name} {id in data.counts && <b>{data.counts[id as keyof Data["counts"]]}</b>}
                     </button>
                   ))}
                 </nav>
@@ -403,23 +437,30 @@ export default function CollectionView() {
               ) : (
                 <section aria-label="新闻线索" className={s.items}>
                   <p>
-                    当前分类共 {data.pagination.total} 条 · 第 {data.pagination.page} /{" "}
-                    {data.pagination.pages} 页 · 全部线索 {data.totalItems} 条
+                    当前分类 {data.pagination.total} 条 · 全部线索 {data.totalItems} 条
+                    {data.pagination.pages > 1 && (
+                      <>
+                        {" "}
+                        · 第 {data.pagination.page} / {data.pagination.pages} 页
+                      </>
+                    )}
                   </p>
-                  <nav aria-label="线索分页">
-                    <button
-                      disabled={busy || loading || data.pagination.page <= 1}
-                      onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page - 1 }))}
-                    >
-                      上一页
-                    </button>
-                    <button
-                      disabled={busy || loading || data.pagination.page >= data.pagination.pages}
-                      onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page + 1 }))}
-                    >
-                      下一页
-                    </button>
-                  </nav>
+                  {data.pagination.pages > 1 && (
+                    <nav aria-label="线索分页">
+                      <button
+                        disabled={busy || loading || data.pagination.page <= 1}
+                        onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page - 1 }))}
+                      >
+                        上一页
+                      </button>
+                      <button
+                        disabled={busy || loading || data.pagination.page >= data.pagination.pages}
+                        onClick={() => setQuery((q) => ({ ...q, page: data.pagination.page + 1 }))}
+                      >
+                        下一页
+                      </button>
+                    </nav>
+                  )}
                   {loading && <p role="status">正在读取这一页…</p>}
                   {!loading && !rows.length && (
                     <div className={s.empty}>
@@ -427,15 +468,13 @@ export default function CollectionView() {
                       <p>采集成功后，原文、活动阶段与处理理由会显示在这里。</p>
                     </div>
                   )}
-                  {rows.map((item) => (
-                    <NewsRow
-                      key={item.id + "-" + item.version}
-                      item={item}
-                      archive={data.archive}
-                      busy={busy}
-                      act={act}
-                    />
-                  ))}
+                  <ReviewDesk
+                    key={tab}
+                    rows={rows}
+                    archive={data.archive}
+                    busy={busy || loading}
+                    act={act}
+                  />
                 </section>
               )}
             </section>
@@ -448,6 +487,140 @@ export default function CollectionView() {
         </div>
       </div>
     </main>
+  );
+}
+function ReviewDesk({
+  rows,
+  archive,
+  busy,
+  act,
+}: {
+  rows: NewsItem[];
+  archive: Data["archive"];
+  busy: boolean;
+  act: (body: unknown) => Promise<boolean>;
+}) {
+  const [picked, setPicked] = useState("");
+  const [mobile, setMobile] = useState(false);
+  const [receipt, setReceipt] = useState("");
+  const current = rows.find((item) => item.id === picked) ?? rows[0];
+  const index = rows.indexOf(current);
+  const currentId = current?.id;
+  const detail = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const close = () => {
+    setMobile(false);
+    list.current
+      ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!mobile || !currentId || !window.matchMedia("(max-width: 760px)").matches) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    detail.current?.focus();
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+      if (event.key === "Tab" && detail.current) {
+        const nodes = [
+          ...detail.current.querySelectorAll<HTMLElement>(
+            "button:not([disabled]),a[href],input,select,textarea,summary",
+          ),
+        ].filter((el) => el.getClientRects().length);
+        const first = nodes[0],
+          last = nodes[nodes.length - 1];
+        if (
+          event.shiftKey &&
+          (document.activeElement === first || document.activeElement === detail.current)
+        ) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", keys);
+    };
+  }, [mobile, currentId]);
+  const decide = async (body: unknown) => {
+    const next = rows[index + 1] ?? rows[index - 1];
+    const ok = await act(body);
+    if (ok && ["approve", "reject", "retry"].includes((body as { action: string }).action)) {
+      setReceipt("已处理「" + current.title + "」");
+      setPicked(next?.id ?? "");
+      if (!next) setMobile(false);
+      detail.current?.scrollTo(0, 0);
+    }
+    return ok;
+  };
+  return (
+    <>
+      <p className={s.receipt} role="status">
+        {receipt}
+      </p>
+      {current && (
+        <div className={s.reviewDesk}>
+          <div className={s.reviewList} ref={list} aria-label="材料列表">
+            {rows.map((item) => (
+              <button
+                key={item.id}
+                disabled={busy}
+                aria-pressed={current.id === item.id}
+                onClick={() => {
+                  setPicked(item.id);
+                  setMobile(true);
+                  setReceipt("");
+                  detail.current?.scrollTo(0, 0);
+                }}
+              >
+                <span>
+                  {brands.find((b) => b.id === item.brand)?.name || item.brand}{" "}
+                  <i>{item.sourceName}</i>
+                </span>
+                <strong>{item.title}</strong>
+                <small>{readable(item.reason)}</small>
+                {item.verification?.nextAt && item.status === "review" && (
+                  <em>
+                    自动复查 ·{" "}
+                    {new Date(item.verification.nextAt).toLocaleDateString("zh-CN", {
+                      timeZone: "Asia/Shanghai",
+                      month: "numeric",
+                      day: "numeric",
+                    })}
+                  </em>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className={s.reviewDetail} ref={detail} tabIndex={-1} data-open={mobile}>
+            <div className={s.detailTop}>
+              <button onClick={close} className={s.returnList}>
+                <ArrowLeft size={16} /> 返回列表
+              </button>
+              <span>材料详情</span>
+              <small>
+                {index + 1} / {rows.length}
+              </small>
+            </div>
+            <NewsRow
+              key={current.id + "-" + current.version}
+              item={current}
+              archive={archive}
+              busy={busy}
+              act={decide}
+            />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 function BudgetForm({
@@ -645,7 +818,19 @@ function NewsRow({
         </span>
       </div>
       <h2>{item.activityParentId ? item.proposal?.title : item.title}</h2>
-      <p>{readable(item.reason)}</p>
+      <div className={s.finding}>
+        <strong>{reviewGroup(item) === "conflict" ? "判断依据" : "处理说明"}</strong>
+        <p>{readable(item.reason)}</p>
+      </div>
+      {item.body && (
+        <div className={s.excerpt}>
+          <h3>原文摘录</h3>
+          <blockquote>
+            {item.body.slice(0, 250)}
+            {item.body.length > 250 ? "…" : ""}
+          </blockquote>
+        </div>
+      )}
       {item.verification?.nextAt && item.status === "review" && (
         <p>
           下次自动复核：
@@ -765,9 +950,40 @@ function NewsRow({
           </div>
         ))}
       </details>
+      {p === item.proposal &&
+        !target &&
+        item.proposal?.calendar &&
+        item.proposal.events.some((e) => e.kind !== "报道") &&
+        !["business", "regulation", "insight"].includes(item.proposal.category) &&
+        ["review", "error", "queued", "industry"].includes(item.status) && (
+          <div className={s.proposed}>
+            <small>拟归入日历</small>
+            <p>
+              {item.proposal.events
+                .filter((e) => e.kind !== "报道")
+                .map((e) => [e.date || e.month || "日期待核", e.label].join(" · "))
+                .join("；")}
+            </p>
+            <button
+              className={s.confirmNext}
+              disabled={busy}
+              onClick={() =>
+                act({
+                  action: "approve",
+                  id: item.id,
+                  version: item.version,
+                  proposal: item.proposal,
+                })
+              }
+            >
+              按当前方案归入日历
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       {["review", "error", "queued", "industry"].includes(item.status) && (
         <details>
-          <summary>手动调整（可选）</summary>
+          <summary>编辑活动信息与其他处理方式</summary>
           {!p && (
             <button
               onClick={() =>

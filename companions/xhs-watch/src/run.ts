@@ -10,8 +10,8 @@ import { writeReport } from './report.ts';
 import { Store, type NoteRecord } from './store.ts';
 import { fromTimestamp, parseCount, parsePublished, shanghaiDate } from './time.ts';
 
-export interface RunOptions { dry?: boolean; scheduled?: boolean; only?: string; headless?: boolean }
-export interface RunSummary { mode: string; accountsOk: number; accountsFailed: number; newNotes: NoteRecord[]; pushed: number; error: string | null; aborted: boolean }
+export interface RunOptions { dry?: boolean; scheduled?: boolean; only?: string; headless?: boolean; detailLimit?: number; profileDwellMs?: number }
+export interface RunSummary { mode: string; accountsOk: number; accountsFailed: number; newNotes: NoteRecord[]; pushed: number; error: string | null; aborted: boolean; detailsLimited: boolean }
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -27,7 +27,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
   const store = new Store(opts.dry ? ':memory:' : join(cfg.dataDir, 'xhs.db'));
   const persist = opts.dry ? null : store;
   const runId = store.startRun(mode, nowIso());
-  const summary: RunSummary = { mode, accountsOk: 0, accountsFailed: 0, newNotes: [], pushed: 0, error: null, aborted: false };
+  const summary: RunSummary = { mode, accountsOk: 0, accountsFailed: 0, newNotes: [], pushed: 0, error: null, aborted: false, detailsLimited: false };
 
   if (opts.scheduled && cfg.jitterMinutes > 0) {
     const wait = rand(0, cfg.jitterMinutes * 60);
@@ -45,7 +45,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
   }
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   const stop = async (reason: string, p: Page, label: string) => {
-    const dir = await snapshot(cfg, p, label);
+    const dir = "已记录状态";
     summary.error = reason;
     summary.aborted = true;
     const advice=reason==='需要登录'?'请使用登录助手恢复登录。':reason.includes('安全验证')?'本轮已停止，没有继续请求；请稍后检查专用浏览器中的提示，不代表登录已丢失。':'未确认登录状态，先检查页面加载和网络，不需要立即重新登录。';
@@ -59,7 +59,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     if(!opts.dry)writeFileSync(join(cfg.dataDir,'session-health.json'),JSON.stringify({checkedAt:nowIso(),state:session,checkedAfterBrowserRestart:true}),{mode:0o600});
     if(session!=='authenticated')await stop(session==='login-required'?'需要登录':session==='blocked'?'遇到安全验证或访问受限':'页面尚未能确认登录状态',page,'home');
 
-    const day = shanghaiDate(Date.now());
+    let opened = 0;
     const lookbackMs = cfg.lookbackDays * 86400_000;
     const shuffled = [...accounts].sort(() => Math.random() - 0.5);
 
@@ -69,7 +69,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
       const res = await openAndWait<ProfileResult>(page, acc.profileUrl, async () => {
         const r = await readProfile(page);
         return r.notes.length ? r : null;
-      });
+      }, 30_000, opts.profileDwellMs);
       if (res.guard !== 'ok') { await stop(res.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', page, acc.entityId); break; }
       if (!res.value) {
         summary.accountsFailed++;
@@ -87,18 +87,23 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
       console.log(`${acc.brand}：可见 ${cards.length} 篇，新 ${fresh.length} 篇，打开 ${toOpen.length} 篇${firstTime ? '（首次巡检）' : ''}`);
 
       for (const card of toOpen) {
-        if (store.detailOpens(day) >= cfg.maxDetailPerDay) {
-          console.log(`今天打开详情已达上限 ${cfg.maxDetailPerDay}，剩下的下次再看`);
+        if (opened >= (opts.detailLimit ?? Infinity) || store.detailOpens(shanghaiDate(Date.now())) >= store.dailyDetailLimit(cfg.maxDetailPerDay)) {
+          summary.detailsLimited = true;
+          console.log("本次可用详情次数已用完，继续巡检其他品牌主页");
           break;
         }
         await pause(5, 15);
         const tab = await ctx.newPage();
         try {
+          if (!store.reserveDetailOpen(shanghaiDate(Date.now()), cfg.maxDetailPerDay)) {
+            summary.detailsLimited = true;
+            break;
+          }
+          opened++;
           const r = await openAndWait(tab, card.href!, async () => {
             const n = await readNote(tab, card.noteId);
             return n.title || n.desc ? n : null;
           }, 20_000);
-          store.addDetailOpen(day);
           if (r.guard !== 'ok') { await stop(r.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', tab, `${acc.entityId}-note`); break; }
           if (!r.value) { const dir = await snapshot(cfg, tab, `${acc.entityId}-${card.noteId}`); console.log(`  笔记 ${card.noteId} 没读到内容，已存快照 ${dir}`); continue; }
           const n = r.value;

@@ -39,8 +39,9 @@ export const readProfile = (page: Page) => call<ProfileResult>(page, PROFILE_FN)
 export const readNote = (page: Page, noteId: string) => call<NoteResult>(page, NOTE_FN, noteId);
 
 /** 打开页面并等内容出现：轮询直到 ready() 为真、或页面被拦（登录/验证）、或超时。 */
-export async function openAndWait<T>(page: Page, url: string, ready: () => Promise<T | null>, timeoutMs = 30_000): Promise<{ guard: Guard; value: T | null }> {
+export async function openAndWait<T>(page: Page, url: string, ready: () => Promise<T | null>, timeoutMs = 30_000, dwellMs = 0): Promise<{ guard: Guard; value: T | null }> {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+  if (dwellMs > 0) await page.waitForTimeout(dwellMs);
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const g = await guard(page).catch(() => 'ok' as Guard);

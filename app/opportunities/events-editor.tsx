@@ -37,6 +37,13 @@ const fields: Record<EventGroup, Field[]> = {
     { key: "time", label: "公开时刻", example: "如 07:00 起跑" },
     { key: "route", label: "已公布的路线", long: true },
     { key: "audience", label: "活动面向人群", required: true, long: true },
+    {
+      key: "showDates",
+      label: "具体场次日期",
+      example: "多个 YYYY-MM-DD 用逗号分隔；留空表示连续每天",
+    },
+    { key: "performer", label: "艺人 / 主体" },
+    { key: "confirmed", label: "排期状态", options: ["已确认", "待核", "传闻", "已取消"] },
     ...sourceFields,
   ],
   stores: [
@@ -53,10 +60,11 @@ const fields: Record<EventGroup, Field[]> = {
 };
 type Props = {
   group: EventGroup;
+  venueOptions?: { id: string; name: string }[];
   rows: OpportunityRecord[];
   save: (id: string, fields: Record<string, string>) => Promise<void>;
 };
-export default function EventEditor({ group, rows, save }: Props) {
+export default function EventEditor({ group, rows, save, venueOptions = [] }: Props) {
   const [id, setId] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const draftId = useRef("");
@@ -110,6 +118,22 @@ export default function EventEditor({ group, rows, save }: Props) {
             ))}
           </select>
         </label>
+        {group === "events" && (
+          <label>
+            关联增量台场馆
+            <select
+              value={draft.venueId || ""}
+              onChange={(e) => setDraft({ ...draft, venueId: e.target.value })}
+            >
+              <option value="">未关联</option>
+              {venueOptions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {fields[group].map((field) => (
           <label key={field.key} className={field.long ? s.wide : undefined}>
             {field.label}
@@ -122,7 +146,7 @@ export default function EventEditor({ group, rows, save }: Props) {
                   setNotice("");
                 }}
               >
-                <option value="">待核坐标</option>
+                <option value="">未指定</option>
                 {field.options.map((label) => (
                   <option key={label}>{label}</option>
                 ))}

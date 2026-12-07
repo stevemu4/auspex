@@ -232,6 +232,11 @@ export default function PartnersPanel({
               <div className={s.title}>
                 <span>{f.type}</span>
                 <h3>{f.name}</h3>
+                {f.type === "IP" && (
+                  <a href={"/uplift?view=slots&ip=" + encodeURIComponent(f.name)}>
+                    IP 事件时间线 →
+                  </a>
+                )}
               </div>
               {f.organization && <p className={s.byline}>{f.organization}</p>}
               {f.scope && <p>{f.scope}</p>}

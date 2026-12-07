@@ -2,12 +2,14 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import s from "./admin.module.css";
+
 const tabs = [
   { id: "usage", label: "AI 费用", icon: "activity" },
   { id: "accounts", label: "账号管理", icon: "users" },
   { id: "access", label: "权限与邀请", icon: "shield" },
   { id: "operations", label: "情报与运行", icon: "grid" },
 ] as const;
+
 export function AdminIcon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     activity: <path d="M2 12h4l3-8 5 16 3-8h5" />,
@@ -32,9 +34,7 @@ export function AdminIcon({ name }: { name: string }) {
       </>
     ),
     refresh: (
-      <>
-        <path d="M20 7V3m0 4h-4M4 17v4m0-4h4M4 10a8 8 0 0 1 14-5l2 2M20 14a8 8 0 0 1-14 5l-2-2" />
-      </>
+      <path d="M20 7V3m0 4h-4M4 17v4m0-4h4M4 10a8 8 0 0 1 14-5l2 2M20 14a8 8 0 0 1-14 5l-2-2" />
     ),
     coins: (
       <>
@@ -50,15 +50,23 @@ export function AdminIcon({ name }: { name: string }) {
         <path d="M22 12h-6v4h6" />
       </>
     ),
+    more: (
+      <>
+        <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      </>
+    ),
+    check: <path d="M20 6 9 17l-5-5" />,
   };
   return (
     <svg
-      width="19"
-      height="19"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -67,11 +75,13 @@ export function AdminIcon({ name }: { name: string }) {
     </svg>
   );
 }
+
 export function AdminTabs(props: Record<(typeof tabs)[number]["id"], ReactNode>) {
   const [active, setActive] = useState<(typeof tabs)[number]["id"]>("usage");
   const [pending, startTransition] = useTransition();
   const [revision, setRevision] = useState(0);
   const router = useRouter();
+
   return (
     <>
       <div className={s.navigation}>

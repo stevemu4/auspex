@@ -13,8 +13,8 @@ import type { getStoredStorageUsageSnapshot } from "../../platform-storage";
 import type { StoredProviderUsage } from "../../../shared/provider-metering";
 import { AdminTabs } from "./admin-tabs";
 import { AccountUsageView, type AccountUsagePreview } from "./account-usage-view";
-import { UsageSwitch } from "./usage-switch";
 import { UsageOverview } from "./usage-overview";
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
@@ -38,6 +38,7 @@ export type AdminRow = {
   planCount: number;
   requestCount: number;
 };
+
 export type AdminDashboardProps = {
   viewer: { id: string; email: string; displayName: string };
   usageDate: string;
@@ -45,13 +46,17 @@ export type AdminDashboardProps = {
   rows: AdminRow[];
   storageUsage: Awaited<ReturnType<typeof getStoredStorageUsageSnapshot>>;
   providerUsage: StoredProviderUsage | null;
-  series: { date: string; usage: StoredProviderUsage["deepseek"] | null }[];
+  series: {
+    date: string;
+    usage: StoredProviderUsage["deepseek"] | null;
+  }[];
   budget: number | null;
   gateEnabled: boolean;
   model: string;
   preview?: boolean;
   accountUsagePreview?: AccountUsagePreview;
 };
+
 export function AdminDashboard({
   viewer,
   usageDate,
@@ -68,40 +73,59 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const planCount = rows.reduce((sum, row) => sum + row.planCount, 0);
   const requestCount = rows.reduce((sum, row) => sum + row.requestCount, 0);
+  const enabledCount = rows.filter((r) => !r.disabled).length;
+  const disabledCount = rows.length - enabledCount;
   const usedBytes = storageUsage?.usedBytes || 0;
   const capacityBytes = storageUsage?.capacityBytes || BLOB_CAPACITY_BYTES;
   const storageRatio = Math.min(usedBytes / capacityBytes, 1);
+  const storagePct = Math.round(storageRatio * 100);
   const storageState = storageUsage ? storageUsageState(usedBytes, capacityBytes) : "unavailable";
+
   return (
     <main className={styles.page}>
       <SiteHeader viewer={{ ...viewer, isAdmin: true }} preview={preview} />
       <div className={styles.shell}>
         <header className={styles.hero}>
-          <div>
-            <p className={styles.eyebrow}>● AUSPEX / ADMIN</p>
-            <h1>AUSPEX 管理台</h1>
-            <p>查看 AI 消耗与预算，管理账号权限与情报运行。</p>
+          <div className={styles.heroLeft}>
+            <span className={styles.brandMark} aria-hidden="true">
+              A
+            </span>
+            <div className={styles.heroTitle}>
+              <div className={styles.crumbRow}>
+                <span className={styles.crumbMuted}>AUSPEX</span>
+                <span className={styles.crumbSep}>/</span>
+                <h1>管理台</h1>
+                <span className={`${styles.pill} ${styles.pillAccent}`}>
+                  <i className={styles.dot} />
+                  管理员访问
+                </span>
+              </div>
+              <p>查看 AI 消耗与预算，管理账号权限与情报运行。</p>
+            </div>
           </div>
           <div className={styles.topActions}>
-            <Link className={styles.secondaryAction} href="/">
+            <span className={styles.dateBadge}>{usageDate} · 北京时间</span>
+            <Link className={`${styles.secondaryAction} ${styles.primaryAction}`} href="/">
               ← 返回案例库
             </Link>
-            <span className={styles.asOf}>◇ 管理员访问</span>
           </div>
         </header>
+
         {preview && (
           <p className={styles.previewNotice}>
             本地设计预览 · 以下用量与账号为演示数据，不代表生产状态。
           </p>
         )}
+
         <AdminTabs
           usage={
-            <UsageSwitch
-              today={usageDate}
-              budget={budget}
-              gateEnabled={gateEnabled}
-              usage={providerUsage?.deepseek ?? null}
-            >
+            <>
+              <div className={styles.viewHeading}>
+                <div>
+                  <p className={styles.eyebrow}>MODEL OPERATIONS</p>
+                  <h2>AI 费用与用量</h2>
+                </div>
+              </div>
               <UsageOverview
                 usage={providerUsage?.deepseek ?? null}
                 series={series}
@@ -116,7 +140,7 @@ export function AdminDashboard({
               >
                 <header>
                   <div>
-                    <p className={styles.eyebrow}>费用与用量</p>
+                    <p className={styles.eyebrow}>MODEL CONSUMPTION</p>
                     <h2 id="provider-usage-title">模型消耗</h2>
                   </div>
                   <Link className={styles.textLink} href="/admin/collection">
@@ -130,7 +154,7 @@ export function AdminDashboard({
 
                 <footer>金额按本站已记录请求估算，实际扣费以供应商账单为准。</footer>
               </section>
-            </UsageSwitch>
+            </>
           }
           accounts={
             <>
@@ -142,29 +166,44 @@ export function AdminDashboard({
                 <span className={styles.asOf}>{usageDate} · 北京时间</span>
               </div>
               <section className={styles.metrics} aria-label="账号指标">
-                <article className={styles.featureMetric}>
-                  <span>注册账号</span>
+                <article>
+                  <span className={styles.metricTop}>
+                    <span>注册账号</span>
+                    <span className={`${styles.pill} ${styles.pillGood}`}>
+                      <i className={styles.dot} />
+                      可登录 {enabledCount}
+                    </span>
+                  </span>
                   <strong>{rows.length}</strong>
-                  <small>
-                    可登录 {rows.filter((r) => !r.disabled).length} 人 · 已停用{" "}
-                    {rows.filter((r) => r.disabled).length} 人
-                  </small>
+                  <small>已停用 {disabledCount} 人</small>
                 </article>
                 <article>
-                  <span>当前保留方案</span>
+                  <span className={styles.metricTop}>
+                    <span>当前保留方案</span>
+                  </span>
                   <strong>{planCount}</strong>
                   <small>各账号保留的方案合计</small>
                 </article>
                 <article>
-                  <span>今日方案调用</span>
+                  <span className={styles.metricTop}>
+                    <span>今日方案调用</span>
+                  </span>
                   <strong>{requestCount}</strong>
                   <small>每账号每日上限 {limit} 次</small>
                 </article>
                 <article className={styles.storageMetric} data-state={storageState}>
-                  <span>云端存储</span>
-                  <strong>
-                    {storageUsage ? formatStorageBytes(storageUsage.usedBytes) : "暂不可用"}
-                  </strong>
+                  <span className={styles.metricTop}>
+                    <span>云端存储</span>
+                    <span className={styles.storageAction}>
+                      <StorageRefresh />
+                    </span>
+                  </span>
+                  <div className={styles.storageRow}>
+                    <strong>
+                      {storageUsage ? formatStorageBytes(storageUsage.usedBytes) : "暂不可用"}
+                    </strong>
+                    {storageUsage && <span className={styles.storagePct}>{storagePct}%</span>}
+                  </div>
                   <span className={styles.storageTrack} aria-hidden="true">
                     <i style={{ transform: `scaleX(${storageRatio})` }} />
                   </span>
@@ -177,9 +216,6 @@ export function AdminDashboard({
                         }`
                       : "尚无容量统计"}
                   </small>
-                  <div className={styles.storageAction}>
-                    <StorageRefresh />
-                  </div>
                 </article>
               </section>
 
@@ -192,40 +228,41 @@ export function AdminDashboard({
             </>
           }
           access={
-            <>
-              <section className={styles.accessSection} id="access" aria-labelledby="access-title">
-                <header className={styles.accessHeading}>
-                  <div>
-                    <p className={styles.eyebrow}>管理设置</p>
-                    <h2 id="access-title">权限与邀请</h2>
-                  </div>
-                  <span>按需展开</span>
-                </header>
-                <details className={styles.disclosure}>
-                  <summary>
-                    <span>
-                      <strong>案例库共享与编辑权限</strong>
-                      <small>管理共享范围及可编辑账号</small>
-                    </span>
-                    <span className={styles.expandLabel} aria-hidden="true" />
-                  </summary>
-                  <ArchiveAccessPanel />
-                </details>
-                <details className={styles.disclosure}>
-                  <summary>
-                    <span>
-                      <strong>邀请码注册</strong>
-                      <small>为指定邮箱生成或撤销邀请码</small>
-                    </span>
-                    <span className={styles.expandLabel} aria-hidden="true" />
-                  </summary>
-                  <InvitePanel />
-                </details>
-                <p className={styles.privacyNote}>
-                  普通用户只读共享案例，私人方案仅本人可见。登录保护持续启用。
-                </p>
-              </section>
-            </>
+            <section className={styles.accessSection} id="access" aria-labelledby="access-title">
+              <header className={styles.accessHeading}>
+                <div>
+                  <p className={styles.eyebrow}>ACCESS & INVITES</p>
+                  <h2 id="access-title">权限与邀请</h2>
+                </div>
+                <span className={`${styles.pill} ${styles.pillGood}`}>
+                  <i className={styles.dot} />
+                  登录保护启用中
+                </span>
+              </header>
+              <details className={styles.disclosure}>
+                <summary>
+                  <span>
+                    <strong>案例库共享与编辑权限</strong>
+                    <small>管理共享范围及可编辑账号</small>
+                  </span>
+                  <span className={styles.expandLabel} aria-hidden="true" />
+                </summary>
+                <ArchiveAccessPanel />
+              </details>
+              <details className={styles.disclosure}>
+                <summary>
+                  <span>
+                    <strong>邀请码注册</strong>
+                    <small>为指定邮箱生成或撤销邀请码</small>
+                  </span>
+                  <span className={styles.expandLabel} aria-hidden="true" />
+                </summary>
+                <InvitePanel />
+              </details>
+              <p className={styles.privacyNote}>
+                普通用户只读共享案例，私人方案仅本人可见。登录保护持续启用。
+              </p>
+            </section>
           }
           operations={
             <>
@@ -244,24 +281,33 @@ export function AdminDashboard({
                     <strong>每日情报与自动采集</strong>
                     <p>查看处理进度、补证线索与待判断事项</p>
                   </div>
-                  <span aria-hidden="true">→</span>
+                  <span className={styles.shortcutArrow} aria-hidden="true">
+                    →
+                  </span>
                 </Link>
                 <Link href="/admin/import">
-                  <span className={styles.shortcutIcon} aria-hidden="true">
+                  <span
+                    className={`${styles.shortcutIcon} ${styles.shortcutIconGood}`}
+                    aria-hidden="true"
+                  >
                     ＋
                   </span>
                   <div>
                     <strong>案例批量入柜</strong>
                     <p>导入已有活动资料，补充品牌档案</p>
                   </div>
-                  <span aria-hidden="true">→</span>
+                  <span className={styles.shortcutArrow} aria-hidden="true">
+                    →
+                  </span>
                 </Link>
               </div>
 
               {preview ? (
                 <section className={styles.panel}>
                   <h3>运行提醒</h3>
-                  <p>预览不读取线上告警。正式后台继续显示实时运行状态与处理入口。</p>
+                  <p className={styles.budgetNote}>
+                    预览不读取线上告警。正式后台继续显示实时运行状态与处理入口。
+                  </p>
                 </section>
               ) : (
                 <OpsAlerts />

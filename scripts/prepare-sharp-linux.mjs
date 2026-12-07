@@ -21,9 +21,15 @@ for (const name of packages) {
     !entry.integrity?.startsWith("sha512-")
   )
     throw Error("Unpinned native dependency " + name);
-  const response = await fetch(entry.resolved, { signal: AbortSignal.timeout(60000) });
-  if (!response.ok) throw Error("Native dependency download failed " + response.status);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const cache = process.env.AUSPEX_NATIVE_TARBALLS;
+  let bytes;
+  if (cache) {
+    bytes = await readFile(join(cache, name + "-" + entry.version + ".tgz"));
+  } else {
+    const response = await fetch(entry.resolved, { signal: AbortSignal.timeout(60000) });
+    if (!response.ok) throw Error("Native dependency download failed " + response.status);
+    bytes = Buffer.from(await response.arrayBuffer());
+  }
   if ("sha512-" + createHash("sha512").update(bytes).digest("base64") !== entry.integrity)
     throw Error("Native dependency integrity mismatch " + name);
   const temp = await mkdtemp(join(tmpdir(), "auspex-sharp-"));

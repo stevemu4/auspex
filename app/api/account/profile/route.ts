@@ -2,7 +2,7 @@ import { ownsPrivateRooms } from "../../../../lib/archive/private-rooms";
 import { archiveContext, json, failure } from "../../../../lib/archive/access";
 import { getCurrentUser } from "../../../app-auth";
 import { archiveStore, previewEnabled } from "../../../../lib/archive/store";
-import { inputJSON } from "../../../../lib/studio/http";
+import { inputJSON } from "../../../../lib/account/input-json";
 import { loadProfile, saveProfile } from "../../../../lib/account/profile";
 import { readAccountUsage } from "../../../../shared/account-usage";
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
         input: 4200,
         output: 600,
         measured: 3,
-        groups: [{ operation: "studio", calls: 3, input: 4200, output: 600 }],
+        groups: [{ operation: "research", calls: 3, input: 4200, output: 600 }],
       });
     const report = await readAccountUsage([user.id], {
       days: Number(days),

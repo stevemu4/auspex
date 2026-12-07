@@ -40,7 +40,7 @@ type Totals = {
   groups: { operation: string; calls: number; input: number; output: number }[];
 };
 const names: Record<string, string> = {
-  studio: "AI 创作室",
+  studio: "历史创作用量",
   brief: "分析方案",
   research: "公开研究",
   reverse: "案例反推",

@@ -57,6 +57,7 @@ export class Store {
         accounts_ok INTEGER NOT NULL DEFAULT 0, accounts_failed INTEGER NOT NULL DEFAULT 0,
         new_notes INTEGER NOT NULL DEFAULT 0, pushed INTEGER NOT NULL DEFAULT 0, error TEXT
       );
+      CREATE TABLE IF NOT EXISTS xhs_quota(id INTEGER PRIMARY KEY CHECK(id=1), daily_limit INTEGER NOT NULL CHECK(daily_limit>=0));
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
   }
@@ -96,6 +97,19 @@ export class Store {
     const r = this.db.prepare('SELECT count FROM detail_opens WHERE day = ?').get(day) as { count: number } | undefined;
     return r?.count ?? 0;
   }
+  dailyDetailLimit(fallback: number): number {
+    const row = this.db.prepare('SELECT daily_limit FROM xhs_quota WHERE id=1').get();
+    return row ? Number(row.daily_limit) : fallback;
+  }
+  reserveDetailOpen(day: string, fallback: number): boolean {
+    const changed = this.db.prepare(`
+      INSERT INTO detail_opens(day,count)
+      SELECT ?,1 WHERE COALESCE((SELECT count FROM detail_opens WHERE day=?),0)
+                     < COALESCE((SELECT daily_limit FROM xhs_quota WHERE id=1),?)
+      ON CONFLICT(day) DO UPDATE SET count=count+1
+    `).run(day, day, fallback);
+    return changed.changes === 1;
+  }
   addDetailOpen(day: string) {
     this.db.prepare('INSERT INTO detail_opens(day, count) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET count = count + 1').run(day);
   }
@@ -108,6 +122,10 @@ export class Store {
     this.db.prepare('UPDATE runs SET finished_at=?, accounts_ok=?, accounts_failed=?, new_notes=?, pushed=?, error=? WHERE id=?')
       .run(r.finishedAt, r.accountsOk, r.accountsFailed, r.newNotes, r.pushed, r.error, id);
   }
+  scheduledSince(since: string): {startedAt: string; error: string | null}[] {
+    return this.db.prepare("SELECT started_at AS startedAt, error FROM runs WHERE mode='scheduled' AND started_at >= ?").all(since) as {startedAt: string; error: string | null}[];
+  }
+
   runs(limit = 20): RunRecord[] {
     return (this.db.prepare('SELECT * FROM runs ORDER BY id DESC LIMIT ?').all(limit) as Record<string, unknown>[]).map(r => ({
       id: Number(r.id), startedAt: String(r.started_at), finishedAt: (r.finished_at as string) ?? null, mode: String(r.mode),

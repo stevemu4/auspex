@@ -1,0 +1,13 @@
+{
+  "name": "auspex-collection-timer",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test runner.test.cjs"
+  }
+}

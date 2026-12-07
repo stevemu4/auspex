@@ -1,4 +1,4 @@
-import { getStore } from "@edgeone/pages-blob";
+import { getStore } from "../../../../shared/company-blob.ts";
 import { CloudbaseObjectStore, cloudbaseConfig } from "../../../../lib/archive/cloudbase-store";
 import { baseArchiveStore } from "../../../../lib/archive/store";
 import { writesPaused } from "../../../../lib/archive/maintenance";

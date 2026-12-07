@@ -30,7 +30,15 @@ function Source({ url, label }: { url: string; label: string }) {
     </a>
   );
 }
-function SelectedEvent({ event, stores }: { event: CalendarEvent; stores: LinleeStore[] }) {
+function SelectedEvent({
+  event,
+  stores,
+  counts,
+}: {
+  counts: Record<string, number>;
+  event: CalendarEvent;
+  stores: LinleeStore[];
+}) {
   const [scope, setScope] = useState("city");
   const [limit, setLimit] = useState(8);
   const local = localStores(event, stores);
@@ -45,6 +53,14 @@ function SelectedEvent({ event, stores }: { event: CalendarEvent; stores: Linlee
           {event.kind}
         </div>
         <h3>{event.title}</h3>
+        {event.venueId && (
+          <Link href={"/uplift?view=forecast&event=" + encodeURIComponent(event.id)}>
+            {counts[event.venueId] !== undefined
+              ? "辐射门店 " + counts[event.venueId] + " 家 · "
+              : ""}
+            查看预判 →
+          </Link>
+        )}
         <div className={s.date}>
           <CalendarDays size={16} aria-hidden="true" />
           {dates(event)}
@@ -183,11 +199,15 @@ function SelectedEvent({ event, stores }: { event: CalendarEvent; stores: Linlee
 export default function EventsView({
   canEdit = false,
   publicEvents,
+  venueOptions = [],
+  counts = {},
   publicCatalogDate,
   publicMapStores,
 }: {
   canEdit?: boolean;
   publicEvents: CalendarEvent[];
+  venueOptions?: { id: string; name: string }[];
+  counts?: Record<string, number>;
   publicCatalogDate: string;
   publicMapStores: LinleeStore[];
 }) {
@@ -246,6 +266,7 @@ export default function EventsView({
       {canEdit && editGroup && (
         <div id="events-maintenance" className={s.editor}>
           <EventEditor
+            venueOptions={venueOptions}
             key={editGroup}
             group={editGroup}
             rows={editGroup === "events" ? eventFeed.rows : storeFeed.rows}
@@ -341,7 +362,7 @@ export default function EventsView({
               ))}
             </select>
           </label>
-          <SelectedEvent key={shown.id} event={shown} stores={stores} />
+          <SelectedEvent key={shown.id} event={shown} stores={stores} counts={counts} />
         </div>
       ) : (
         <div className={s.empty}>

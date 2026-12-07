@@ -17,6 +17,7 @@ import styles from "./motives-panel.module.css";
 
 export type MotivesPanelProps = {
   records: readonly MotiveEntry[];
+  campaigns?: { id: string; name: string }[];
   visibleCases?: readonly VisibleMotiveCase[];
   canEdit?: boolean;
 };
@@ -46,12 +47,14 @@ function MotiveForm({
   initial,
   existing,
   cases,
+  campaigns,
   onSave,
   onCancel,
 }: {
   initial: MotiveFields;
   existing: boolean;
   cases: readonly VisibleMotiveCase[];
+  campaigns: { id: string; name: string }[];
   onSave: (fields: MotiveFields) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -131,6 +134,20 @@ function MotiveForm({
             )}
           </label>
         ))}
+        <label>
+          关联林里项目
+          <select
+            value={values.campaignId || ""}
+            onChange={(e) => change("campaignId", e.target.value)}
+          >
+            <option value="">未关联</option>
+            {campaigns.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {cases.length > 0 && (
           <label className={styles.wide}>
             关联案卷（可选）
@@ -165,6 +182,7 @@ function MotiveForm({
 export default function MotivesPanel({
   records,
   visibleCases = [],
+  campaigns = [],
   canEdit = false,
 }: MotivesPanelProps) {
   const { rows, save } = useSharedEntries("motives");
@@ -229,6 +247,7 @@ export default function MotivesPanel({
           initial={editor.fields}
           existing={editor.existing}
           cases={visibleCases}
+          campaigns={campaigns}
           onCancel={close}
           onSave={async (fields) => {
             await save(editor.id, { ...fields });

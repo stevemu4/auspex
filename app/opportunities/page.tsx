@@ -1,3 +1,8 @@
+import { registeredEvents, venueSeeds, campaignSeeds } from "../../lib/uplift/catalog";
+import { mergeEntries } from "../../lib/uplift/register";
+import { schedule, venueModel, coveredThrough } from "../../lib/uplift/operations";
+import { head, readScores } from "../../lib/uplift/sales-store";
+import { shanghaiDate } from "../../lib/opportunities/events-model";
 import { notFound } from "next/navigation";
 import { ownsPrivateRooms } from "../../lib/archive/private-rooms";
 import { publicMapStores } from "../../lib/opportunities/store-map-data";
@@ -69,6 +74,31 @@ export default async function Page({
           .catch(() => null)
       : Promise.resolve([]),
   ]);
+  const venueOptions =
+    view === "events" ? mergeEntries(venueSeeds, await listEntries(ctx.store, ctx, "venues")) : [];
+  let counts: Record<string, number> = {};
+  if (view === "events") {
+    const receipt = await head(ctx.store, ctx.user.id);
+    if (receipt) {
+      const scheduleData = await schedule(ctx);
+      counts = Object.fromEntries(
+        venueModel(
+          scheduleData.venues,
+          scheduleData.shows,
+          await readScores(ctx.store, ctx.user.id, receipt),
+          shanghaiDate(),
+          coveredThrough(receipt),
+        ).map((v) => [v.id, v.basin.stores.length]),
+      );
+    }
+  }
+  const campaigns =
+    view === "motives"
+      ? mergeEntries(campaignSeeds, await listEntries(ctx.store, ctx, "campaigns")).map((c) => ({
+          id: c.id,
+          name: c.fields.name,
+        }))
+      : [];
   const initial: EntryGroups = Object.fromEntries(
     loaded.filter((item) => item.rows !== null).map((item) => [item.group, item.rows]),
   );
@@ -109,9 +139,39 @@ export default async function Page({
             团队资料暂时未能载入。可先查看已有公开资料，刷新后再试。
           </p>
         )}
+        {view !== "stores" && (
+          <p>
+            <Link
+              href={
+                "/uplift?view=" +
+                (
+                  {
+                    motives: "play",
+                    events: "forecast",
+                    partners: "slots",
+                    results: "benchmarks",
+                  } as const
+                )[view]
+              }
+            >
+              {
+                (
+                  {
+                    motives: "查看玩法后劲",
+                    events: "打开场馆预判与复盘",
+                    partners: "查看 IP 档期雷达",
+                    results: "查看林里目标基准",
+                  } as const
+                )[view]
+              }{" "}
+              →
+            </Link>
+          </p>
+        )}
         <SharedEntries key={ctx.user.id + ":" + view} initial={initial}>
           {view === "motives" && (
             <MotivesPanel
+              campaigns={campaigns}
               visibleCases={visibleCases}
               records={motiveRecords(visibleCases, teamReadable(ctx))}
               canEdit={canEdit}
@@ -120,7 +180,9 @@ export default async function Page({
           {view === "events" && (
             <EventsView
               publicMapStores={publicMapStores}
-              publicEvents={publicEvents}
+              publicEvents={[...publicEvents, ...registeredEvents]}
+              venueOptions={venueOptions.map((v) => ({ id: v.id, name: v.fields.name }))}
+              counts={counts}
               publicCatalogDate={publicCatalogDate}
               canEdit={canEdit}
             />

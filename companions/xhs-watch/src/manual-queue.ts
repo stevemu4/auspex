@@ -46,7 +46,7 @@ export class ManualQueue {
     this.schedule = join(cfg.dataDir, "manual-xhs-next-poll.json");
     this.file = join(cfg.dataDir, "manual-xhs-receipt.json");
     this.url = cfg.ingestUrl + "/manual";
-    if (this.url !== "https://auspex-ai.cn/api/ingest/xhs/manual")
+    if (this.url !== "http://127.0.0.1:39763/api/ingest/xhs/manual")
       throw Error("AUSPEX_CONFIG_REQUIRED");
     this.token = cfg.ingestToken;
   }
@@ -131,10 +131,13 @@ export class ManualQueue {
   async claim(id: string) {
     const receipt: Receipt = { id, claim: randomUUID(), result: interrupted };
     await this.persist(receipt); // An interrupted worker reports an unsuccessful run on restart.
-    if (!(await this.request({ action: "claim", id, claim: receipt.claim }))) {
+    const reply = await this.request({ action: "claim", id, claim: receipt.claim });
+    if (!reply) {
       await unlink(this.file);
       return null;
     }
-    return receipt;
+    const detailLimit = reply.detailLimit;
+    if (detailLimit != null && (!Number.isSafeInteger(detailLimit) || detailLimit < 1)) throw Error("INVALID_MANUAL_LIMIT");
+    return { ...receipt, detailLimit: detailLimit ?? undefined };
   }
 }

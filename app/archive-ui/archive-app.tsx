@@ -63,7 +63,13 @@ export interface Index {
   model: boolean;
 }
 export function ArchiveApp(props: {
-  viewer: { displayName: string; email?: string; isAdmin: boolean; canEditArchive?: boolean };
+  viewer: {
+    displayName: string;
+    email?: string;
+    isAdmin: boolean;
+    privateRooms?: boolean;
+    canEditArchive?: boolean;
+  };
   preview?: boolean;
   initialIndex?: Index;
   caseCounts?: Record<string, number>;
@@ -81,7 +87,13 @@ function ArchiveContent({
   initialCase,
   initialLoadError,
 }: {
-  viewer: { displayName: string; email?: string; isAdmin: boolean; canEditArchive?: boolean };
+  viewer: {
+    displayName: string;
+    email?: string;
+    isAdmin: boolean;
+    privateRooms?: boolean;
+    canEditArchive?: boolean;
+  };
   preview?: boolean;
   initialIndex?: Index;
   caseCounts?: Record<string, number>;
@@ -416,6 +428,11 @@ function ArchiveContent({
               </div>
               <div className={s.head}>
                 <h2>品牌动作</h2>
+                {viewer.privateRooms && (
+                  <Link href={"/uplift?view=rhythm&brand=" + encodeURIComponent(brand.id)}>
+                    查看冲击记录 →
+                  </Link>
+                )}
                 <select
                   aria-label="案卷排序"
                   value={sort}
@@ -779,6 +796,7 @@ function ArchiveContent({
   function calendar() {
     return (
       <ArchiveCalendar
+        privateRooms={viewer.privateRooms}
         imageTools={preview && viewer.canEditArchive}
         insights={preview || index.model}
         preview={preview}

@@ -132,10 +132,10 @@ export function SiteHeader({
     ["/compare", "对比台", compareCount || undefined],
     ["/merch", "周边策划室"],
     ["/opportunities", "机会情报台"],
+    ["/uplift", "门店增量台"],
     ["/ask", "问询"],
     ["/workbench", "分析方案"],
     ["/plans", "方案历史"],
-    ["/studio", "AI 创作室"],
   ];
   return (
     <>
@@ -148,7 +148,7 @@ export function SiteHeader({
             {navItems
               .filter(
                 ([href]) =>
-                  (href !== "/merch" && href !== "/opportunities") ||
+                  !["/merch", "/opportunities", "/uplift"].includes(href) ||
                   viewer?.privateRooms ||
                   currentProfile?.privateRooms,
               )

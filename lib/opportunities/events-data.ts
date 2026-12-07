@@ -78,6 +78,8 @@ const publishedEvents: PublishedEvent[] = [
   },
   {
     id: "gz-raymond-2026",
+    venueId: "gz-baoneng",
+    confirmed: "已确认",
     title: "林峯巡回演唱会 · 广州站",
     kind: "音乐演出",
     city: "广州",

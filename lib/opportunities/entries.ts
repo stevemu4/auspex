@@ -1,8 +1,20 @@
+import { checkRegistry } from "../uplift/register.ts";
 import { readStorePosition } from "./events-model.ts";
 import { metricUnits, windows, coverages, qualifiers } from "./metrics.ts";
 import { safeId, type ObjectStore } from "../archive/repository.ts";
 import type { MerchAccess } from "../merch/scope.ts";
-export const groups = ["motives", "events", "stores", "partners", "results"] as const;
+export const groups = [
+  "motives",
+  "events",
+  "stores",
+  "partners",
+  "results",
+  "venues",
+  "campaigns",
+  "ipEvents",
+  "signals",
+  "items",
+] as const;
 export type Group = (typeof groups)[number];
 export type Fields = Record<string, string>;
 export type Entry = { id: string; version: number; fields: Fields };
@@ -12,6 +24,53 @@ export function isGroup(value: string): value is Group {
 }
 export const teamReadable = (ctx: Access) => ctx.canEdit || ctx.policy?.selection === "all";
 const schema: Record<Group, { required: string[]; optional: string[] }> = {
+  venues: {
+    required: ["name", "city", "kind", "sourceTitle", "sourceUrl"],
+    optional: ["district", "aliases", "capacity"],
+  },
+  campaigns: {
+    required: ["name", "level", "launchDate", "scope"],
+    optional: [
+      "endDate",
+      "mechanics",
+      "ip",
+      "merch",
+      "targets",
+      "targetBasis",
+      "skuGmv7",
+      "skuGmv30",
+      "skuGmv90",
+      "skuGmvScope",
+      "skuGmvSource",
+      "note",
+      "product",
+      "contactDate",
+    ],
+  },
+  ipEvents: {
+    required: ["ip", "kind", "eventDate", "confirmed", "sourceTitle", "sourceUrl", "level"],
+    optional: ["negotiationWeeks", "productionWeeks", "leadDays", "contactDate"],
+  },
+  signals: { required: ["itemId", "price", "observedDate", "sourceUrl"], optional: ["note"] },
+  items: {
+    required: ["name", "campaignId", "acquireCost"],
+    optional: [
+      "method",
+      "threshold",
+      "sku",
+      "skuUnits",
+      "sellingDays",
+      "unitCost",
+      "quantity",
+      "plannedDays",
+      "rate",
+      "margin",
+      "buffer",
+      "selloutRatio",
+      "highPremium",
+      "lowPremium",
+    ],
+  },
   motives: {
     required: [
       "title",
@@ -24,7 +83,7 @@ const schema: Record<Group, { required: string[]; optional: string[] }> = {
       "sourceUrl",
       "sourceDate",
     ],
-    optional: ["caseId"],
+    optional: ["caseId", "campaignId"],
   },
   events: {
     required: [
@@ -38,7 +97,7 @@ const schema: Record<Group, { required: string[]; optional: string[] }> = {
       "sourceTitle",
       "sourceUrl",
     ],
-    optional: ["districts", "time", "route"],
+    optional: ["districts", "time", "route", "venueId", "performer", "confirmed", "showDates"],
   },
   stores: {
     required: ["name", "city", "address", "sourceTitle", "sourceUrl"],
@@ -123,6 +182,7 @@ function validate(group: Group, input: unknown): Fields {
   }
   if (group === "events" && !fields.endDate) fields.endDate = fields.startDate;
   if (definition.required.some((k) => !fields[k])) throw Error("INVALID_FIELDS");
+  checkRegistry(group, fields);
   if (group === "stores") {
     try {
       readStorePosition(fields);

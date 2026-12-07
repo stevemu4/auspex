@@ -1,6 +1,6 @@
 export function merchTemplate(fullDownload: boolean, styles: Record<string, string>) {
   return `<main id="workspace" class="ax-main ${styles.main} workspace">
-  <div class="ax-head ${styles.head} pagehead"><div><h1>周边策划室</h1><p class="coverage"><time>2024—2025</time><span id="metrics"></span></p></div><div class="room-actions">${fullDownload ? `<a class="action download-workbook" href="/api/merch/workbook" download="AUSPEX-周边策划清单.xlsx">下载清单</a>` : ""}<button id="about" type="button" class="ax-textbtn ${styles.textbtn}">收录说明</button></div></div>
+  <div class="ax-head ${styles.head} pagehead"><div><h1>周边策划室</h1><p class="coverage"><time>2024—2025</time><span id="metrics"></span></p></div><div class="room-actions"><a class="action" href="/uplift?view=merch">林里周边 · 需求与 ROI</a>${fullDownload ? `<a class="action download-workbook" href="/api/merch/workbook" download="AUSPEX-周边策划清单.xlsx">下载清单</a>` : ""}<button id="about" type="button" class="ax-textbtn ${styles.textbtn}">收录说明</button></div></div>
   <section class="ax-comparePicker ${styles.comparePicker} chooser" aria-label="查看方式与筛选">
     <div class="ax-pickerHead ${styles.pickerHead}">
       <nav class="views" aria-label="查看方式" role="tablist">

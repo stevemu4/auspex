@@ -1,0 +1,17 @@
+[Unit]
+Description=AUSPEX isolated migration trial
+After=auspex-stage-db.service
+Requires=auspex-stage-db.service
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/.local/share/auspex-trial-1203/www
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=39763 NEXT_TELEMETRY_DISABLED=1 AUSPEX_DATABASE_BACKEND=company-postgres AUSPEX_PG_SOCKET=/home/ubuntu/.local/share/auspex-stage-1201/dbsock/.s.PGSQL.39752
+EnvironmentFile=/home/ubuntu/.local/share/auspex-trial-1203/state/service.env
+ExecStart=/opt/node-v26.2.0-linux-x64/bin/node --max-old-space-size=430 server.js
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+MemoryMax=650M
+CPUQuota=90%
+[Install]
+WantedBy=multi-user.target

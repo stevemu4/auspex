@@ -1,3 +1,4 @@
+import { ownsPrivateRooms } from "../../lib/archive/private-rooms";
 import { activityDate, activityTimeKey } from "../../lib/archive/activity-view";
 import { visionConfigured } from "../../lib/archive/model";
 import { archiveIndex } from "../../lib/archive/index-data";
@@ -69,6 +70,7 @@ async function ArchivePage({
       initialLoadError={loaded.error}
       initialCase={record ? visiblePlanLinks(record, context.user.id) : null}
       viewer={{
+        privateRooms: ownsPrivateRooms(context.user),
         displayName: context.user.displayName,
         email: context.user.email,
         isAdmin: context.admin,

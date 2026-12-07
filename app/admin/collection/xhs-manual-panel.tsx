@@ -168,7 +168,11 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
                 </dd>
               </div>
               <div>
-                <dt>巡检轮次</dt>
+                <dt>
+                  <a href="#collection-runs" className={s.runLink}>
+                    巡检轮次 ↘
+                  </a>
+                </dt>
                 <dd>
                   {usage.runs.length}
                   <small>轮</small>
@@ -179,7 +183,7 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
         )}
         {children}
         {usage && (
-          <section className={s.quotaHistory}>
+          <section tabIndex={-1} id="collection-runs" className={s.quotaHistory}>
             <header>
               <h3>巡检记录</h3>
               <span>北京时间</span>
@@ -226,10 +230,6 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
       </div>
       <aside className={s.sidePane}>
         <h2 className={s.sideTitle}>巡检日程</h2>
-        <BeijingClock />
-        {usage && (
-          <DashboardCalendar today={usage.today} selected={day || usage.today} onSelect={setDay} />
-        )}
         {usage && (
           <section className={s.manualBox}>
             <header>
@@ -329,6 +329,10 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
                 : "自动和手动共用额度，每天北京时间零点重置。"}
             </p>
           </section>
+        )}
+        <BeijingClock />
+        {usage && (
+          <DashboardCalendar today={usage.today} selected={day || usage.today} onSelect={setDay} />
         )}
         {!usage && (
           <button

@@ -179,6 +179,7 @@ function CampaignReader({
   );
 }
 export function ArchiveCalendar({
+  privateRooms = false,
   cases,
   brands,
   imageTools = false,
@@ -188,6 +189,7 @@ export function ArchiveCalendar({
   cases: CaseSummary[];
   brands: Brand[];
   imageTools?: boolean;
+  privateRooms?: boolean;
   insights?: boolean;
   preview?: boolean;
 }) {
@@ -350,6 +352,7 @@ export function ArchiveCalendar({
         <div>
           <p className={s.eyebrow}>CAMPAIGN CALENDAR</p>
           <h1>竞品营销日历</h1>
+          {privateRooms && <Link href="/uplift?view=rhythm">未来八周 · 竞品节奏 →</Link>}
           <div className={s.coverage}>
             <span>
               已收录 <b>{cases.length}</b> 场活动 <em> / </em>

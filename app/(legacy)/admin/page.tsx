@@ -32,6 +32,23 @@ function dailyLimit() {
   return Number.isFinite(configured) ? Math.min(Math.max(Math.floor(configured), 1), 1000) : 20;
 }
 
+async function usageHistory(today: string) {
+  const dates = Array.from({ length: 29 }, (_, i) =>
+    new Date(Date.parse(today + "T00:00:00Z") - (29 - i) * 86400000).toISOString().slice(0, 10),
+  );
+  const result = [];
+  for (let offset = 0; offset < dates.length; offset += 4) {
+    result.push(
+      ...(await Promise.all(
+        dates.slice(offset, offset + 4).map(async (date) => {
+          const usage = await getStoredProviderUsage(date).catch(() => null);
+          return { date, usage: usage?.deepseek ?? null };
+        }),
+      )),
+    );
+  }
+  return result;
+}
 export default async function AdminPage() {
   if (previewEnabled()) return <AdminPreview date={shanghaiUsageDate()} />;
   const viewer = await getCurrentUser();
@@ -45,16 +62,7 @@ export default async function AdminPage() {
     getStoredStorageUsageSnapshot().catch(() => null),
     getStoredProviderUsage(usageDate).catch(() => null),
     readSpendSettings().catch(() => null),
-    Promise.all(
-      Array.from({ length: 6 }, (_, i) => {
-        const date = new Date(Date.parse(usageDate + "T00:00:00Z") - (6 - i) * 86400000)
-          .toISOString()
-          .slice(0, 10);
-        return getStoredProviderUsage(date)
-          .then((data) => ({ date, usage: data.deepseek }))
-          .catch(() => ({ date, usage: null }));
-      }),
-    ),
+    usageHistory(usageDate),
   ]);
   const rows = await Promise.all(
     users.map(async (user) => {
@@ -86,7 +94,13 @@ export default async function AdminPage() {
       rows={rows}
       storageUsage={storageUsage}
       providerUsage={providerUsage}
-      series={[...historyUsage, { date: usageDate, usage: providerUsage?.deepseek ?? null }]}
+      series={[
+        ...historyUsage,
+        {
+          date: usageDate,
+          usage: providerUsage?.deepseek ?? null,
+        },
+      ]}
       budget={settings?.dailySpendCapCny ?? null}
       gateEnabled={spendEnabled()}
       model={process.env.RBB_MODEL?.trim() || "deepseek-v4-pro"}

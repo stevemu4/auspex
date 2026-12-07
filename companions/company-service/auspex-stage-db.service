@@ -1,0 +1,16 @@
+[Unit]
+Description=AUSPEX independent staging PostgreSQL
+After=local-fs.target
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/.local/share/auspex-stage-1201
+Environment=LD_LIBRARY_PATH=/home/ubuntu/.local/share/auspex-stage-1201/pg-dist/usr/lib/x86_64-linux-gnu
+ExecStart=/home/ubuntu/.local/share/auspex-stage-1201/pg-dist/usr/lib/postgresql/16/bin/postgres -D /home/ubuntu/.local/share/auspex-stage-1201/pgdata
+Restart=on-failure
+KillSignal=SIGINT
+UMask=0077
+NoNewPrivileges=true
+CPUQuota=50%
+MemoryMax=400M
+[Install]
+WantedBy=multi-user.target

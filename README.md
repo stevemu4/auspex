@@ -1,14 +1,6 @@
-> **2026-11-16 标注：本文是历史材料，部分结论已过期。** 当前状态见 [CURRENT_STATE.md](CURRENT_STATE.md) 与 PROJECT_LOG.md 顶部；冲突时以它们为准。
+# AUSPEX
 
-> 已过期的说法包括：「案例库未发布」（已多次正式发布）、「全部数据在 Blob」（现为 CloudBase PostgreSQL + Blob）、「尚无密码管理」（已有本人改密、管理员重置、会话吊销）。
-
-> 2026-09-18：本副本是案例库开发预览，未发布。先读 [docs/ARCHIVE_STATUS.md](docs/ARCHIVE_STATUS.md)。线上版本与功能边界以 PROJECT_LOG.md 为准。
-
-# AUSPEX · Reverse Brief Bench
-
-> 观兆，而后推意。
-
-AUSPEX 是一台会自我怀疑的竞品反推机：把对手所有出街的公开营销触点交叉印证，逆向重建一份推测版营销 Brief。
+公司站的应用源码在根目录。运维源码在 `ops/`，公司采集服务和 Mac 客户端在 `companions/`。 [历史改动说明](./CHANGELOG.md)
 
 ## 本地运行
 

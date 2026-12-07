@@ -1,5 +1,9 @@
 export type OpportunityRecord = { id: string; fields: Record<string, string> };
 export type CalendarEvent = {
+  venueId?: string;
+  showDates?: string;
+  confirmed?: string;
+  performer?: string;
   id: string;
   origin: "public" | "team";
   title: string;
@@ -120,6 +124,10 @@ export function teamEvents(rows: OpportunityRecord[]): CalendarEvent[] {
           id: "team-" + id,
           origin: "team" as const,
           title: v.title,
+          venueId: v.venueId,
+          showDates: v.showDates,
+          confirmed: v.confirmed,
+          performer: v.performer,
           city: v.city,
           kind: v.kind,
           districts: v.districts || "",

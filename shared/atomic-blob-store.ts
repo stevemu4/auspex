@@ -3,8 +3,7 @@ import {
   type ProviderLedgerStore,
   type ProviderCallEvent,
 } from "./provider-metering.ts";
-import { getStore } from "@edgeone/pages-blob";
-import { getStore as companyStore } from "./company-blob.ts";
+import { getStore } from "./company-blob.ts";
 import { CloudbaseObjectStore, cloudbaseConfig } from "../lib/archive/cloudbase-store.ts";
 
 // EdgeOne Blob 0.0.18 explicitly does NOT enforce onlyIfNew. Critical
@@ -194,9 +193,7 @@ export function createAtomicStore<T extends BlobLike>(
 }
 export function atomicBlobStore(
   env: Record<string, string | undefined> = process.env,
-  blob = env.AUSPEX_DATABASE_BACKEND === "company-postgres"
-    ? companyStore("auspex-data")
-    : getStore("auspex-data"),
+  blob = getStore("auspex-data"),
 ) {
   const config = cloudbaseConfig(env);
   if (!config) throw Error("ATOMIC_DATABASE_REQUIRED");
