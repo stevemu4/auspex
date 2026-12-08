@@ -237,6 +237,12 @@ export function CalendarNodes({
                       {...active(m.case)}
                       data-status={m.event.status}
                       data-end={m.isEnd || undefined}
+                      role="link"
+                      tabIndex={-1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onPick(m.case.id);
+                      }}
                       title={`${m.case.title} · ${m.isEnd ? "收官" : m.kind} · ${eventStatus[m.event.status]}`}
                     >
                       <em>{m.isEnd ? "· 收官" : m.kind}</em>
@@ -261,26 +267,43 @@ export function CalendarNodes({
           <p>
             {starts.length} 个节点 · {running.length} 场活动进行中
           </p>
-          <h4>当天发生</h4>
-          {starts.length ? starts.map(card) : <p>这一天没有新节点。</p>}
-          <h4>当天收官</h4>
-          {ends.length ? ends.map(card) : <p>这一天没有已知收官节点。</p>}
-          <h4>仍在进行</h4>
-          {ongoing.length ? (
-            ongoing.map(({ item, end }) => (
-              <button
-                className={s.run}
-                key={item.id}
-                {...active(item)}
-                onClick={() => onPick(item.id)}
-              >
-                <b>{brandShort(item.brandName)}</b>
-                <span>{campaignTitleParts(item)[0]}</span>
-                <small>还剩 {Math.round((Date.parse(end) - Date.parse(day)) / 86400000)} 天</small>
-              </button>
-            ))
+          {starts.length === 0 && ends.length === 0 && ongoing.length === 0 ? (
+            <p>这一天暂无已收录活动节点。</p>
           ) : (
-            <p>暂无其他已知持续活动。</p>
+            <>
+              {starts.length > 0 && (
+                <>
+                  <h4>当天发生</h4>
+                  {starts.map(card)}
+                </>
+              )}
+              {ends.length > 0 && (
+                <>
+                  <h4>当天收官</h4>
+                  {ends.map(card)}
+                </>
+              )}
+              {ongoing.length > 0 && (
+                <>
+                  <h4>仍在进行</h4>
+                  {ongoing.map(({ item, end }) => {
+                    const left = Math.round((Date.parse(end) - Date.parse(day)) / 86400000);
+                    return (
+                      <button
+                        className={s.run}
+                        key={item.id}
+                        {...active(item)}
+                        onClick={() => onPick(item.id)}
+                      >
+                        <b>{brandShort(item.brandName)}</b>
+                        <span>{campaignTitleParts(item)[0]}</span>
+                        <small>{left <= 0 ? "今日收官" : `还剩 ${left} 天`}</small>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </>
           )}
         </div>
       </aside>

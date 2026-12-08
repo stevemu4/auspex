@@ -67,13 +67,21 @@ export async function POST(request: Request, { params }: Params) {
       (!gz && !request.headers.get("content-type")?.startsWith("application/json")) ||
       Number(request.headers.get("content-length") || 0) > 8e6
     )
-      throw Error("INVALID_FIELDS");
-    const body = gz
-      ? JSON.parse(
-          gunzipSync(Buffer.from(await request.arrayBuffer()), { maxOutputLength: 8e6 }).toString(),
-        )
-      : await request.json();
-    if (!body || typeof body !== "object") throw Error("INVALID_FIELDS");
+      throw Error("INVALID_FIELDS:请求格式不支持或单月数据超过 8 MB 上限");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let body: any;
+    try {
+      body = gz
+        ? JSON.parse(
+            gunzipSync(Buffer.from(await request.arrayBuffer()), {
+              maxOutputLength: 8e6,
+            }).toString(),
+          )
+        : await request.json();
+    } catch {
+      throw Error("INVALID_FIELDS:上传数据解析失败，或单月解压后超过 8 MB 上限");
+    }
+    if (!body || typeof body !== "object") throw Error("INVALID_FIELDS:请求内容为空或格式无效");
     switch (operation) {
       case "import":
         if (body.action === "stage")

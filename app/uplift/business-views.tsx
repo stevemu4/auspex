@@ -129,8 +129,8 @@ export async function BusinessViews({ ctx, view, q }: { ctx: PageCtx; view: stri
               "实际接洽偏差",
             ]}
             rows={filtered.map((e) => [
-              <a key={e.id} href={e.sourceUrl}>
-                {e.ip} · {e.kind}
+              <a key={e.id} href={e.sourceUrl} target="_blank" rel="noopener noreferrer">
+                {e.ip} · {e.kind} ↗
               </a>,
               e.confirmed,
               e.eventDate + " / " + e.start,
@@ -142,7 +142,13 @@ export async function BusinessViews({ ctx, view, q }: { ctx: PageCtx; view: stri
                     </Link>
                   ))
                 : "暂无匹配案例",
-              e.contactLag === null ? "待登记" : e.contactLag.toFixed(1) + " 周",
+              e.contactLag === null
+                ? "待登记"
+                : e.contactLag > 0
+                  ? `晚于建议 ${e.contactLag.toFixed(1)} 周`
+                  : e.contactLag < 0
+                    ? `提前 ${Math.abs(e.contactLag).toFixed(1)} 周`
+                    : "按建议节点接洽",
             ])}
           />
           <p>同 IP 的历史合作用于提示排他核查；实际授权范围请向权利方确认。</p>
@@ -580,7 +586,10 @@ export async function BusinessViews({ ctx, view, q }: { ctx: PageCtx; view: stri
           {motiveData.length ? (
             motiveData.map((m) => (
               <p key={m.id}>
-                {m.fields.fact}　<a href={m.fields.sourceUrl}>{m.fields.sourceTitle}</a>
+                {m.fields.fact}　
+                <a href={m.fields.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  {m.fields.sourceTitle} ↗
+                </a>
               </p>
             ))
           ) : (

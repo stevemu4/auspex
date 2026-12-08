@@ -6,14 +6,18 @@ export const profileDwellMs = 7_000;
 
 type Run = { startedAt: string; error: string | null };
 
-export function skipSlot(runs: Run[], now: number): string | null {
+export function skipSlot(runs: Run[], now: number, authenticatedAt?: number): string | null {
   const day = shanghaiDate(now);
   const localHour = new Date(now + 8 * 3_600_000).getUTCHours();
   const slot = slotHours.findLast(hour => hour <= localHour);
   if (slot === undefined) return 'BEFORE_WINDOW';
   const today = runs.filter(run => shanghaiDate(Date.parse(run.startedAt)) === day);
-  if (today.some(run => run.error?.includes('安全验证') || run.error?.includes('需要登录')))
-    return 'PLATFORM_ATTENTION_REQUIRED';
+  const needsAttention = today.some(
+    run =>
+      run.error?.includes('安全验证') || run.error?.includes('需要登录') &&
+      (!authenticatedAt || Date.parse(run.startedAt) > authenticatedAt),
+  );
+  if (needsAttention) return 'PLATFORM_ATTENTION_REQUIRED';
   const start = Date.parse(day + 'T' + slot + ':00:00+08:00');
   return today.some(run => Date.parse(run.startedAt) >= start) ? 'SLOT_ALREADY_STARTED' : null;
 }

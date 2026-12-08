@@ -181,7 +181,12 @@ export default async function Page({
             <EventsView
               publicMapStores={publicMapStores}
               publicEvents={[...publicEvents, ...registeredEvents]}
-              venueOptions={venueOptions.map((v) => ({ id: v.id, name: v.fields.name }))}
+              venueOptions={venueOptions.map((v) => ({
+                id: v.id,
+                name: v.fields.name,
+                city: v.fields.city,
+                district: v.fields.district,
+              }))}
               counts={counts}
               publicCatalogDate={publicCatalogDate}
               canEdit={canEdit}

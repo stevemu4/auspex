@@ -140,23 +140,21 @@ const schema: Record<Group, { required: string[]; optional: string[] }> = {
 };
 const oneOf = (value: string, options: readonly string[]) => options.includes(value);
 function validate(group: Group, input: unknown): Fields {
-  if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("INVALID_FIELDS");
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Error("INVALID_FIELDS:提交的数据格式无效，请刷新页面后重试");
   const definition = schema[group],
     allowed = [...definition.required, ...definition.optional];
   const fields: Fields = {};
   for (const [k, v] of Object.entries(input)) {
-    if (
-      !allowed.includes(k) ||
-      typeof v !== "string" ||
-      v.length >
-        (k === "sourceUrl" ||
-        k === "coordinateSourceUrl" ||
-        k === "contactUrl" ||
-        k === "cooperationSource"
-          ? 2048
-          : 1500)
-    )
-      throw Error("INVALID_FIELDS");
+    const limit =
+      k === "sourceUrl" ||
+      k === "coordinateSourceUrl" ||
+      k === "contactUrl" ||
+      k === "cooperationSource"
+        ? 2048
+        : 1500;
+    if (!allowed.includes(k) || typeof v !== "string" || v.length > limit)
+      throw Error(`INVALID_FIELDS:字段「${k}」无效或超过 ${limit} 字上限`);
     const s = v.trim();
     if (!s) continue;
     if (["sourceUrl", "contactUrl", "cooperationSource"].includes(k)) {
@@ -176,51 +174,59 @@ function validate(group: Group, input: unknown): Fields {
         !Number.isFinite(t) ||
         new Date(t).toISOString().slice(0, 10) !== s
       )
-        throw Error("INVALID_FIELDS");
+        throw Error("INVALID_FIELDS:日期格式无效，请使用 YYYY-MM-DD（如 2026-05-01）");
     }
     fields[k] = s;
   }
   if (group === "events" && !fields.endDate) fields.endDate = fields.startDate;
-  if (definition.required.some((k) => !fields[k])) throw Error("INVALID_FIELDS");
+  const missing = definition.required.filter((k) => !fields[k]);
+  if (missing.length) throw Error(`INVALID_FIELDS:请补全必填字段（缺少：${missing.join("、")}）`);
   checkRegistry(group, fields);
   if (group === "stores") {
     try {
       readStorePosition(fields);
     } catch {
-      throw Error("INVALID_FIELDS");
+      throw Error(
+        "INVALID_FIELDS:门店坐标需同时完整填写经度、纬度、定位精度与坐标来源链接（或全部留空）",
+      );
     }
   }
-  if (group === "events" && fields.endDate < fields.startDate) throw Error("INVALID_FIELDS");
+  if (group === "events" && fields.endDate < fields.startDate)
+    throw Error("INVALID_FIELDS:结束日期不能早于开始日期");
   if (
     group === "motives" &&
     (!oneOf(fields.topic, ["主动换鸭", "晒收藏", "跨店", "盲抽", "缺货与错发"]) ||
       !oneOf(fields.status, ["行为观察", "复访意愿", "活动规则", "参与阻力"]))
   )
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:请选择有效的主题分类与观察类型");
   if (
     group === "partners" &&
     Boolean(fields.latestCooperation) !== Boolean(fields.cooperationSource)
   )
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:「最近合作记录」与「合作来源网页」需要成对填写或同时留空");
+  if (group === "results" && fields.metric.startsWith("GMV") && !fields.baseline)
+    throw Error("INVALID_FIELDS:GMV 环比/同比指标必须填写对比基准");
   if (
     group === "results" &&
-    ((fields.metric.startsWith("GMV") && !fields.baseline) ||
-      (fields.metric === "首日销售杯量占比" &&
-        (Number(fields.value) < 0 || Number(fields.value) > 100)))
+    fields.metric === "首日销售杯量占比" &&
+    (Number(fields.value) < 0 || Number(fields.value) > 100)
   )
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:「首日销售杯量占比」需在 0 到 100 之间");
   if (group === "partners" && !oneOf(fields.type, ["IP", "授权代理", "场地", "主办方"]))
-    throw Error("INVALID_FIELDS");
-  if (
-    group === "results" &&
-    (!Object.hasOwn(metricUnits, fields.metric) ||
+    throw Error("INVALID_FIELDS:请选择有效的合作方类型");
+  if (group === "results") {
+    if (
+      !Object.hasOwn(metricUnits, fields.metric) ||
       !oneOf(fields.qualifier, qualifiers) ||
       !oneOf(fields.window, windows) ||
-      !oneOf(fields.coverage, coverages) ||
-      !/^[-+]?\d{1,12}(\.\d{1,5})?$/.test(fields.value) ||
-      (Number(fields.value) < 0 && !fields.metric.startsWith("GMV")))
-  )
-    throw Error("INVALID_FIELDS");
+      !oneOf(fields.coverage, coverages)
+    )
+      throw Error("INVALID_FIELDS:请检查指标类型、统计口径、窗口与覆盖范围是否为有效选项");
+    if (!/^[-+]?\d{1,12}(\.\d{1,5})?$/.test(fields.value))
+      throw Error("INVALID_FIELDS:指标数值格式无效，最多支持 5 位小数且不含单位");
+    if (Number(fields.value) < 0 && !fields.metric.startsWith("GMV"))
+      throw Error("INVALID_FIELDS:非 GMV 增长类指标的数值不能为负数");
+  }
   return fields;
 }
 const root = (ctx: Access, group: Group) =>

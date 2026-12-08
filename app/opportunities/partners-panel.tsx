@@ -158,9 +158,7 @@ export default function PartnersPanel({
     if (!editing) return;
     await save(editing.id, fields);
     setEditing(null);
-    setType("");
-    setQuery(fields.name);
-    setMessage("已保存合作资源。");
+    setMessage(`已保存「${fields.name}」。`);
   }
   return (
     <section className={s.panel} aria-labelledby={heading}>

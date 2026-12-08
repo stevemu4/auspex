@@ -3,7 +3,7 @@ import { dayKey } from "../../../../lib/collection/config";
 import { archiveContext, failure, json, sameOrigin } from "../../../../lib/archive/access";
 import { previewEnabled } from "../../../../lib/archive/store";
 import { CollectionStore } from "../../../../lib/collection/state";
-import { enqueue, publicJob, readJob } from "../../../../lib/archive/xhs-manual";
+import { cancelJob, enqueue, publicJob, readJob } from "../../../../lib/archive/xhs-manual";
 export const dynamic = "force-dynamic";
 async function adminStore() {
   const c = await archiveContext();
@@ -46,6 +46,11 @@ export async function POST(request: Request) {
       if (!company) throw Error("XHS_DISABLED");
       updateLimit(body.limit, body.previous);
       return json({ ok: true });
+    }
+    if (body?.action === "cancel") {
+      if (!Number.isSafeInteger(body?.version) || body.version < 0)
+        throw Error("INVALID_FIELDS:任务版本号无效");
+      return json({ job: publicJob(await cancelJob(store, body.version)) });
     }
     if (!Number.isSafeInteger(body?.version) || body.version < 0) throw Error("INVALID_FIELDS");
     const old = await readJob(store);

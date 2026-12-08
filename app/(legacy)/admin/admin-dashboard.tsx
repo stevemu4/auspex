@@ -143,7 +143,7 @@ export function AdminDashboard({
                     <p className={styles.eyebrow}>MODEL CONSUMPTION</p>
                     <h2 id="provider-usage-title">模型消耗</h2>
                   </div>
-                  <Link className={styles.textLink} href="/admin/collection">
+                  <Link className={styles.textLink} href="/admin/collection?section=settings">
                     查看每日费用上限 ↗
                   </Link>
                 </header>

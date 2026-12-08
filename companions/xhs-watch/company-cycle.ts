@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig, parseAccounts } from "./src/config.ts";
 import { ManualQueue, collectorDisabled } from "./src/manual-queue.ts";
@@ -38,12 +39,22 @@ async function main(mode: string) {
     return;
   }
 
-  const store = new Store(join(cfg.dataDir, "xhs.db"));
+  const store = new Store(join(cfg.dataDir, "xhs.db"), cfg.maxDetailPerDay);
   try {
     if (mode === "scheduled") {
       const now = Date.now();
       const since = new Date(shanghaiDate(now) + "T00:00:00+08:00").toISOString();
-      const reason = skipSlot(store.scheduledSince(since), now);
+      let authenticatedAt: number | undefined;
+      try {
+        const health = JSON.parse(readFileSync(join(cfg.dataDir, "session-health.json"), "utf8"));
+        if (health?.state === "authenticated" && health?.manualLogin === true && typeof health.checkedAt === "string") {
+          const ts = Date.parse(health.checkedAt);
+          if (Number.isFinite(ts)) authenticatedAt = ts;
+        }
+      } catch {
+        /* session health file is optional */
+      }
+      const reason = skipSlot(store.scheduledSince(since), now, authenticatedAt);
       if (reason) { console.log("Skipping scheduled collection:", reason); return; }
     }
     const receipt = id ? await queue.claim(id) : null;
@@ -69,5 +80,8 @@ async function main(mode: string) {
   } finally { store.close(); }
 }
 
-main(process.argv[2]).catch(() => { console.error("Company XHS worker did not finish."); process.exitCode = 1; });
+main(process.argv[2]).catch((err) => {
+  console.error("Company XHS worker did not finish:", err instanceof Error ? err.message : String(err));
+  process.exitCode = 1;
+});
 

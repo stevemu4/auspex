@@ -32,7 +32,8 @@ export function PlanArchiveDialog({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    ref.current?.showModal();
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
     let active = true;
     fetch("/api/archive/index", { cache: "no-store" })
       .then(async (r) => {
@@ -42,7 +43,17 @@ export function PlanArchiveDialog({
       })
       .then((d) => {
         if (active) {
-          setCases(d.cases);
+          const list = (d.cases || []) as CaseSummary[];
+          setCases(list);
+          const norm = (s: string) => s.trim().toLowerCase();
+          const match = list.find(
+            (c) =>
+              norm(c.brandName) === norm(entry.brand) &&
+              (norm(c.title) === norm(entry.campaignName) ||
+                norm(entry.campaignName).includes(norm(c.title)) ||
+                norm(c.title).includes(norm(entry.campaignName))),
+          );
+          if (match) setTarget(match.id);
           setLoaded(true);
         }
       })
@@ -52,12 +63,15 @@ export function PlanArchiveDialog({
     return () => {
       active = false;
     };
-  }, []);
+  }, [entry.brand, entry.campaignName]);
   return (
     <dialog
       ref={ref}
       className="plan-archive-dialog"
       onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current && !busy) onClose();
+      }}
       aria-labelledby="plan-archive-title"
     >
       <form
@@ -113,22 +127,21 @@ export function PlanArchiveDialog({
             onChange={(e) => setTarget(e.target.value)}
           >
             <option value="">新建案卷</option>
-            {cases.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.brandName} · {c.title}
-                {c.briefs?.some((p) => p.id === entry.id) ? "（已归档）" : ""}
-              </option>
-            ))}
+            {cases.map((c) => {
+              const already = c.briefs?.some((p) => p.id === entry.id);
+              return (
+                <option key={c.id} value={c.id} disabled={already}>
+                  {c.brandName} · {c.title}
+                  {already ? "（已归档）" : ""}
+                </option>
+              );
+            })}
           </select>
         </label>
         {!target && (
           <>
+            <input type="hidden" name="category" value="其他" />
             <div className="archive-form-pair">
-              <label>
-                行业
-                <input value="茶饮" readOnly />
-                <input type="hidden" name="category" value="其他" />
-              </label>
               <label>
                 活动类型
                 <select name="type">
@@ -137,12 +150,6 @@ export function PlanArchiveDialog({
                   ))}
                 </select>
               </label>
-            </div>
-            <div className="archive-form-pair">
-              <label>
-                案卷日期
-                <input type="date" name="start" required />
-              </label>
               <label>
                 日期依据
                 <select name="dateBasis">
@@ -150,6 +157,12 @@ export function PlanArchiveDialog({
                   <option>首见</option>
                   <option>推算</option>
                 </select>
+              </label>
+            </div>
+            <div className="archive-form-pair">
+              <label>
+                案卷日期
+                <input type="date" name="start" required />
               </label>
             </div>
             <p className="archive-note">

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
 import s from "./archive.module.css";
 
@@ -15,23 +15,38 @@ export function ArchiveSearch({
   filtered: CaseSummary[];
   filters: ReactNode;
 }) {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q && !query) setQuery(q);
+    // Hydrate query from URL once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const trimmed = query.trim();
+    if (trimmed) url.searchParams.set("q", trimmed);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [query]);
+
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = filtered.filter((c) =>
-    words.every((w) =>
-      JSON.stringify([
-        c.brandName,
-        c.title,
-        c.mechanic,
-        c.threshold,
-        c.merch,
-        c.platforms,
-        c.ip,
-        c.start,
-      ])
-        .toLowerCase()
-        .includes(w),
-    ),
-  );
+  const hits = filtered.filter((c) => {
+    const haystack = [
+      c.brandName,
+      c.title,
+      c.mechanic,
+      c.threshold,
+      ...(c.merch || []),
+      ...(c.platforms || []),
+      c.ip?.name || "",
+      c.ip?.kind || "",
+      c.start,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
   const quickSuggestions = [
     ...new Set([
       ...filtered.slice(0, 6).map((c) => c.brandName),
@@ -44,8 +59,8 @@ export function ArchiveSearch({
 
   return (
     <>
-      <div className={s.eyebrow}>ASK THE ARCHIVE</div>
-      <h1>问询</h1>
+      <div className={s.eyebrow}>SEARCH ARCHIVE</div>
+      <h1>案卷检索</h1>
       <p className={s.muted}>输入品牌、IP、机制或月份（空格分隔多条件），即时检索已收录案卷。</p>
       <div className={s.filters}>
         <input
@@ -85,11 +100,11 @@ export function ArchiveSearch({
         {hits.map((c) => (
           <li key={c.id}>
             <Link href={"/c/" + c.id}>
-              <time className={s.num}>{c.start}</time>
+              <time className={s.num}>{c.start || "日期待核"}</time>
               <span>{c.brandName}</span>
               <span>
                 {c.title}
-                <small className={s.muted}>　{c.mechanic}</small>
+                {c.mechanic && <small className={s.muted}>　{c.mechanic}</small>}
               </span>
             </Link>
           </li>

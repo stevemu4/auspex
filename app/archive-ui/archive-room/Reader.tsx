@@ -99,7 +99,7 @@ export function CaseIndex({
                 data-status={c.materialStatus === "thin" ? "thin" : c.verification.status}
               >
                 {c.loadState === "loading"
-                  ? "待展开"
+                  ? "查看详情"
                   : c.loadState === "error"
                     ? "加载失败"
                     : c.tableStatus
@@ -212,25 +212,27 @@ export const CasePaper = forwardRef<HTMLHeadingElement, CasePaperProps>(function
               独立阅读此动作 ↗
             </button>
           </div>
-          <div className={styles.pager}>
-            <button
-              type="button"
-              className={styles.pagerButton}
-              onClick={() => onCaseChange((caseIndex - 1 + n) % n)}
-            >
-              上一条动作
-            </button>
-            <span>
-              {caseIndex + 1} / {n}
-            </span>
-            <button
-              type="button"
-              className={styles.pagerButton}
-              onClick={() => onCaseChange((caseIndex + 1) % n)}
-            >
-              下一条动作
-            </button>
-          </div>
+          {n > 1 && (
+            <div className={styles.pager}>
+              <button
+                type="button"
+                className={styles.pagerButton}
+                onClick={() => onCaseChange((caseIndex - 1 + n) % n)}
+              >
+                上一条动作
+              </button>
+              <span>
+                {caseIndex + 1} / {n}
+              </span>
+              <button
+                type="button"
+                className={styles.pagerButton}
+                onClick={() => onCaseChange((caseIndex + 1) % n)}
+              >
+                下一条动作
+              </button>
+            </div>
+          )}
         </footer>
       </article>
     </div>

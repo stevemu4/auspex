@@ -48,29 +48,38 @@ export function positive(s: string, max = 1e12) {
 }
 export function checkRegistry(group: string, f: Fields) {
   if (group === "venues" && (!venueKinds.includes(f.kind) || (f.capacity && !positive(f.capacity))))
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:请选择有效的场馆类型，容纳人数需为正数");
   if (
     group === "events" &&
     f.confirmed &&
     !["已确认", "待核", "传闻", "已取消"].includes(f.confirmed)
   )
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:确认状态仅支持「已确认 / 待核 / 传闻 / 已取消」");
   if (group === "events" && (f.showDates || f.venueId)) {
     try {
       showDates(f);
-    } catch {
-      throw Error("INVALID_FIELDS");
+    } catch (e) {
+      const detail = e instanceof Error && e.message ? e.message : "演出场次日期格式无效";
+      throw Error(`INVALID_FIELDS:${detail}`);
     }
   }
   if (group === "campaigns") {
-    if (
-      !levels.includes(f.level) ||
-      (f.endDate && f.endDate < f.launchDate) ||
-      (f.mechanics && f.mechanics.split(/[、,，]/).some((s) => !mechanisms.includes(s.trim())))
-    )
-      throw Error("INVALID_FIELDS");
+    if (!levels.includes(f.level))
+      throw Error(`INVALID_FIELDS:项目级别无效，可选：${levels.join(" / ")}`);
+    if (f.endDate && f.endDate < f.launchDate)
+      throw Error("INVALID_FIELDS:活动结束日期不能早于上线日期");
+    if (f.mechanics) {
+      const bad = f.mechanics
+        .split(/[、,，]/)
+        .map((s) => s.trim())
+        .filter((s) => s && !mechanisms.includes(s));
+      if (bad.length)
+        throw Error(
+          `INVALID_FIELDS:存在不支持的玩法机制「${bad.join("、")}」，仅支持：${mechanisms.join("、")}`,
+        );
+    }
     if (f.targetBasis && !["campaign_sku_gmv", "store_gmv"].includes(f.targetBasis))
-      throw Error("INVALID_FIELDS");
+      throw Error("INVALID_FIELDS:目标统计口径仅支持项目 SKU GMV 或门店 GMV");
     if (
       ["skuGmv7", "skuGmv30", "skuGmv90"].some(
         (k) =>
@@ -82,13 +91,13 @@ export function checkRegistry(group: string, f: Fields) {
             !f.skuGmvScope),
       )
     )
-      throw Error("INVALID_FIELDS");
+      throw Error("INVALID_FIELDS:填写 SKU GMV 实绩时，需为非负数并同时填写数据来源与统计范围");
     if (f.targets) {
       let v;
       try {
         v = JSON.parse(f.targets);
       } catch {
-        throw Error("INVALID_FIELDS");
+        throw Error("INVALID_FIELDS:目标 JSON 格式无效");
       }
       if (
         !v ||
@@ -102,7 +111,7 @@ export function checkRegistry(group: string, f: Fields) {
             n <= 0,
         )
       )
-        throw Error("INVALID_FIELDS");
+        throw Error("INVALID_FIELDS:目标仅支持 7 / 30 / 90 天正数口径");
     }
   }
   if (
@@ -111,36 +120,36 @@ export function checkRegistry(group: string, f: Fields) {
       !["已确认", "待核"].includes(f.confirmed) ||
       !levels.includes(f.level))
   )
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:请检查 IP 事件类型、确认状态（已确认/待核）与 IP 级别");
   if (group === "signals" && (!positive(f.price) || !publicSource(f.sourceUrl)))
-    throw Error("INVALID_FIELDS");
-  for (const k of [
-    "negotiationWeeks",
-    "productionWeeks",
-    "leadDays",
-    "unitCost",
-    "quantity",
-    "threshold",
-    "plannedDays",
-    "skuUnits",
-    "sellingDays",
-    "acquireCost",
-    "rate",
-    "margin",
-    "buffer",
-    "selloutRatio",
-    "highPremium",
-    "lowPremium",
-  ]) {
+    throw Error("INVALID_FIELDS:二手挂牌价需为正数，且来源必须为公开 HTTP/HTTPS 链接");
+  const numericLabels: Record<string, string> = {
+    negotiationWeeks: "洽谈周数",
+    productionWeeks: "制作周数",
+    leadDays: "提前备货天数",
+    unitCost: "单件成本",
+    quantity: "采购数量",
+    threshold: "获取门槛",
+    plannedDays: "计划售卖天数",
+    skuUnits: "已售件数",
+    sellingDays: "已售天数",
+    acquireCost: "获取成本",
+    rate: "到手率",
+    margin: "毛利率",
+    buffer: "首批缓冲倍数",
+    selloutRatio: "偏快阈值",
+    highPremium: "溢价上阈值",
+    lowPremium: "溢价下阈值",
+  };
+  for (const k of Object.keys(numericLabels)) {
     if (!f[k]) continue;
-    if (
-      !Number.isFinite(Number(f[k])) ||
-      Number(f[k]) < 0 ||
-      Number(f[k]) > 1e10 ||
-      (["rate", "margin", "selloutRatio"].includes(k) && Number(f[k]) > 1) ||
-      (["quantity", "skuUnits", "sellingDays", "plannedDays"].includes(k) &&
-        !Number.isInteger(Number(f[k])))
-    )
-      throw Error("INVALID_FIELDS");
+    const label = numericLabels[k];
+    const n = Number(f[k]);
+    if (!Number.isFinite(n) || n < 0 || n > 1e10)
+      throw Error(`INVALID_FIELDS:「${label}」需为有效非负数字`);
+    if (["rate", "margin", "selloutRatio"].includes(k) && n > 1)
+      throw Error(`INVALID_FIELDS:「${label}」请填写 0 到 1 之间的小数（例如 65% 请填 0.65）`);
+    if (["quantity", "skuUnits", "sellingDays", "plannedDays"].includes(k) && !Number.isInteger(n))
+      throw Error(`INVALID_FIELDS:「${label}」需为整数`);
   }
 }

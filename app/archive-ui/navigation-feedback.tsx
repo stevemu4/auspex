@@ -5,6 +5,9 @@ import s from "./navigation-feedback.module.css";
 export function routeLabel(path: string) {
   if (path.startsWith("/calendar")) return "竞品日历";
   if (path.startsWith("/compare")) return "对比台";
+  if (path.startsWith("/merch")) return "周边策划室";
+  if (path.startsWith("/opportunities")) return "机会情报台";
+  if (path.startsWith("/uplift")) return "门店增量台";
   if (path.startsWith("/ask")) return "问询";
   if (path.includes("/workbench")) return "分析方案";
   if (path.startsWith("/plans")) return "方案历史";

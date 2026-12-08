@@ -42,10 +42,30 @@ export function OpsAlerts() {
       .finally(() => {
         if (active) setBusy(false);
       });
+    const onFocus = () => {
+      if (!document.hidden) void load();
+    };
+    window.addEventListener("focus", onFocus);
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocus);
     };
-  }, []);
+  }, [load]);
+  if (data && !error && data.alerts.length === 0) {
+    return (
+      <section aria-label="运行告警" className={s.panel}>
+        <header>
+          <div>
+            <strong>运行状态正常</strong>
+            <span className={s.count}>无告警</span>
+          </div>
+          <small>
+            检查于 {new Date(data.checkedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}
+          </small>
+        </header>
+      </section>
+    );
+  }
   return (
     <section aria-label="运行告警" className={s.panel}>
       <header>

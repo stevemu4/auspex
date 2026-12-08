@@ -39,7 +39,7 @@ export interface RunRecord {
 /** 本地 SQLite：记已见过的笔记、推送状态、每天打开详情的次数、运行记录。 */
 export class Store {
   db: DatabaseSync;
-  constructor(file: string) {
+  constructor(file: string, initialDailyLimit?: number) {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
     this.db.exec(`
@@ -60,6 +60,10 @@ export class Store {
       CREATE TABLE IF NOT EXISTS xhs_quota(id INTEGER PRIMARY KEY CHECK(id=1), daily_limit INTEGER NOT NULL CHECK(daily_limit>=0));
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
+    if (initialDailyLimit !== undefined) {
+      if (!Number.isSafeInteger(initialDailyLimit) || initialDailyLimit < 0) throw Error('INVALID_DAILY_LIMIT');
+      this.db.prepare('INSERT OR IGNORE INTO xhs_quota(id, daily_limit) VALUES (1, ?)').run(initialDailyLimit);
+    }
   }
   close() { this.db.close(); }
 

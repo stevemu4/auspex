@@ -460,7 +460,7 @@ export function UsageAnalysis({
           </span>
         </div>
 
-        <Link className={s.budgetLink} href="/admin/collection">
+        <Link className={s.budgetLink} href="/admin/collection?section=settings">
           管理费用上限 <span aria-hidden="true">↗</span>
         </Link>
       </section>

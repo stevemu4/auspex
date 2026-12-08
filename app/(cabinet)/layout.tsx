@@ -4,6 +4,7 @@ import { CabinetProvider } from "../archive-ui/cabinet-directory";
 import { ArchiveLogin } from "../archive-ui/archive-app";
 import { previewEnabled } from "../../lib/archive/store";
 import { visionConfigured } from "../../lib/archive/model";
+import { ownsPrivateRooms } from "../../lib/archive/private-rooms";
 export const dynamic = "force-dynamic";
 export default async function CabinetLayout({ children }: { children: React.ReactNode }) {
   return traced("cabinet-layout", async () => {
@@ -29,6 +30,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
           email: ctx.user.email,
           isAdmin: ctx.admin,
           canEditArchive: ctx.canEdit,
+          privateRooms: ownsPrivateRooms(ctx.user),
         }}
         preview={previewEnabled()}
         model={!previewEnabled() && !!process.env.RBB_KEY}

@@ -20,7 +20,6 @@ const eslintConfig = defineConfig([
     ".vinext/**",
     "companions/**",
     "out/**",
-    "build/**",
     "next-env.d.ts",
   ]),
 ]);

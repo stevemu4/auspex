@@ -7,6 +7,7 @@ import { brandColor } from "../../lib/archive/brand-colors";
 import { activityContent } from "../../lib/archive/activity-view";
 import { exactDate, monthDays } from "../../lib/archive/calendar-view";
 import {
+  brandShort,
   campaignEvents,
   campaignInMonth,
   campaignSearch,
@@ -410,7 +411,7 @@ export function ArchiveCalendar({
                 }}
               >
                 <i />
-                {b.name.replace("LINLEE手打柠檬茶", "")}
+                {brandShort(b.name)}
               </button>
             ))}
         </div>
@@ -725,7 +726,7 @@ export function ArchiveCalendar({
                     <span className={s.rowMeta}>
                       <span>
                         <i />
-                        {c.brandName.replace("LINLEE手打柠檬茶", "")}
+                        {brandShort(c.brandName)}
                       </span>
                       <small>{c.campaign?.category || "待整理"}</small>
                     </span>
@@ -750,7 +751,20 @@ export function ArchiveCalendar({
               <div className={s.empty}>
                 <h3>{day ? "这一天暂无已收录阶段" : "当前条件下暂无已收录活动"}</h3>
                 <p>未收录不代表没有发生。</p>
-                <button onClick={resetDay}>查看整月</button>
+                <button
+                  onClick={() => {
+                    if (day) {
+                      resetDay();
+                    } else {
+                      setBrand("");
+                      setQuery("");
+                      setCategory("");
+                      resetDay();
+                    }
+                  }}
+                >
+                  {day ? "查看整月" : "重置筛选"}
+                </button>
               </div>
             )}
           </div>
@@ -809,7 +823,8 @@ export function ArchiveCalendar({
               if (campaignEvents(selected).some((e) => e.date === d && e.kind === "报道"))
                 setShowReports(true);
               setUndatedOnly(false);
-              setChoice(selected.id);
+              panel.current?.close();
+              setChoice("");
             }}
           />
         )}

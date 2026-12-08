@@ -231,6 +231,7 @@ function StoreDetail({ entry }: { entry: Entry }) {
               try {
                 await navigator.clipboard.writeText(copyText);
                 setCopy("done");
+                window.setTimeout(() => setCopy(null), 2000);
               } catch {
                 setCopy("manual");
               }

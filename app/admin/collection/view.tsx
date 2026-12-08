@@ -1,4 +1,5 @@
 "use client";
+import type { RevertAction } from "../../../lib/collection/revert";
 import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import {
@@ -88,6 +89,27 @@ export default function CollectionView({
     [loading, setLoading] = useState(false),
     [query, setQuery] = useState({ tab: startReview ? "conflict" : "automatic", page: 1 });
   const [section, setSection] = useState(startReview ? "materials" : "overview");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const param = new URLSearchParams(window.location.search).get("section");
+      if (param && ["overview", "materials", "sources", "settings"].includes(param)) {
+        setSection(param);
+        if (param === "materials") setQuery({ tab: "conflict", page: 1 });
+        else if (param === "sources") setQuery({ tab: "sources", page: 1 });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const selectSection = (id: "overview" | "materials" | "sources" | "settings") => {
+    setSection(id);
+    const url = new URL(window.location.href);
+    if (id === "overview") url.searchParams.delete("section");
+    else url.searchParams.set("section", id);
+    window.history.replaceState(null, "", url.pathname + url.search);
+    if (id === "materials") setQuery({ tab: "conflict", page: 1 });
+    else if (id === "sources") setQuery({ tab: "sources", page: 1 });
+    else if (id === "overview" && tab === "sources") setQuery({ tab: "automatic", page: 1 });
+  };
   const tab = query.tab,
     sequence = useRef(0);
   const load = useCallback(async () => {
@@ -145,8 +167,7 @@ export default function CollectionView({
     return (
       <main className={s.page}>
         <h1>自动采集</h1>
-        <XhsManualPanel />
-        <p>{error || "正在读取采集状态…"}</p>
+        <p role="status">{error || "正在读取采集状态…"}</p>
       </main>
     );
   const rows = data.pagination.view === tab ? data.items : [];
@@ -167,21 +188,15 @@ export default function CollectionView({
               key={id}
               title={label}
               aria-current={section === id ? "page" : undefined}
-              onClick={() => {
-                setSection(id);
-                if (id === "materials") setQuery({ tab: "conflict", page: 1 });
-                else if (id === "sources") setQuery({ tab: "sources", page: 1 });
-                else if (id === "overview" && tab === "sources")
-                  setQuery({ tab: "automatic", page: 1 });
-              }}
+              onClick={() => selectSection(id)}
             >
               <Icon size={22} strokeWidth={1.6} />
               <span>{label}</span>
             </button>
           ))}
-          <Link href="/admin#usage-trend" title="AI 费用与用量">
+          <Link href="/admin" title="管理后台">
             <ChartColumnIncreasing size={21} />
-            <span>费用</span>
+            <span>后台</span>
           </Link>
           <Link href="/calendar" title="活动日历">
             <CalendarDays size={21} />
@@ -365,17 +380,18 @@ export default function CollectionView({
                       异常次数为本轮累计记录，修复后仍保留。未处理线索按每日额度继续；缺少证据的活动不会自动入库。
                     </p>
                   )}
-                  {
+                  {run.status !== "done" && (
                     <button disabled={busy} onClick={() => act({ action: "resume", id: run.id })}>
                       继续未完成任务（沿用当天额度）
                     </button>
-                  }
+                  )}
                 </section>
               )}
               <details className={s.settings}>
                 <summary>采集设置与运行记录</summary>
                 <SettingsForm
                   settings={data.settings}
+                  spendEnabled={data.spend.enabled}
                   busy={busy}
                   save={(settings) =>
                     act({ action: "settings", settings, version: data.settings.version })
@@ -430,6 +446,7 @@ export default function CollectionView({
                       key={source.id}
                       source={source}
                       configured={data.configured}
+                      busy={busy}
                       save={(source) => act({ action: "source", source })}
                     />
                   ))}
@@ -464,7 +481,7 @@ export default function CollectionView({
                   {loading && <p role="status">正在读取这一页…</p>}
                   {!loading && !rows.length && (
                     <div className={s.empty}>
-                      <h2>这里暂时没有{tab === "review" ? "待核材料" : "记录"}</h2>
+                      <h2>这里暂时没有{tab === "conflict" ? "待判断材料" : "记录"}</h2>
                       <p>采集成功后，原文、活动阶段与处理理由会显示在这里。</p>
                     </div>
                   )}
@@ -659,14 +676,24 @@ function BudgetForm({
 }
 function SettingsForm({
   settings,
+  spendEnabled,
   busy,
   save,
 }: {
   settings: Settings;
+  spendEnabled: boolean;
   busy: boolean;
   save: (s: Settings) => Promise<boolean>;
 }) {
   const [v, setV] = useState(settings);
+  const numericFields = spendEnabled
+    ? ([["lookbackDays", "回看天数", 1, 30]] as const)
+    : ([
+        ["lookbackDays", "回看天数", 1, 30],
+        ["maxSearches", "旧模式检索上限", 1, 26],
+        ["maxAnalyses", "旧模式分析上限", 1, 80],
+        ["maxImages", "旧模式图片上限", 0, 80],
+      ] as const);
   return (
     <form
       onSubmit={(e) => {
@@ -675,32 +702,17 @@ function SettingsForm({
       }}
       className={s.form}
     >
-      <label>
-        每日云端入口（09:40 / 10:10 / 11:10）
-        <input
-          disabled
-          type="time"
-          value={`${String(v.hour).padStart(2, "0")}:${String(v.minute).padStart(2, "0")}`}
-          onChange={(e) => {
-            const [h, m] = e.target.value.split(":").map(Number);
-            setV({ ...v, hour: h, minute: m });
-          }}
-        />
-      </label>
-      {(
-        [
-          ["lookbackDays", "回看天数"],
-          ["maxSearches", "旧模式检索上限"],
-          ["maxAnalyses", "旧模式分析上限"],
-          ["maxImages", "旧模式图片上限"],
-        ] as const
-      ).map(([key, label]) => (
+      <p>
+        每日计划时间：北京时间 {String(v.hour).padStart(2, "0")}:{String(v.minute).padStart(2, "0")}{" "}
+        （由后台调度服务固定触发）
+      </p>
+      {numericFields.map(([key, label, min, max]) => (
         <label key={key}>
-          {label}
+          {label}（{min}–{max}）
           <input
             type="number"
-            min="0"
-            max="80"
+            min={min}
+            max={max}
             value={v[key]}
             onChange={(e) => setV({ ...v, [key]: Number(e.target.value) })}
           />
@@ -721,14 +733,17 @@ function SettingsForm({
 function SourceRow({
   source,
   configured,
+  busy,
   save,
 }: {
   source: Data["sources"][number];
   configured: Data["configured"];
+  busy: boolean;
   save: (s: Source) => Promise<boolean>;
 }) {
   const [ghid, setGhid] = useState(source.ghid || ""),
     [profileId, setProfileId] = useState(source.profileId || "");
+  const dirty = ghid !== (source.ghid || "") || profileId !== (source.profileId || "");
   const status =
     source.kind === "external"
       ? source.enabled || configured.xhsAccounts.includes(source.brand)
@@ -775,9 +790,24 @@ function SourceRow({
         </label>
       )}
       {["mp_account", "rss", "external"].includes(source.kind) && (
-        <button onClick={() => save({ ...source, ghid, profileId, enabled: !source.enabled })}>
-          {source.enabled ? "停用" : "配置并启用"}
-        </button>
+        <div style={{ display: "flex", gap: 6 }}>
+          {dirty && source.enabled && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void save({ ...source, ghid, profileId, enabled: true })}
+            >
+              保存配置
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy || (!source.enabled && source.kind === "mp_account" && !configured.mp)}
+            onClick={() => void save({ ...source, ghid, profileId, enabled: !source.enabled })}
+          >
+            {source.enabled ? "停用" : "配置并启用"}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -795,7 +825,30 @@ function NewsRow({
 }) {
   const [p, setP] = useState<Proposal | undefined>(item.proposal),
     [target, setTarget] = useState(""),
-    [reason, setReason] = useState("");
+    [rejectReason, setRejectReason] = useState(""),
+    [imageReasons, setImageReasons] = useState<Record<string, string>>({}),
+    [revertPlan, setRevertPlan] = useState<RevertAction[] | null>(null),
+    [revertBusy, setRevertBusy] = useState(false),
+    [revertError, setRevertError] = useState("");
+  async function previewRevert() {
+    setRevertBusy(true);
+    setRevertError("");
+    try {
+      const r = await fetch("/api/admin/collection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "revert-plan", itemId: item.id }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw Error(j.error || "无法生成回退预览");
+      if (!Array.isArray(j)) throw Error("回退预览格式无效");
+      setRevertPlan(j);
+    } catch (e) {
+      setRevertError(e instanceof Error ? e.message : "无法生成回退预览");
+    } finally {
+      setRevertBusy(false);
+    }
+  }
   const first = p?.events.findIndex((e) => e.kind !== "报道") ?? -1;
   return (
     <article className={s.item}>
@@ -905,18 +958,20 @@ function NewsRow({
               </a>{" "}
               · {im.status} · {im.reason}
             </p>
-            {["review", "rejected"].includes(im.status) && (
+            {item.status === "imported" && ["review", "rejected"].includes(im.status) && (
               <div className={s.form}>
                 <label>
                   图片复核依据
                   <input
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
+                    value={imageReasons[im.url] || ""}
+                    onChange={(e) =>
+                      setImageReasons((prev) => ({ ...prev, [im.url]: e.target.value }))
+                    }
                     placeholder="请先查看原图，再填写依据"
                   />
                 </label>
                 <button
-                  disabled={busy || !reason.trim()}
+                  disabled={busy || !(imageReasons[im.url] || "").trim()}
                   onClick={() =>
                     act({
                       action: "image",
@@ -924,14 +979,14 @@ function NewsRow({
                       version: item.version,
                       index: item.images.indexOf(im.url),
                       decision: "approve",
-                      reason,
+                      reason: imageReasons[im.url] || "",
                     })
                   }
                 >
                   确认属于本活动
                 </button>
                 <button
-                  disabled={busy || !reason.trim()}
+                  disabled={busy || !(imageReasons[im.url] || "").trim()}
                   onClick={() =>
                     act({
                       action: "image",
@@ -939,7 +994,7 @@ function NewsRow({
                       version: item.version,
                       index: item.images.indexOf(im.url),
                       decision: "reject",
-                      reason,
+                      reason: imageReasons[im.url] || "",
                     })
                   }
                 >
@@ -1221,14 +1276,16 @@ function NewsRow({
             <label>
               排除理由
               <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="例如：旧批次、与品牌无关"
               />
             </label>
             <button
-              disabled={busy || !reason.trim()}
-              onClick={() => act({ action: "reject", id: item.id, version: item.version, reason })}
+              disabled={busy || !rejectReason.trim()}
+              onClick={() =>
+                act({ action: "reject", id: item.id, version: item.version, reason: rejectReason })
+              }
             >
               排除这条线索
             </button>
@@ -1238,6 +1295,64 @@ function NewsRow({
             >
               重新分析
             </button>
+          </div>
+        </details>
+      )}
+      {item.status === "imported" && (
+        <details>
+          <summary>回退本次入库写入</summary>
+          <div className={s.form}>
+            {!revertPlan ? (
+              <button
+                type="button"
+                disabled={busy || revertBusy}
+                onClick={() => void previewRevert()}
+              >
+                {revertBusy ? "正在核算影响…" : "查看回退影响"}
+              </button>
+            ) : (
+              <>
+                {!revertPlan.length && <p role="status">此线索没有可回退的自动写入记录。</p>}
+                {revertPlan.map((plan) => (
+                  <div key={plan.requestId}>
+                    <p>
+                      {plan.caseId} · {plan.reason}
+                    </p>
+                    {plan.action === "remove" && (
+                      <>
+                        <p>
+                          撤回 {plan.removeEvidenceIds.length} 条证据、{plan.removeEventIds.length}{" "}
+                          个阶段，恢复 {plan.restoreEvents.length} 个阶段，重开{" "}
+                          {plan.reopenPendingIds.length} 项待核事项。
+                        </p>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            await act({
+                              action: "revert",
+                              requestId: plan.requestId,
+                              baseVersion: plan.baseVersion,
+                            });
+                            setRevertPlan(null);
+                          }}
+                        >
+                          确认回退这次写入
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
+                <button type="button" disabled={busy} onClick={() => setRevertPlan(null)}>
+                  关闭预览
+                </button>
+              </>
+            )}
+            {revertError && (
+              <p role="alert" className={s.error}>
+                {revertError}
+              </p>
+            )}
           </div>
         </details>
       )}

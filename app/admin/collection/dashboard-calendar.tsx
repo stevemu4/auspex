@@ -18,7 +18,12 @@ export function DashboardCalendar({
   selected: string;
   onSelect: (day: string) => void;
 }) {
-  const [month, setMonth] = useState(selected.slice(0, 7));
+  const [browsing, setBrowsing] = useState<{ selected: string; month: string }>({
+    selected,
+    month: selected.slice(0, 7),
+  });
+  const month = browsing.selected === selected ? browsing.month : selected.slice(0, 7);
+  const setMonth = (nextMonth: string) => setBrowsing({ selected, month: nextMonth });
   const first = new Date(month + "-01T00:00:00Z");
   const end = new Date(monthStart(month, 1) + "-01T00:00:00Z");
   end.setUTCDate(0);
@@ -64,15 +69,17 @@ export function DashboardCalendar({
           );
         })}
       </div>
-      <button
-        className={s.backToday}
-        onClick={() => {
-          setMonth(today.slice(0, 7));
-          onSelect(today);
-        }}
-      >
-        回到今天
-      </button>
+      {(selected !== today || month !== today.slice(0, 7)) && (
+        <button
+          className={s.backToday}
+          onClick={() => {
+            setMonth(today.slice(0, 7));
+            onSelect(today);
+          }}
+        >
+          回到今天
+        </button>
+      )}
     </section>
   );
 }

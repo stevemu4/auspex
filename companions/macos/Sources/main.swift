@@ -1,7 +1,15 @@
 import AppKit
 import WebKit
 
-private let homeURL = URL(string: "https://auspex-ai.cn")!
+private let homeURL: URL = {
+    let raw =
+        ProcessInfo.processInfo.environment["AUSPEX_URL"]
+        ?? (Bundle.main.object(forInfoDictionaryKey: "AUSPEXBaseURL") as? String)
+        ?? UserDefaults.standard.string(forKey: "AUSPEXBaseURL")
+        ?? "https://auspex.linlee.com.cn"
+    return URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        ?? URL(string: "https://auspex.linlee.com.cn")!
+}()
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
     private var window: NSWindow!
@@ -141,7 +149,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        window.title = webView.title.map { "\($0) — AUSPEX" } ?? "AUSPEX"
+        let title = (webView.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty {
+            window.title = "AUSPEX"
+        } else if title.contains("AUSPEX") {
+            window.title = title
+        } else {
+            window.title = "\(title) — AUSPEX"
+        }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -162,7 +177,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         alert.informativeText = "请检查网络连接后重试。\n\n\(nsError.localizedDescription)"
         alert.addButton(withTitle: "重试")
         alert.addButton(withTitle: "取消")
-        if alert.runModal() == .alertFirstButtonReturn { loadHome() }
+        if alert.runModal() == .alertFirstButtonReturn {
+            if webView.url != nil {
+                webView.reload()
+            } else {
+                loadHome()
+            }
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runOpenPanelWith parameters: WKOpenPanelParameters,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping ([URL]?) -> Void
+    ) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { response in
+            completionHandler(response == .OK ? panel.urls : nil)
+        }
     }
 
     func webView(
@@ -171,8 +207,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if navigationAction.targetFrame == nil {
-            webView.load(navigationAction.request)
+        if navigationAction.targetFrame == nil, let targetURL = navigationAction.request.url {
+            if targetURL.host == homeURL.host {
+                webView.load(navigationAction.request)
+            } else if ["https", "http"].contains(targetURL.scheme?.lowercased() ?? "") {
+                NSWorkspace.shared.open(targetURL)
+            }
         }
         return nil
     }

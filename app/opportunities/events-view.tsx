@@ -206,7 +206,7 @@ export default function EventsView({
 }: {
   canEdit?: boolean;
   publicEvents: CalendarEvent[];
-  venueOptions?: { id: string; name: string }[];
+  venueOptions?: { id: string; name: string; city?: string; district?: string }[];
   counts?: Record<string, number>;
   publicCatalogDate: string;
   publicMapStores: LinleeStore[];
@@ -369,6 +369,18 @@ export default function EventsView({
           <MapPin size={22} aria-hidden="true" />
           <h3>当前范围内暂无已收录活动</h3>
           <p>可放宽周数、更换城市，或调整起算日期查看已公布的场次。</p>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, justifyContent: "center" }}>
+            {weeks < 12 && (
+              <button type="button" onClick={() => setWeeks(12)}>
+                放宽至未来 12 周
+              </button>
+            )}
+            {city && (
+              <button type="button" onClick={() => setCity("")}>
+                查看全部城市
+              </button>
+            )}
+          </div>
         </div>
       )}
       <p className={s.footer}>

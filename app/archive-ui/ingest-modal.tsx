@@ -235,8 +235,8 @@ export function IngestModal({
       ref={ref}
       className={s.dialog}
       onClick={(e) => {
-        if (e.target === ref.current && !busy && !draft && !text && !url && !files.length) {
-          onClose();
+        if (e.target === ref.current && !busy) {
+          requestClose();
         }
       }}
       onCancel={(e) => {
@@ -255,7 +255,7 @@ export function IngestModal({
         </div>
         <div className={s.steps}>
           <span aria-current={!job && !busy ? "step" : undefined}>1 投入材料</span>
-          <span aria-current={busy ? "step" : undefined}>2 整理材料</span>
+          <span aria-current={!job && busy ? "step" : undefined}>2 整理材料</span>
           <span aria-current={job ? "step" : undefined}>3 确认归属</span>
         </div>
         {error && (
@@ -270,7 +270,7 @@ export function IngestModal({
         )}
         {busy && (
           <p role="status" className={s.status}>
-            正在整理字段与查重，请保持窗口打开…
+            {job ? "正在归档入卷，请稍候…" : "正在整理字段与查重，请保持窗口打开…"}
           </p>
         )}
         {job?.recoveryMessage && (
@@ -357,19 +357,50 @@ export function IngestModal({
           </form>
         ) : (
           <>
-            <p className={s.muted}>琥珀底色表示缺失或低把握，请重点复核；其余字段已由系统预填。</p>
-            <div className={s.fields}>
-              {labels.map(([key, label]) => (
-                <label key={key}>
-                  {label}
+            <div className={s.merge}>
+              <strong>归入哪一份案卷？</strong>
+              {candidates.map((c) => (
+                <label key={c.id}>
                   <input
-                    data-low={draft.lowFields.includes(key)}
-                    type={["start", "end", "observedAt"].includes(key) ? "date" : "text"}
-                    value={String(draft[key] || "")}
-                    onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-                  />
+                    type="radio"
+                    name="merge"
+                    checked={target === c.id}
+                    onChange={() => setTarget(c.id)}
+                  />{" "}
+                  追加到「{c.title}」
                 </label>
               ))}
+              <label>
+                <input
+                  type="radio"
+                  name="merge"
+                  checked={target === "new"}
+                  onChange={() => setTarget("new")}
+                />{" "}
+                创建新案卷
+              </label>
+            </div>
+            <p className={s.muted}>琥珀底色表示缺失或低把握，请重点复核；其余字段已由系统预填。</p>
+            <div className={s.fields}>
+              {labels
+                .filter(
+                  ([key]) =>
+                    (key !== "ip" && key !== "ipKind") ||
+                    draft.type === "联名" ||
+                    Boolean(draft.ip) ||
+                    Boolean(draft.ipKind),
+                )
+                .map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      data-low={draft.lowFields.includes(key)}
+                      type={["start", "end", "observedAt"].includes(key) ? "date" : "text"}
+                      value={String(draft[key] || "")}
+                      onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                    />
+                  </label>
+                ))}
               <label>
                 动作类型
                 <select
@@ -403,29 +434,6 @@ export function IngestModal({
                 </select>
               </label>
             </div>
-            <div className={s.merge}>
-              <strong>归入哪一份案卷？</strong>
-              {candidates.map((c) => (
-                <label key={c.id}>
-                  <input
-                    type="radio"
-                    name="merge"
-                    checked={target === c.id}
-                    onChange={() => setTarget(c.id)}
-                  />{" "}
-                  追加到「{c.title}」
-                </label>
-              ))}
-              <label>
-                <input
-                  type="radio"
-                  name="merge"
-                  checked={target === "new"}
-                  onChange={() => setTarget("new")}
-                />{" "}
-                创建新案卷
-              </label>
-            </div>
             <div className={s.dlgActions}>
               <button
                 type="button"
@@ -436,7 +444,7 @@ export function IngestModal({
                 {confirmReset ? "再点一次确认清空重投" : "重新投入"}
               </button>
               <button type="button" className={s.btn} disabled={busy} onClick={save}>
-                确认入卷
+                {busy ? "正在入卷…" : "确认入卷"}
               </button>
             </div>
           </>

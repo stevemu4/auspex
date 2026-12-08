@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CollectionStore } from "../lib/collection/state.ts";
-import { enqueue, readJob, publicJob, claimJob, completeJob } from "../lib/archive/xhs-manual.ts";
+import {
+  enqueue,
+  readJob,
+  publicJob,
+  claimJob,
+  cancelJob,
+  completeJob,
+} from "../lib/archive/xhs-manual.ts";
 function store() {
   const rows = new Map();
   return new CollectionStore(
@@ -81,4 +88,18 @@ test("the selected detail count survives claim, replay and duplicate enqueue", a
   assert.equal(await claimJob(s, first.id, "worker", 102), 3);
   assert.equal(await claimJob(s, first.id, "worker", 103), 3);
   assert.equal(publicJob(await readJob(s)).detailLimit, 3);
+});
+
+test("expired and cancelled queue entries cannot be claimed after a delayed poll", async () => {
+  const s = store();
+  const first = await enqueue(s, 0, 100);
+  const later = 100 + 30 * 60000;
+  assert.equal(publicJob(first, later).status, "unconfirmed");
+  await assert.rejects(claimJob(s, first.id, "late", later), /VERSION_CONFLICT/);
+  const next = await enqueue(s, first.version, later);
+  await assert.rejects(cancelJob(s, first.version, later), /VERSION_CONFLICT/);
+  const cancelled = await cancelJob(s, next.version, later);
+  assert.equal(cancelled.result.code, "CANCELLED_BY_ADMIN");
+  await assert.rejects(claimJob(s, next.id, "late", later), /VERSION_CONFLICT/);
+  assert.equal((await enqueue(s, cancelled.version, later)).status, "queued");
 });

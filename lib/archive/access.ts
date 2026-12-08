@@ -55,6 +55,10 @@ export function json(data: unknown, status = 200) {
 }
 export function failure(e: unknown) {
   const code = e instanceof Error ? e.message : "";
+  if (code.startsWith("INVALID_FIELDS:")) {
+    const detail = code.slice("INVALID_FIELDS:".length).trim();
+    return json({ error: detail || "请检查必填项是否完整且格式正确", code: "INVALID_FIELDS" }, 400);
+  }
   if (code === "DATABASE_RESOURCE_ISOLATED") {
     return json({ error: "云数据库服务已暂停，资料暂时无法读取，请联系管理员恢复服务", code }, 503);
   }
@@ -75,7 +79,7 @@ export function failure(e: unknown) {
     INVALID_IMPORT: [400, "导入包格式无效，请检查编号、日期、来源和字段"],
     IMPORT_CONFLICT: [409, "相同编号已有不同版本，请先复核；原案卷未被覆盖"],
     NOT_FOUND: [404, "内容不存在"],
-    VERSION_CONFLICT: [409, "案卷已被修改，请刷新后重试"],
+    VERSION_CONFLICT: [409, "记录已被其他操作修改，请刷新后重试"],
     REVERSE_IN_PROGRESS: [409, "此反推请求已开始，请稍后使用同一请求重试保存"],
     REVERSE_ATTEMPT_FAILED: [409, "此反推请求已失败，请明确发起新请求；不会自动重复调用模型"],
     REVERSE_SAVE_PENDING: [
@@ -91,7 +95,7 @@ export function failure(e: unknown) {
       409,
       "原文含取消/延期/未执行表述，不能按已执行或预告入库；如需保留，请把阶段标为待复核",
     ],
-    INVALID_FIELDS: [400, "请检查品牌、标题、来源和完整日期"],
+    INVALID_FIELDS: [400, "请检查本表单的必填项和输入格式"],
     INVALID_ID: [400, "编号无效"],
     INVALID_URL: [400, "链接地址不受支持"],
     GLOBAL_SPEND_CAP: [429, "今日全站模型预算已用完"],

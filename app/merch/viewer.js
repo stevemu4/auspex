@@ -118,17 +118,31 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
     const p = photosById.get(id);
     if (!p) return;
     const scope = pictureScope(p),
-      dialog = el("photoDialog");
+      dialog = el("photoDialog"),
+      viewer = el("photoViewer");
     el("photoTitle").textContent = p.caption;
-    el("photoViewer").src = photoURL(p);
-    el("photoViewer").alt = p.caption;
+    viewer.removeAttribute("src");
+    viewer.alt = "正在加载：" + p.caption;
+    viewer.src = photoURL(p);
+    viewer.onload = () => {
+      viewer.alt = p.caption;
+    };
+    viewer.onerror = () => {
+      viewer.alt = "图片加载失败：" + p.caption;
+    };
     el("photoInfo").textContent = [p.brand, p.title, scope].join(" · ");
     el("photoCredit").textContent = "图片出处　" + p.credit;
     el("depicted").textContent = p.itemNames.length
       ? "可辨认物品　" + p.itemNames.join("、")
       : "该图用于查看活动整体。";
-    el("photoPage").href = webLink(p.page);
-    el("photoPage").textContent = p.url ? "查看刊图原文 ↗" : "查看项目原文 ↗";
+    const pageLink = webLink(p.page);
+    el("photoPage").hidden = !pageLink;
+    if (pageLink) {
+      el("photoPage").href = pageLink;
+      el("photoPage").textContent = p.url ? "查看刊图原文 ↗" : "查看项目原文 ↗";
+    } else {
+      el("photoPage").removeAttribute("href");
+    }
     const original = webLink(p.url);
     el("imageLink").hidden = !original;
     if (original) el("imageLink").href = original;
@@ -747,9 +761,13 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
     state.page = 1;
     render();
   });
+  let queryTimer = null;
   on(el("query"), "input", () => {
-    state.page = 1;
-    render();
+    if (queryTimer) window.clearTimeout(queryTimer);
+    queryTimer = window.setTimeout(() => {
+      state.page = 1;
+      render();
+    }, 150);
   });
   on(el("reset"), "click", reset);
   on(el("indexList"), "click", (e) => {
@@ -777,7 +795,11 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
       state.page += Number(b.dataset.page);
       render();
       el("output").scrollIntoView({ block: "start" });
-      el("output").querySelector(".result-head .action")?.focus({ preventScroll: true });
+      const heading = el("output").querySelector("h2");
+      if (heading) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      }
     }
   });
   render();

@@ -18,6 +18,13 @@ const reasons: Record<string, string> = {
   OPENCLI_LOGIN_REQUIRED: "请在公司服务器的 Chrome 里登录小红书。",
   OPENCLI_PLATFORM_RESTRICTED: "小红书要求验证，请在公司服务器上手动处理。",
   OPENCLI_BROWSER_UNAVAILABLE: "请检查公司服务器上的 Chrome。",
+  OPENCLI_TIMEOUT: "小红书页面加载超时，可稍后重试。",
+  OPENCLI_FORMAT: "页面结构返回异常，请检查采集器版本。",
+  OPENCLI_READ_FAILED: "读取笔记内容失败，请稍后重试。",
+  ACCOUNT_ALLOWLIST_UNAVAILABLE: "采集器暂时无法拉取品牌账号列表。",
+  NO_MATCHING_ACCOUNT: "未找到匹配的品牌账号配置。",
+  STATUS_REPORT_FAILED: "采集完成但状态回传失败。",
+  CANCELLED_BY_ADMIN: "本次排队任务已由管理员取消。",
   INCOMPLETE_NOTES: "部分笔记未能完整读取。",
   PUSH_INCOMPLETE: "仍有笔记等待投递。",
   COLLECTOR_FAILED: "请检查公司采集器的运行记录。",
@@ -93,12 +100,36 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
       });
       const j = await r.json();
       if (r.status === 409) {
+        setNotice("任务状态已更新，已自动刷新。");
         await load();
         return;
       }
       if (!r.ok) throw Error(j.error || "请求未送达");
       setJob(j.job);
       setAmount("");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  }
+  async function cancelQueued() {
+    if (!job || job.status !== "queued") return;
+    seq.current++;
+    setSending(true);
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", version: job.version }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw Error(j.error || "取消未完成");
+      setJob(j.job);
+      setNotice("已取消排队任务。");
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -321,7 +352,17 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
                 >
                   {waiting ? "巡检已提交" : sending ? "正在提交…" : "立即巡检小红书"}
                 </button>
+                {job?.status === "queued" && (
+                  <button type="button" disabled={sending} onClick={() => void cancelQueued()}>
+                    取消排队
+                  </button>
+                )}
               </div>
+            )}
+            {amount && !validAmount && (
+              <p role="alert" className={s.error}>
+                请输入 1 到 {usage.remaining} 之间的整数。
+              </p>
             )}
             <p className={s.manualHint}>
               {usage.remaining === 0
@@ -346,8 +387,14 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
         )}
         {job && (
           <p role="status">
-            <strong>{labels[job.status]}</strong> ·{" "}
-            {time(job.finishedAt ?? job.startedAt ?? job.createdAt)}
+            <strong>
+              {job.result?.code === "CANCELLED_BY_ADMIN"
+                ? "排队已取消"
+                : job.status === "unconfirmed" && !job.startedAt
+                  ? "排队已超时，可重新发起"
+                  : labels[job.status]}
+            </strong>{" "}
+            · {time(job.finishedAt ?? job.startedAt ?? job.createdAt)}
             {job.status === "queued" && " · 可以关闭页面，公司采集器接单后会执行。"}
             {job.status === "unconfirmed" && " · 请确认公司采集器在线后再发起巡检。"}
             {job.detailLimit != null && ` · 本次上限 ${job.detailLimit} 篇`}

@@ -15,7 +15,9 @@ export function ArchiveAccessPanel() {
     [notice, setNotice] = useState("");
   const [selection, setSelection] = useState<"all" | "selected">("selected"),
     [ids, setIds] = useState<string[]>([]),
-    [account, setAccount] = useState("");
+    [account, setAccount] = useState(""),
+    [confirmRevokeEditorId, setConfirmRevokeEditorId] = useState(""),
+    [confirmShareAll, setConfirmShareAll] = useState(false);
   const [caseQuery, setCaseQuery] = useState("");
   const filteredCases = (data?.cases || []).filter((item) =>
     (item.brandName + " " + item.title).toLowerCase().includes(caseQuery.trim().toLowerCase()),
@@ -27,6 +29,9 @@ export function ArchiveAccessPanel() {
     setData(value);
     setSelection(value.policy?.selection || "selected");
     setIds(value.policy?.caseIds || []);
+    setAccount("");
+    setConfirmRevokeEditorId("");
+    setConfirmShareAll(false);
   };
   useEffect(() => {
     let active = true;
@@ -91,6 +96,10 @@ export function ArchiveAccessPanel() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (selection === "all" && data.policy?.selection !== "all" && !confirmShareAll) {
+                setConfirmShareAll(true);
+                return;
+              }
               void save({ action: "sharing", selection, caseIds: ids });
             }}
           >
@@ -180,56 +189,96 @@ export function ArchiveAccessPanel() {
             <p className={s.hint}>
               共享案例的正文、图片和来源材料会向所有已登录账号开放。未共享的案例只向管理员及授权编辑者开放。
             </p>
-            <button type="submit" disabled={busy}>
-              {busy ? "正在保存…" : data.policy ? "保存共享范围" : "启用共享案例库"}
-            </button>
-          </form>
-          <div className={s.editors}>
-            <h3>授权编辑账号</h3>
-            <p>编辑者可投料、修改和回验案例；不能进入管理后台、分配权限或读取他人的方案。</p>
-            {(data.policy?.editorIds || []).map((id) => (
-              <div className={s.editor} key={id}>
-                <span>{data.users.find((u) => u.id === id)?.email || "已失效账号"}</span>
-                <button
-                  disabled={busy}
-                  onClick={() => void save({ action: "editor", userId: id, enabled: false })}
-                >
-                  撤销编辑权限
-                </button>
-              </div>
-            ))}
-            {!data.policy?.editorIds.length && <p className={s.hint}>目前仅管理员可编辑。</p>}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void save({ action: "editor", userId: account, enabled: true });
-              }}
-            >
-              <label>
-                选择已注册账号
-                <select
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                  disabled={busy || !data.policy}
-                >
-                  <option value="">请选择账号</option>
-                  {data.users
-                    .filter(
-                      (u) =>
-                        u.id !== data.policy?.ownerId && !data.policy?.editorIds.includes(u.id),
-                    )
-                    .map((u) => (
-                      <option value={u.id} key={u.id}>
-                        {u.email}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <button type="submit" disabled={busy || !data.policy || !account}>
-                授予编辑权限
+            {confirmShareAll && (
+              <p role="status">
+                确认将全部 {data.cases.length} 份案例（含未来新增案例）开放给所有已登录账号？
+              </p>
+            )}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="submit" disabled={busy}>
+                {busy
+                  ? "正在保存…"
+                  : confirmShareAll
+                    ? "确认开放全部案例"
+                    : data.policy
+                      ? "保存共享范围"
+                      : "启用共享案例库"}
               </button>
-            </form>
-          </div>
+              {confirmShareAll && (
+                <button type="button" disabled={busy} onClick={() => setConfirmShareAll(false)}>
+                  取消
+                </button>
+              )}
+            </div>
+          </form>
+          {data.policy && (
+            <div className={s.editors}>
+              <h3>授权编辑账号</h3>
+              <p>编辑者可投料、修改和回验案例；不能进入管理后台、分配权限或读取他人的方案。</p>
+              {(data.policy.editorIds || []).map((id) => (
+                <div className={s.editor} key={id}>
+                  <span>{data.users.find((u) => u.id === id)?.email || "已失效账号"}</span>
+                  {confirmRevokeEditorId === id ? (
+                    <span style={{ display: "flex", gap: 6 }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void save({ action: "editor", userId: id, enabled: false })}
+                      >
+                        确认撤销
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmRevokeEditorId("")}
+                      >
+                        取消
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmRevokeEditorId(id)}
+                    >
+                      撤销编辑权限
+                    </button>
+                  )}
+                </div>
+              ))}
+              {!data.policy.editorIds.length && <p className={s.hint}>目前仅管理员可编辑。</p>}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save({ action: "editor", userId: account, enabled: true });
+                }}
+              >
+                <label>
+                  选择已注册账号
+                  <select
+                    value={account}
+                    onChange={(e) => setAccount(e.target.value)}
+                    disabled={busy}
+                  >
+                    <option value="">请选择账号</option>
+                    {data.users
+                      .filter(
+                        (u) =>
+                          u.id !== data.policy?.ownerId && !data.policy?.editorIds.includes(u.id),
+                      )
+                      .map((u) => (
+                        <option value={u.id} key={u.id}>
+                          {u.email}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <button type="submit" disabled={busy || !account}>
+                  授予编辑权限
+                </button>
+              </form>
+            </div>
+          )}
         </>
       )}
     </section>

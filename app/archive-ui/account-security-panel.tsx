@@ -11,6 +11,7 @@ export function AccountSecurityPanel({ admin = false }: { admin?: boolean }) {
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false),
+    [confirmAdmin, setConfirmAdmin] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   useEffect(() => {
@@ -38,6 +39,10 @@ export function AccountSecurityPanel({ admin = false }: { admin?: boolean }) {
       setError("两次输入的新密码不一致");
       return;
     }
+    if (admin && !confirmAdmin) {
+      setConfirmAdmin(true);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch(admin ? "/api/admin/account-security" : "/api/auth/password", {
@@ -50,8 +55,9 @@ export function AccountSecurityPanel({ admin = false }: { admin?: boolean }) {
       setCurrent("");
       setPassword("");
       setConfirm("");
+      setConfirmAdmin(false);
       if (data.signInRequired) {
-        router.replace("/login");
+        router.replace("/login?notice=password-updated");
         router.refresh();
         return;
       }
@@ -155,15 +161,33 @@ export function AccountSecurityPanel({ admin = false }: { admin?: boolean }) {
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        <button disabled={busy || (admin && !email)}>
-          {busy
-            ? "正在处理…"
-            : admin
-              ? action === "revoke"
-                ? "退出该账号全部登录"
-                : "重置该账号密码"
-              : "保存新密码"}
-        </button>
+        {confirmAdmin && admin && (
+          <p role="status">
+            确认对 <strong>{email}</strong> 执行「
+            {action === "revoke" ? "退出全部登录" : "重置密码并退出全部登录"}
+            」？请再次点击下方按钮确认。
+          </p>
+        )}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button disabled={busy || (admin && !email)}>
+            {busy
+              ? "正在处理…"
+              : admin
+                ? confirmAdmin
+                  ? action === "revoke"
+                    ? "确认退出该账号登录"
+                    : "确认重置该账号密码"
+                  : action === "revoke"
+                    ? "退出该账号全部登录"
+                    : "重置该账号密码"
+                : "保存新密码"}
+          </button>
+          {confirmAdmin && (
+            <button type="button" disabled={busy} onClick={() => setConfirmAdmin(false)}>
+              取消
+            </button>
+          )}
+        </div>
       </form>
     </section>
   );

@@ -128,7 +128,7 @@ export async function FieldViews({ ctx, view, q }: { ctx: PageCtx; view: string;
               <small>
                 冻结于{" "}
                 {new Date(r.snap.frozenAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })} ·
-                销量版本 {r.snap.salesHash.slice(0, 10)}
+                销量快照已锁定
               </small>
               {r.snap.date <= today && (
                 <NoteForm
@@ -442,6 +442,7 @@ export async function FieldViews({ ctx, view, q }: { ctx: PageCtx; view: string;
                     id={c.id}
                     salesHash={rec?.salesHash || ""}
                     disabled={!!snap || c.date <= today || end >= c.date}
+                    disabledLabel={snap ? "已冻结" : end >= c.date ? "实绩已入库" : "已过冻结截止"}
                     text={copy}
                   />
                 </>

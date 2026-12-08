@@ -60,7 +60,7 @@ export function CompareView({
   const fields: [string, (c: CaseSummary) => string][] = [
     ["品牌", (c) => c.brandName],
     ["类型", (c) => c.type],
-    ["日期", (c) => `${c.start} → ${c.end || "未记录"}`],
+    ["日期", (c) => (c.start ? (c.end ? `${c.start} → ${c.end}` : c.start) : "日期待核")],
     ["IP", (c) => c.ip?.name || "未记录"],
     ["机制", (c) => c.mechanic || "未记录"],
     ["门槛", (c) => c.threshold || "未记录"],
@@ -173,7 +173,7 @@ export function CompareView({
           )}
           {matches.length > limit && (
             <button type="button" className={s.textbtn} onClick={() => setLimit((n) => n + 24)}>
-              显示更多案卷
+              显示更多案卷（还有 {matches.length - limit} 份）
             </button>
           )}
         </div>
@@ -193,7 +193,7 @@ export function CompareView({
           </div>
         )}
       </section>
-      {rows.length > 0 && (
+      {rows.length >= 2 && (
         <>
           <div className={s.actions}>
             <button type="button" className={cn("btn", "ghost")} onClick={() => void copyTable()}>

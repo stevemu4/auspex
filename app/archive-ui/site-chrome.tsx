@@ -63,17 +63,23 @@ export function SiteHeader({
   const path = usePathname();
   const router = useRouter();
   const search = useSearchParams();
-  const active =
-    path.includes("/workbench") || path.endsWith("/research")
-      ? "/workbench"
-      : path.startsWith("/c/") && search.get("from") === "calendar"
-        ? "/calendar"
-        : path.startsWith("/c/") || path.startsWith("/b/")
-          ? "/"
-          : path;
+  const active = path.includes("/workbench")
+    ? "/workbench"
+    : path.startsWith("/c/") && search.get("from") === "calendar"
+      ? "/calendar"
+      : path.startsWith("/c/") || path.startsWith("/b/")
+        ? "/"
+        : path.startsWith("/merch")
+          ? "/merch"
+          : path.startsWith("/opportunities")
+            ? "/opportunities"
+            : path.startsWith("/uplift")
+              ? "/uplift"
+              : path;
   const menu = useRef<HTMLDetailsElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [error, setError] = useState("");
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -112,9 +118,14 @@ export function SiteHeader({
 
   const closeMenu = () => {
     if (menu.current) menu.current.open = false;
+    setConfirmLogout(false);
   };
   async function logout() {
     if (busy || preview) return;
+    if (!confirmLogout) {
+      setConfirmLogout(true);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -188,11 +199,11 @@ export function SiteHeader({
         <div className={s.headerActions}>
           {(viewer?.canEditArchive ?? viewer?.isAdmin) &&
             (onIngest ? (
-              <button className={s.ingest} type="button" onClick={onIngest}>
+              <button className={s.ingest} type="button" onClick={onIngest} title="投料 (快捷键 N)">
                 ＋ 投料
               </button>
             ) : (
-              <Link className={s.ingest} href="/?ingest=1">
+              <Link className={s.ingest} href="/?ingest=1" title="投料">
                 ＋ 投料
               </Link>
             ))}
@@ -234,9 +245,6 @@ export function SiteHeader({
                 <Link onClick={closeMenu} href="/account">
                   我的账户 <span>↗</span>
                 </Link>
-                <Link onClick={closeMenu} href="/plans">
-                  我的方案历史 <span>↗</span>
-                </Link>
                 {preview ? (
                   <p className={s.previewAccountNote}>
                     当前是本机演示身份，未登录真实账号。
@@ -246,7 +254,7 @@ export function SiteHeader({
                   </p>
                 ) : (
                   <button className={s.logout} type="button" onClick={logout} disabled={busy}>
-                    {busy ? "正在退出…" : "退出登录"}
+                    {busy ? "正在退出…" : confirmLogout ? "再次点击确认退出" : "退出登录"}
                   </button>
                 )}
                 {error && (
@@ -266,7 +274,7 @@ export function SiteHeader({
               className={s.adminEntry}
               href="/admin"
               prefetch={false}
-              aria-current={path === "/admin" ? "page" : undefined}
+              aria-current={path.startsWith("/admin") ? "page" : undefined}
             >
               管理后台
               <LinkFeedback label="管理后台" />

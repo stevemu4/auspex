@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import s from "./admin.module.css";
 
@@ -9,6 +9,9 @@ const tabs = [
   { id: "access", label: "权限与邀请", icon: "shield" },
   { id: "operations", label: "情报与运行", icon: "grid" },
 ] as const;
+
+type TabId = (typeof tabs)[number]["id"];
+const validTabs = new Set<string>(tabs.map((t) => t.id));
 
 export function AdminIcon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
@@ -76,11 +79,27 @@ export function AdminIcon({ name }: { name: string }) {
   );
 }
 
-export function AdminTabs(props: Record<(typeof tabs)[number]["id"], ReactNode>) {
-  const [active, setActive] = useState<(typeof tabs)[number]["id"]>("usage");
+export function AdminTabs(props: Record<TabId, ReactNode>) {
+  const [active, setActive] = useState<TabId>("usage");
   const [pending, startTransition] = useTransition();
-  const [revision, setRevision] = useState(0);
   const router = useRouter();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const param = new URLSearchParams(window.location.search).get("tab");
+      const mapped = param === "ops" ? "operations" : param;
+      if (mapped && validTabs.has(mapped)) setActive(mapped as TabId);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function selectTab(next: TabId) {
+    setActive(next);
+    const url = new URL(window.location.href);
+    if (next === "usage") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
 
   return (
     <>
@@ -92,7 +111,7 @@ export function AdminTabs(props: Record<(typeof tabs)[number]["id"], ReactNode>)
               type="button"
               aria-pressed={active === tab.id}
               aria-controls="admin-view"
-              onClick={() => setActive(tab.id)}
+              onClick={() => selectTab(tab.id)}
             >
               <AdminIcon name={tab.icon} />
               {tab.label}
@@ -105,7 +124,6 @@ export function AdminTabs(props: Record<(typeof tabs)[number]["id"], ReactNode>)
           disabled={pending}
           onClick={() =>
             startTransition(() => {
-              setRevision((n) => n + 1);
               router.refresh();
             })
           }
@@ -114,7 +132,7 @@ export function AdminTabs(props: Record<(typeof tabs)[number]["id"], ReactNode>)
           {pending ? "刷新中…" : "刷新数据"}
         </button>
       </div>
-      <div id="admin-view" aria-busy={pending} key={revision}>
+      <div id="admin-view" aria-busy={pending}>
         {props[active]}
       </div>
     </>

@@ -9,6 +9,7 @@ import { SiteHeader } from "../archive-ui/site-chrome";
 import s from "../archive-ui/account.module.css";
 import { ProfilePanel } from "./profile-panel";
 import { loadProfile } from "../../lib/account/profile";
+import { ownsPrivateRooms } from "../../lib/archive/private-rooms";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "AUSPEX · 我的账户" };
 function usageDate() {
@@ -27,6 +28,7 @@ export default async function AccountPage() {
     displayName: profile.nickname || ctx.user.displayName,
     isAdmin: ctx.admin,
     canEditArchive: ctx.canEdit,
+    privateRooms: ownsPrivateRooms(ctx.user),
   };
   const day = usageDate();
   const [cases, plans, usage] = await Promise.all([

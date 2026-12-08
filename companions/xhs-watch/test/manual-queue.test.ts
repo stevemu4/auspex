@@ -8,7 +8,7 @@ import { ManualQueue } from "../src/manual-queue.ts";
 test("a restarted worker can retry a lost completion response without collecting again", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "auspex-manual-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
-  const config = { dataDir, ingestUrl: "https://auspex-ai.cn/api/ingest/xhs", ingestToken: "fixture" };
+  const config = { dataDir, ingestUrl: "http://127.0.0.1:39763/api/ingest/xhs", ingestToken: "fixture" };
   const worker = new ManualQueue(config);
   const savedRequests: string[] = [];
   let offline = false;
@@ -34,7 +34,7 @@ test("a restarted worker can retry a lost completion response without collecting
 test("idle polls persist across restarts, cap the wait, and resume promptly after a job", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "auspex-poll-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
-  const cfg = { dataDir, ingestUrl: "https://auspex-ai.cn/api/ingest/xhs", ingestToken: "fixture" };
+  const cfg = { dataDir, ingestUrl: "http://127.0.0.1:39763/api/ingest/xhs", ingestToken: "fixture" };
   let calls = 0, job: string | null = null, unavailable = false;
   t.mock.method(globalThis, "fetch", async () => {
     calls++;
@@ -54,7 +54,7 @@ test("overnight deadlines, day transitions and disabled queue", async t => {
   const dataDir = await mkdtemp(join(tmpdir(),"auspex-night-"));
   t.after(() => rm(dataDir,{recursive:true,force:true}));
   const {readFile,writeFile}=await import("node:fs/promises");
-  const cfg={dataDir,ingestUrl:"https://auspex-ai.cn/api/ingest/xhs",ingestToken:"fixture"};
+  const cfg={dataDir,ingestUrl:"http://127.0.0.1:39763/api/ingest/xhs",ingestToken:"fixture"};
   const q=new ManualQueue(cfg);
   let calls=0;
   t.mock.method(globalThis,"fetch",async()=>{calls++;return Response.json({id:null})});

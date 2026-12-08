@@ -54,7 +54,7 @@ const dateTime = new Intl.DateTimeFormat("zh-CN", {
 });
 
 const operations: Record<string, string> = {
-  studio: "AI 创作室",
+  studio: "历史创作用量",
   research: "公开研究",
   "calendar-insights": "日历问 AI",
   extract: "材料提取",

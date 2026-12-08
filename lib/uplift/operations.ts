@@ -210,14 +210,14 @@ export async function saveNote(
     Object.entries(rules).some(([k, opts]) => !opts.includes(fields[k]))
   )
     throw Error("INVALID_FIELDS");
-  const actions = fields.actions?.split("、") ?? [];
+  const actions = fields.actions?.split("、").filter(Boolean) ?? [];
   if (bucket === "reviews") {
-    if (
-      !actions.length ||
-      actions.some((a) => !["加人", "延时营业", "加备料", "没有调整"].includes(a)) ||
-      (actions.includes("没有调整") && actions.length > 1)
-    )
-      throw Error("INVALID_FIELDS");
+    if (!actions.length)
+      throw Error("INVALID_FIELDS:请至少勾选一项门店应对措施（或勾选「没有调整」）");
+    if (actions.some((a) => !["加人", "延时营业", "加备料", "没有调整"].includes(a)))
+      throw Error("INVALID_FIELDS:门店应对措施包含无效选项");
+    if (actions.includes("没有调整") && actions.length > 1)
+      throw Error("INVALID_FIELDS:「没有调整」不能与其他应对措施同时勾选");
     const snap = await ctx.store.get<Snapshot>(
       rootFor(ctx.user.id) + "forecasts/" + id + "/0000000001.json",
     );

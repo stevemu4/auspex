@@ -26,28 +26,46 @@ export function EmptyState() {
   );
 }
 
-export function LoadingState({ progress, phase }: { progress: number; phase: GenerationPhase }) {
+export function LoadingState({
+  progress,
+  phase,
+  stageLabel,
+  elapsedSeconds = 0,
+  onCancel,
+}: {
+  progress: number;
+  phase: GenerationPhase;
+  stageLabel?: string;
+  elapsedSeconds?: number;
+  onCancel?: () => void;
+}) {
   const safeProgress = Math.min(100, Math.max(0, Math.round(progress)));
   const activeIndex = GENERATION_STAGES.reduce(
     (current, stage, index) => (safeProgress >= stage.at ? index : current),
     0,
   );
   const phaseCopy = {
-    preparing: "正在读取证据与云端检查点",
+    preparing: "正在校准证据与准备推演",
     foundation: "正在建立事实底座与目标候选",
     strategy: "正在推导机会点与策略主线",
-    activation: "正在重建玩法、传播与证据审计",
+    activation: "正在还原玩法、传播与证据审计",
     validating: "正在组装完整方案并校验结构",
   } satisfies Record<GenerationPhase, string>;
+  const mins = Math.floor(elapsedSeconds / 60);
+  const secs = elapsedSeconds % 60;
+  const elapsedText =
+    elapsedSeconds > 0
+      ? `已耗时 ${mins > 0 ? `${mins} 分 ` : ""}${String(secs).padStart(2, "0")} 秒`
+      : "正在启动";
   const caption =
-    "每完成一个阶段都会保存到云端。进度来自 Agent 的实际阶段事件，不是模型剩余时间的猜测。";
+    "每完成一个阶段都会自动保存进度，刷新或稍后重试可从当前阶段续跑，不重复消耗额度。";
 
   return (
     <div className={`loading-state generation-loading phase-${phase}`}>
       <div className="loading-status-head">
         <div>
-          <span>进度已保存，可恢复</span>
-          <h2>{phaseCopy[phase]}</h2>
+          <span>进度已保存，可恢复 · {elapsedText}</span>
+          <h2>{stageLabel || phaseCopy[phase]}</h2>
         </div>
         <strong>
           {safeProgress}
@@ -78,6 +96,13 @@ export function LoadingState({ progress, phase }: { progress: number; phase: Gen
           </div>
         ))}
       </div>
+      {onCancel && (
+        <div style={{ marginTop: 16 }}>
+          <button type="button" className="secondary-btn" onClick={onCancel}>
+            停止生成
+          </button>
+        </div>
+      )}
     </div>
   );
 }

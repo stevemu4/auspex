@@ -3,6 +3,7 @@ import type { CollectionStore } from "../collection/state.ts";
 import { validateXhsCheck } from "./xhs-check.ts";
 
 const key = "manual-xhs";
+const maxQueueAge = 30 * 60 * 1000;
 const maxRunAge = 90 * 60 * 1000;
 type Result = Pick<
   ReturnType<typeof validateXhsCheck>,
@@ -23,7 +24,9 @@ export const readJob = (s: CollectionStore) => s.read<Job>(key);
 export function publicJob(job: Snapshot | null, now = Date.now()) {
   if (!job) return null;
   const { id, version, createdAt, startedAt, finishedAt, result } = job;
-  const timedOut = job.status === "running" && now - (job.startedAt ?? now) >= maxRunAge;
+  const timedOut =
+    (job.status === "running" && now - (job.startedAt ?? now) >= maxRunAge) ||
+    (job.status === "queued" && now - job.createdAt >= maxQueueAge);
   return {
     id,
     version,
@@ -57,11 +60,34 @@ export async function enqueue(
     version,
   );
 }
+export async function cancelJob(s: CollectionStore, version: number, now = Date.now()) {
+  const old = await readJob(s);
+  if (!old || old.version !== version) throw Error("VERSION_CONFLICT");
+  if (old.status !== "queued") throw Error("VERSION_CONFLICT");
+  return s.save<Job>(
+    key,
+    {
+      ...old,
+      status: "failed",
+      finishedAt: now,
+      result: {
+        accountsChecked: 0,
+        totalAccounts: 0,
+        newNotes: 0,
+        pushed: 0,
+        pending: 0,
+        code: "CANCELLED_BY_ADMIN",
+        detailsLimited: false,
+      },
+    },
+    old.version,
+  );
+}
 export async function claimJob(s: CollectionStore, id: string, claim: string, now = Date.now()) {
   const old = await readJob(s);
   if (!old || old.id !== id) throw Error("VERSION_CONFLICT");
   if (old.status === "running" && old.claim === claim) return old.detailLimit;
-  if (old.status !== "queued") throw Error("VERSION_CONFLICT");
+  if (publicJob(old, now)?.status !== "queued") throw Error("VERSION_CONFLICT");
   await s.save<Job>(key, { ...old, status: "running", claim, startedAt: now }, old.version);
   return old.detailLimit;
 }

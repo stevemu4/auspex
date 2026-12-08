@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       if (!users.some((u) => u.id === body.userId) || typeof body.enabled !== "boolean")
         throw new Error("INVALID_FIELDS");
       input.editorIds = body.enabled
-        ? [...input.editorIds, body.userId]
+        ? [...new Set([...input.editorIds, body.userId])]
         : input.editorIds.filter((id) => id !== body.userId);
     } else throw new Error("INVALID_FIELDS");
     ctx.policy = await saveSharingPolicy(

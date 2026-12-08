@@ -66,18 +66,19 @@ export function deriveAlerts(
     if (c.finishedAt && c.images === 0)
       add("images-empty", "今日自动采集尚未归档图片，手动补录不计入此数");
   }
-  if (
-    !data.backup ||
-    data.backup.state !== "ok" ||
-    !Number.isFinite(Date.parse(data.backup.at || "")) ||
-    now - Date.parse(data.backup.at!) > 26 * 3600000
-  )
-    add("backup", "备份失败或超过26小时未更新", "error", "/admin");
+  // Scheduled cloud backups and CloudBase quota snapshots were retired with the legacy cloud ops repo.
+  // Only alert when a live quota snapshot explicitly reports >= 80% utilization.
   const q = data.quota;
-  if (!q || !Number.isFinite(Date.parse(q.at || "")) || now - Date.parse(q.at!) > 72 * 3600000)
-    add("quota-stale", "云资源额度快照未接入或超过72小时未更新", "warning", "/admin");
-  else if (q.limit && typeof q.used === "number" && q.used / q.limit >= 0.8)
-    add("quota-high", "云资源额度已达到80%，请检查用量", "error", "/admin");
+  if (
+    q &&
+    q.at &&
+    now - Date.parse(q.at) >= 0 &&
+    now - Date.parse(q.at) <= 72 * 3600000 &&
+    q.limit &&
+    typeof q.used === "number" &&
+    q.used / q.limit >= 0.8
+  )
+    add("quota-high", "云资源额度已达到 80%，请检查用量", "error", "/admin?tab=ops");
   const check = data.xhsCheck?.date === today ? data.xhsCheck : null;
   // Only a recorded complete check is described; with no record the gap is unknown, not zero.
   const okAt = Date.parse(data.xhsLastOk?.finishedAt || data.xhsLastOk?.at || "");
@@ -86,28 +87,33 @@ export function deriveAlerts(
     okDays === null
       ? ""
       : `；上次完整检查 ${new Date(okAt + 28800000).toISOString().slice(5, 16).replace("T", " ")}（北京时间）`;
+  const xhsCodeLabel: Record<string, string> = {
+    OPENCLI_LOGIN_REQUIRED: "小红书需要重新登录",
+    OPENCLI_SECURITY_CHECK: "触发小红书安全验证",
+    OPENCLI_TIMEOUT: "页面读取超时",
+    OPENCLI_NOT_FOUND: "未检测到采集进程",
+    DAILY_DETAIL_LIMIT_REACHED: "今日详情查看已达上限",
+    AUSPEX_PUSH_FAILED: "回传结果到站点失败",
+  };
   if (okDays !== null && okDays >= 2 && check?.state !== "checked")
     add(
       "xhs-stale",
-      `小红书已 ${okDays} 天没有完整检查${lastOk}；请确认本机开机、Chrome 与登录状态`,
+      `小红书已 ${okDays} 天没有完整检查${lastOk}；请检查采集服务运行与登录状态`,
       "error",
     );
-  if (check?.state === "error")
-    add(
-      "xhs-error",
-      "小红书检查未完成" +
-        (check.code && /^[A-Z_]{1,70}$/.test(check.code) ? `（${check.code}）` : "") +
-        "；已保存正文会独立重推" +
-        lastOk,
-      "error",
-    );
-  else if (afterCollection && check?.state === "partial")
+  if (check?.state === "error") {
+    const reason =
+      check.code && /^[A-Z_]{1,70}$/.test(check.code)
+        ? `（${xhsCodeLabel[check.code] || check.code}）`
+        : "";
+    add("xhs-error", `小红书检查未完成${reason}；已保存正文会独立重推${lastOk}`, "error");
+  } else if (afterCollection && check?.state === "partial")
     add(
       "xhs-partial",
       `小红书已检查 ${check.accountsChecked || 0}/${check.totalAccounts || 0} 个品牌，待投递 ${check.pending || 0} 条${lastOk}`,
     );
   else if (afterCollection && !check && (data.xhs?.date !== today || data.xhs.state !== "received"))
-    add("xhs-missing", "今日尚无小红书检查或投递记录；请查看本机采集状态" + lastOk);
+    add("xhs-missing", "今日尚无小红书检查或投递记录；请前往采集看板查看状态" + lastOk);
   return out;
 }
 export async function readOpsAlerts(store: ObjectStore, now = Date.now()) {

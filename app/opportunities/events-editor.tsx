@@ -58,9 +58,10 @@ const fields: Record<EventGroup, Field[]> = {
     ...sourceFields,
   ],
 };
+type VenueOption = { id: string; name: string; city?: string; district?: string };
 type Props = {
   group: EventGroup;
-  venueOptions?: { id: string; name: string }[];
+  venueOptions?: VenueOption[];
   rows: OpportunityRecord[];
   save: (id: string, fields: Record<string, string>) => Promise<void>;
 };
@@ -123,15 +124,35 @@ export default function EventEditor({ group, rows, save, venueOptions = [] }: Pr
             关联增量台场馆
             <select
               value={draft.venueId || ""}
-              onChange={(e) => setDraft({ ...draft, venueId: e.target.value })}
+              onChange={(e) => {
+                const venueId = e.target.value;
+                const matched = venueOptions.find((v) => v.id === venueId);
+                setDraft((prev) => ({
+                  ...prev,
+                  venueId,
+                  ...(matched
+                    ? {
+                        city: prev.city || matched.city || "",
+                        venue: prev.venue || matched.name,
+                        district: prev.district || matched.district || "",
+                        confirmed: prev.confirmed || "待核",
+                      }
+                    : {}),
+                }));
+              }}
             >
               <option value="">未关联</option>
               {venueOptions.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name}
+                  {v.city ? `${v.city} · ${v.name}` : v.name}
                 </option>
               ))}
             </select>
+            {draft.venueId && draft.confirmed !== "已确认" && (
+              <small style={{ display: "block", marginTop: 4 }}>
+                提示：确认状态需设为「已确认」，该活动才会进入增量台预判。
+              </small>
+            )}
           </label>
         )}
         {fields[group].map((field) => (

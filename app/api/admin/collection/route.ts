@@ -105,6 +105,7 @@ export async function POST(request: Request) {
           s,
           c.repo,
           (e) =>
+            (!body.itemId || e.itemId === body.itemId) &&
             (!body.caseId || e.caseId === body.caseId) &&
             (!body.since || e.at >= String(body.since)),
         ),

@@ -295,14 +295,17 @@ export function FreezeActions({
   id,
   salesHash,
   disabled,
+  disabledLabel = "已锁定",
   text,
 }: {
   id: string;
   salesHash: string;
   disabled: boolean;
+  disabledLabel?: string;
   text: string;
 }) {
   const [busy, setBusy] = useState(false),
+    [confirmFreeze, setConfirmFreeze] = useState(false),
     [note, setNote] = useState("");
   const router = useRouter();
   return (
@@ -310,9 +313,15 @@ export function FreezeActions({
       <button
         disabled={busy || disabled}
         onClick={async () => {
+          if (!confirmFreeze) {
+            setConfirmFreeze(true);
+            setNote("冻结后将按当前销量版本永久锁定区间，用于赛后复盘；再点一次确认冻结。");
+            return;
+          }
           setBusy(true);
           try {
             await post("/api/uplift/freeze", { id, salesHash });
+            setConfirmFreeze(false);
             setNote("预判已冻结");
             router.refresh();
           } catch (e) {
@@ -322,8 +331,27 @@ export function FreezeActions({
           }
         }}
       >
-        {disabled ? "已锁定" : "冻结预判"}
+        {disabled
+          ? disabledLabel
+          : busy
+            ? "正在冻结…"
+            : confirmFreeze
+              ? "确认永久冻结"
+              : "冻结预判"}
       </button>
+      {confirmFreeze && !disabled && (
+        <button
+          type="button"
+          className={s.secondary}
+          disabled={busy}
+          onClick={() => {
+            setConfirmFreeze(false);
+            setNote("");
+          }}
+        >
+          取消
+        </button>
+      )}
       <button
         className={s.secondary}
         onClick={async () => {
@@ -353,17 +381,33 @@ export function NoteForm({
   values?: Fields;
 }) {
   const [note, setNote] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [selectedActions, setSelectedActions] = useState<string[]>(() =>
+      values.actions ? values.actions.split("、").filter(Boolean) : [],
+    );
   const router = useRouter();
   const opts =
     bucket === "stock"
       ? ["断货", "停卖", "装修", "其他"]
       : ["活动", "团单", "节假日", "平台促销", "自家营销", "其他"];
+  function toggleAction(value: string, checked: boolean) {
+    setSelectedActions((prev) => {
+      if (value === "没有调整") return checked ? ["没有调整"] : [];
+      const base = prev.filter((item) => item !== "没有调整" && item !== value);
+      return checked ? [...base, value] : base;
+    });
+  }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget),
       fields = Object.fromEntries(data);
-    if (bucket === "reviews") fields.actions = data.getAll("actions").join("、");
+    if (bucket === "reviews") {
+      if (!selectedActions.length) {
+        setNote("请至少勾选一项门店应对措施（或勾选「没有调整」）");
+        return;
+      }
+      fields.actions = selectedActions.join("、");
+    }
     setBusy(true);
     try {
       await post("/api/uplift/" + bucket, { id, version, fields });
@@ -401,14 +445,15 @@ export function NoteForm({
               </select>
             </label>
             <fieldset>
-              <legend>实际动作</legend>
+              <legend>实际动作（「没有调整」与其他项互斥）</legend>
               {["加人", "延时营业", "加备料", "没有调整"].map((v) => (
                 <label key={v}>
                   <input
                     type="checkbox"
                     name="actions"
                     value={v}
-                    defaultChecked={values.actions?.split("、").includes(v)}
+                    checked={selectedActions.includes(v)}
+                    onChange={(e) => toggleAction(v, e.target.checked)}
                   />
                   {v}
                 </label>
@@ -439,36 +484,75 @@ export function NoteForm({
 }
 export function TargetFile({ versions }: { versions: Record<string, number> }) {
   const router = useRouter(),
+    [pending, setPending] = useState<{ fileName: string; data: Record<string, unknown> } | null>(
+      null,
+    ),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false);
+  async function applyTargets() {
+    if (!pending) return;
+    setBusy(true);
+    try {
+      const campaignId = String(pending.data.campaignId || "");
+      await post("/api/uplift/targets", {
+        file: pending.data,
+        version: versions[campaignId] ?? 0,
+      });
+      setPending(null);
+      setNote("目标已更新");
+      router.refresh();
+    } catch (e) {
+      setNote(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <label className={s.drop}>
-      导入测算台目标（JSON）
-      <input
-        type="file"
-        accept=".json"
-        disabled={busy}
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          setBusy(true);
-          try {
-            if (file.size > 65536) throw Error("目标文件过大");
-            const data = JSON.parse(await file.text());
-            await post("/api/uplift/targets", {
-              file: data,
-              version: versions[data.campaignId] ?? 0,
-            });
-            setNote("目标已更新");
-            router.refresh();
-          } catch (e) {
-            setNote(message(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+    <div className={s.drop}>
+      <label>
+        导入测算台目标（JSON）
+        <input
+          type="file"
+          accept=".json"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setNote("");
+            try {
+              if (file.size > 65536) throw Error("目标文件过大（上限 64 KB）");
+              const data = JSON.parse(await file.text()) as Record<string, unknown>;
+              setPending({ fileName: file.name, data });
+              setNote(
+                `已读取 ${file.name}（项目 ${String(data.campaignId || "未识别")}），确认后将覆盖该项目现有目标。`,
+              );
+            } catch (err) {
+              setPending(null);
+              setNote(message(err));
+            }
+          }}
+        />
+      </label>
+      {pending && (
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          <button type="button" disabled={busy} onClick={() => void applyTargets()}>
+            {busy ? "正在写入…" : "确认覆盖目标"}
+          </button>
+          <button
+            type="button"
+            className={s.secondary}
+            disabled={busy}
+            onClick={() => {
+              setPending(null);
+              setNote("");
+            }}
+          >
+            取消
+          </button>
+        </div>
+      )}
       <span role="status">{note}</span>
-    </label>
+    </div>
   );
 }

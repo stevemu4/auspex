@@ -90,19 +90,21 @@ export function validateSettings(value: unknown): Settings {
   const v = { ...(value as Settings) };
   v.dailySpendCapCny ??= 20;
   if (!v || typeof v.enabled !== "boolean" || typeof v.autoImport !== "boolean")
-    throw Error("INVALID_FIELDS");
-  for (const [k, min, max] of [
-    ["hour", 0, 23],
-    ["minute", 0, 59],
-    ["lookbackDays", 1, 30],
-    ["maxSearches", 1, 26],
-    ["maxAnalyses", 1, 80],
-    ["maxImages", 0, 80],
-  ] as const) {
-    if (!Number.isInteger(v[k]) || v[k] < min || v[k] > max) throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:采集开关设置格式无效");
+  const limits = [
+    ["hour", 0, 23, "小时"],
+    ["minute", 0, 59, "分钟"],
+    ["lookbackDays", 1, 30, "回看天数"],
+    ["maxSearches", 1, 26, "每日检索上限"],
+    ["maxAnalyses", 1, 80, "每日分析上限"],
+    ["maxImages", 0, 80, "每日图片上限"],
+  ] as const;
+  for (const [k, min, max, label] of limits) {
+    if (!Number.isInteger(v[k]) || v[k] < min || v[k] > max)
+      throw Error(`INVALID_FIELDS:「${label}」需为 ${min} 到 ${max} 之间的整数`);
   }
   if (!Number.isFinite(v.dailySpendCapCny) || v.dailySpendCapCny < 1 || v.dailySpendCapCny > 50)
-    throw Error("INVALID_FIELDS");
+    throw Error("INVALID_FIELDS:「每日费用上限」需在 1 到 50 元之间");
   return Object.fromEntries(
     Object.keys(defaultSettings).map((k) => [k, v[k as keyof Settings]]),
   ) as Settings;

@@ -251,7 +251,7 @@ export default function MotivesPanel({
           onCancel={close}
           onSave={async (fields) => {
             await save(editor.id, { ...fields });
-            reset();
+            if (!editor.existing) reset();
             close();
             setNotice(`已保存「${fields.title}」。`);
           }}
@@ -336,6 +336,13 @@ export default function MotivesPanel({
                   {entry.linkedCase && (
                     <Link href={entry.linkedCase.href} title={entry.linkedCase.title}>
                       查看案卷
+                    </Link>
+                  )}
+                  {entry.fields.campaignId && (
+                    <Link
+                      href={`/uplift?view=play&project=${encodeURIComponent(entry.fields.campaignId)}`}
+                    >
+                      关联项目 ↗
                     </Link>
                   )}
                   {canEdit && (

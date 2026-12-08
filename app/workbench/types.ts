@@ -117,7 +117,7 @@ export type ResearchResult = {
   partialCount: number;
   missingCount: number;
   searchedAt: string;
-  searchProvider?: "deepseek" | "duckduckgo";
+  searchProvider?: "deepseek";
   searchWarnings?: string[];
   temporalContext?: TemporalContext;
   quotaRemaining?: number;
@@ -158,12 +158,10 @@ export type AgentEvent = {
 
 export const GENERATION_STAGES = [
   { at: 0, label: "校准证据与事实边界" },
-  { at: 16, label: "重建市场、人群与机会点" },
-  { at: 34, label: "推导生意目标与策略主线" },
-  { at: 52, label: "还原主题、产品与体验玩法" },
-  { at: 68, label: "排布传播阶段与渠道内容" },
-  { at: 84, label: "审计矛盾、噪声与证据缺口" },
-  { at: 96, label: "校验结构并写入历史" },
+  { at: 18, label: "建立事实底座与目标候选" },
+  { at: 43, label: "推导机会点与策略主线" },
+  { at: 69, label: "还原玩法、传播与证据审计" },
+  { at: 89, label: "组装完整方案并校验结构" },
 ];
 
 export const CONFIDENCE_LABEL = { high: "还原度高", medium: "还原度中", low: "还原度低" };

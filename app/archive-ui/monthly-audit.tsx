@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { campaignEvents, eventInMonth } from "../../lib/archive/campaign-view";
+import { brandShort, campaignEvents, eventInMonth } from "../../lib/archive/campaign-view";
 import type { Brand, CaseSummary } from "../../lib/archive/domain";
 import snapshot from "../../lib/archive/monthly-audit.json";
 import {
@@ -96,12 +96,15 @@ export function MonthlyAudit({
           <summary>
             查看各品牌逐月收录{" "}
             <span>
-              {brands.filter((b) => audit.brandIds.includes(b.id)).length} 个品牌 · 1—10 月
+              {brands.filter((b) => audit.brandIds.includes(b.id)).length} 个品牌 ·{" "}
+              {audit.months.length
+                ? `${Number(audit.months[0].slice(5))}—${Number(audit.months[audit.months.length - 1].slice(5))} 月`
+                : "逐月"}
             </span>
           </summary>
           <p>
-            {audit.method}{" "}
-            历史底表核查截至10月21日；后续采集按各活动来源另行收录。表格不受当前筛选影响。数字表示有来源记载的活动数，“预”表示仅有预告，“待”表示待核。
+            {audit.method} 历史底表核查截至 {audit.cutoff}
+            ；后续采集按各活动来源另行收录。表格不受当前筛选影响。数字表示有来源记载的活动数，“预”表示仅有预告，“待”表示待核。
           </p>
           <div className={s.tableScroll} tabIndex={0} aria-label="品牌逐月核查表，可横向滚动">
             <table>
@@ -120,7 +123,7 @@ export function MonthlyAudit({
                   .filter((b) => audit.brandIds.includes(b.id))
                   .map((b) => (
                     <tr key={b.id}>
-                      <th scope="row">{b.name.replace("LINLEE手打柠檬茶", "")}</th>
+                      <th scope="row">{brandShort(b.name)}</th>
                       {audit.months.map((m) => {
                         const d = monthCoverage(cases, m, b.id, audit.pending),
                           pending = d.leads.length + d.uncertain.length;

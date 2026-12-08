@@ -1,12 +1,48 @@
 "use client";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import s from "./account.module.css";
+
+function safeNext(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
+  try {
+    const target = new URL(value, window.location.origin);
+    return target.origin === window.location.origin ? target.href : "/";
+  } catch {
+    return "/";
+  }
+}
 
 export function AccountAuth({ preview = false }: { preview?: boolean }) {
   const [register, setRegister] = useState(false);
+  const [email, setEmail] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [nextPath, setNextPath] = useState("/");
+  const [infoNotice, setInfoNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const inv = (params.get("invite") || "").trim();
+      const em = (params.get("email") || "").trim();
+      const next = safeNext(params.get("next"));
+      const notice = params.get("notice");
+      setNextPath(next);
+      if (em) setEmail(em);
+      if (inv) {
+        setInviteCode(inv);
+        setRegister(true);
+      }
+      if (notice === "password-updated") {
+        setInfoNotice("密码已修改，请使用新密码重新登录。");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || preview) return;
@@ -25,8 +61,8 @@ export function AccountAuth({ preview = false }: { preview?: boolean }) {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "暂时无法登录，请稍后重试。");
-      // Inline gates resume the protected page. The explicit login route returns home.
-      if (location.pathname === "/login") location.assign("/");
+      // Inline gates resume the protected page. The explicit login route returns to nextPath.
+      if (location.pathname === "/login") location.assign(nextPath);
       else location.reload();
     } catch (e) {
       setError((e as Error).message);
@@ -80,6 +116,11 @@ export function AccountAuth({ preview = false }: { preview?: boolean }) {
               </button>
             ))}
           </div>
+          {infoNotice && (
+            <p role="status" className={s.notice}>
+              {infoNotice}
+            </p>
+          )}
           <form onSubmit={submit}>
             <label htmlFor="account-email">邮箱地址</label>
             <input
@@ -90,20 +131,33 @@ export function AccountAuth({ preview = false }: { preview?: boolean }) {
               maxLength={254}
               autoComplete="email"
               placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               disabled={preview || busy}
             />
             <label htmlFor="account-password">密码</label>
-            <input
-              id="account-password"
-              name="password"
-              type="password"
-              minLength={8}
-              maxLength={128}
-              required
-              autoComplete={register ? "new-password" : "current-password"}
-              placeholder={register ? "至少 8 个字符" : "输入密码"}
-              disabled={preview || busy}
-            />
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input
+                id="account-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                minLength={register ? 8 : 1}
+                maxLength={128}
+                required
+                autoComplete={register ? "new-password" : "current-password"}
+                placeholder={register ? "至少 8 个字符" : "输入密码"}
+                disabled={preview || busy}
+                style={{ flex: 1 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                disabled={preview || busy}
+                aria-label={showPassword ? "隐藏密码" : "显示密码"}
+              >
+                {showPassword ? "隐藏" : "显示"}
+              </button>
+            </div>
             {register && (
               <>
                 <label htmlFor="account-invite">邀请码</label>
@@ -114,9 +168,13 @@ export function AccountAuth({ preview = false }: { preview?: boolean }) {
                   minLength={32}
                   maxLength={32}
                   autoComplete="off"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
                   disabled={preview || busy}
                 />
-                <p>请向管理员获取绑定此邮箱的一次性邀请码。邮箱尚未验证，暂不提供自动找回密码。</p>
+                <p>
+                  请使用管理员提供的专属邀请链接或一次性邀请码。忘记密码时可联系管理员协助重置。
+                </p>
               </>
             )}
             {error && (

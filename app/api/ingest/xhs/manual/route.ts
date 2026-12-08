@@ -3,7 +3,7 @@ import { archiveStore } from "../../../../../lib/archive/store";
 import { authenticateXhs } from "../../../../../lib/archive/xhs-ingest";
 import { readSharingPolicy } from "../../../../../lib/archive/sharing";
 import { CollectionStore } from "../../../../../lib/collection/state";
-import { claimJob, completeJob, readJob } from "../../../../../lib/archive/xhs-manual";
+import { claimJob, completeJob, readJob, publicJob } from "../../../../../lib/archive/xhs-manual";
 import { json } from "../../../../../lib/archive/access";
 export const dynamic = "force-dynamic";
 async function collector(request: Request) {
@@ -25,7 +25,7 @@ function problem(e: unknown) {
 }
 async function handleGET(request: Request) {
   try {
-    const job = await readJob(await collector(request));
+    const job = publicJob(await readJob(await collector(request)));
     return json({ id: job?.status === "queued" ? job.id : null });
   } catch (e) {
     return problem(e);

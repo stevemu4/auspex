@@ -382,6 +382,13 @@ export function ResultView({
 
         {activeTab === "activation" && (
           <div className="result-tab-panel activation-reader" role="tabpanel">
+            {!result.audience_segments?.length &&
+              !result.activation_modules?.length &&
+              !result.rollout?.length && (
+                <div className="tab-empty">
+                  当前证据不足以还原人群分层、执行模块或传播节奏，可补充更多触点后重新生成。
+                </div>
+              )}
             {!!result.audience_segments?.length && (
               <section className="matrix-panel">
                 <div className="panel-title">
@@ -477,7 +484,7 @@ export function ResultView({
               </div>
               {result.coherence && (
                 <Block
-                  title="动作自洽性 / Coherence"
+                  title="动作自洽性"
                   leftTitle="自洽"
                   leftItems={result.coherence.consistent || []}
                   leftClass="positive"
@@ -508,6 +515,12 @@ export function ResultView({
                   ))}
                 </div>
               )}
+              {!result.coherence &&
+                !result.signal_noise &&
+                !result.hidden_flags?.length &&
+                !result.intel_value && (
+                  <div className="tab-empty">当前方案未返回可审计的矛盾点或噪声条目。</div>
+                )}
             </section>
             {result.intel_value && (
               <div className="intel-card">

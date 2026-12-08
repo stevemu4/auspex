@@ -87,7 +87,10 @@ export function CalendarInsights({
   const lastAsk = useRef<{ text: string; selection: QuestionScope } | null>(null);
   const [asked, setAsked] = useState("");
   const [selectedBrand, setSelectedBrand] = useState(brand);
-  const [period, setPeriod] = useState<InsightRange>("recent");
+  const [period, setPeriod] = useState<InsightRange>(() => {
+    const nowMonth = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
+    return month && month !== nowMonth ? "month" : "recent";
+  });
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -552,7 +555,7 @@ export function CalendarInsights({
                 onChange={(event) => setQuestion(event.target.value)}
                 placeholder={
                   answer
-                    ? "接着问，例如：哪场联名的周边最多？"
+                    ? "提一个新问题，例如：哪场联名的周边最多？"
                     : "例如：这个月有哪些值得参考的联名？"
                 }
               />
