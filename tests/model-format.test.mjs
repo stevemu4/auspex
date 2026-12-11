@@ -160,8 +160,15 @@ test("one metered format correction is cached and never becomes an unbounded rep
         usage: { prompt_tokens: 100, completion_tokens: 30 },
         choices: [{ message: { content: "bad JSON" } }],
       });
+    assert.equal(
+      (await api.review({ ...item(), fullText: true, verification: { attempts: 2 } }, [])).decision,
+      "missing",
+    );
     await assert.rejects(
-      api.review({ ...item(), fullText: true, verification: { attempts: 2 } }, []),
+      api.review(
+        { ...item(), body: "新的正文内容", fullText: true, verification: { attempts: 2 } },
+        [],
+      ),
       /MODEL_SCHEMA/,
     );
     assert.equal(

@@ -5,6 +5,7 @@ import { triggerCredentials, validTrigger } from "../../../../lib/collection/tri
 import { observedTick } from "../../../../lib/ops/collection";
 import { collectionKey, type CollectionStatus } from "../../../../lib/ops/status";
 import { dayKey } from "../../../../lib/collection/config";
+import { prepareReviewEvidence } from "../../../../lib/collection/review-evidence";
 import { errorCode } from "../../../../lib/collection/engine";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,12 @@ export async function POST(request: Request) {
     if (!validTrigger(request.headers.get("authorization")))
       return reply({ error: "UNAUTHORIZED" }, 401);
     if (writesPaused()) return reply({ state: "paused", code: "ARCHIVE_MAINTENANCE" });
+    if (new URL(request.url).searchParams.get("mode") === "prepare-review-evidence") {
+      const store = archiveStore(),
+        policy = await readSharingPolicy(store);
+      if (!policy) return reply({ error: "SHARED_ARCHIVE_REQUIRED" }, 503);
+      return reply(await prepareReviewEvidence(store, policy.ownerId));
+    }
     const complete = await baseArchiveStore().get<CollectionStatus>(collectionKey(dayKey()));
     if (
       complete &&

@@ -134,7 +134,7 @@ async function setup(fn) {
     await fs.rm(dir, { recursive: true, force: true });
   }
 }
-test("actual engine retries format failures, waits for cooldown and respects spent daily quota", () =>
+test("malformed paid review waits for evidence after provider correction", () =>
   setup(async ({ store, state }) => {
     await state.save("items/" + item().id, item());
     let calls = 0;
@@ -145,15 +145,10 @@ test("actual engine retries format failures, waits for cooldown and respects spe
       },
     };
     assert.equal((await tick(store, "owner", provider)).step, "review");
-    const failed = await state.read("items/" + item().id);
-    assert.equal(failed.verification.state, "queued");
-    assert.equal((await tick(store, "owner", provider)).state, "waiting");
+    assert.equal((await state.read("items/" + item().id)).verification.state, "waiting");
+    await tick(store, "owner", provider);
     assert.equal(calls, 1);
-    const run = await state.read("runs/" + dayKey());
-    await state.save("runs/" + run.id, { ...run, analyses: 2 }, run.version);
-    assert.equal((await tick(store, "owner", provider)).state, "partial");
-    assert.equal(calls, 1);
-    assert.equal((await state.read("runs/" + run.id)).analyses, 2);
+    assert.equal((await state.read("runs/" + dayKey())).analyses, 1);
   }));
 test("due format retry precedes evidence backlog, but human decisions are excluded", () =>
   setup(async ({ store, state }) => {

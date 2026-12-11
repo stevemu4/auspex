@@ -5,7 +5,7 @@ import { fetchPublicAsset } from "../image-pipeline/public-asset.ts";
 import { extractImages } from "../image-pipeline/state.ts";
 import { modelShapeIssues } from "./model-json.ts";
 import { analysisPrompt, parseProposal } from "./analysis.ts";
-import { reviewPrompt, parseReview, reviewFingerprint, type ReviewResult } from "./review.ts";
+import { reviewPrompt, parseReview, type ReviewResult } from "./review.ts";
 import type { CaseRecord } from "../archive/domain.ts";
 import { brands, mentionsBrand, dayKey } from "./config.ts";
 import type { CollectionStore, NewsItem, Proposal } from "./state.ts";
@@ -18,13 +18,18 @@ export interface SearchResult {
   fullText: boolean;
   brand?: string;
 }
+type EvidenceContext = {
+  supplemental: import("./review-evidence.ts").SourceExcerpt[];
+  related: string[];
+  fingerprint: import("./review-evidence.ts").ReviewEvidence;
+};
 export interface Provider {
   search(brand: string, from: string, to: string): Promise<SearchResult[]>;
   document(
     item: NewsItem,
     options?: { freeOnly?: boolean },
   ): Promise<{ body: string; images: string[]; sourcePublishedAt?: string }>;
-  review?(item: NewsItem, cases: CaseRecord[]): Promise<ReviewResult>;
+  review?(item: NewsItem, cases: CaseRecord[], context?: EvidenceContext): Promise<ReviewResult>;
   alternatives?(item: NewsItem): Promise<SearchResult[]>;
   analyze(item: NewsItem): Promise<Proposal>;
   json(path: string, payload: unknown, key: string): Promise<Record<string, unknown>>;
@@ -271,15 +276,11 @@ export class DeepSeekProvider implements Provider {
         : undefined;
     return { body, images: extractImages(html, item.url), sourcePublishedAt };
   }
-  async review(item: NewsItem, cases: CaseRecord[]) {
+  async review(item: NewsItem, cases: CaseRecord[], context?: EvidenceContext) {
+    const prompt = reviewPrompt(item, cases, context?.supplemental, context?.related);
     return this.structured(
-      reviewPrompt(item, cases),
-      "review-v5:" +
-        reviewFingerprint(item) +
-        ":" +
-        digest(JSON.stringify(cases.map((c) => [c.id, c.version]))) +
-        ":" +
-        (item.verification?.attempts || 0),
+      prompt,
+      "review-v6:" + digest(JSON.stringify([item.id || item.url, context?.fingerprint || prompt])),
       7000,
       parseReview,
     );

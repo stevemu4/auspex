@@ -143,3 +143,82 @@ test("cooling technical retry keeps run waiting; source blocks remain evidence w
     assert.equal((await tick(store, "owner", {})).state, "waiting");
     assert.equal((await state.read("runs/" + dayKey())).analyses, 0);
   }));
+
+test("migration, fresh review and evidence-triggered rechecks survive separate ticks", () =>
+  setup(async ({ store, state }) => {
+    const { prepareReviewEvidence } = await import("../lib/collection/review-evidence.ts");
+    const old = n("old", "2026-10-01", "review"),
+      fresh = n("new", dayKey(), "review");
+    old.verification = {
+      state: "waiting",
+      attempts: 5,
+      checkedAt: old.capturedAt,
+      nextAt: "2000-01-01",
+    };
+    await state.save("items/old", old);
+    assert.deepEqual(await prepareReviewEvidence(store, "owner"), {
+      state: "ready",
+      baseline: 1,
+      eligible: 0,
+    });
+    await state.save("items/new", { ...fresh, title: "新的喜茶活动" });
+    const seen = [];
+    const provider = {
+      review: async (x, _cases, context) => {
+        seen.push([x.id, context.supplemental]);
+        return { decision: "missing", reason: "缺少日期", activities: [] };
+      },
+    };
+    await tick(store, "owner", provider);
+    assert.equal(seen[0][0], "new");
+    let row = await state.read("items/old");
+    await state.save("items/old", { ...row, body: row.body + " 原文新增活动日期。" }, row.version);
+    await tick(store, "owner", provider);
+    const child = {
+      ...old,
+      id: "child",
+      url: "https://example.com/child",
+      parentId: old.id,
+      status: "industry",
+      title: "新来源",
+      body: "新增活动证据",
+    };
+    await state.save("items/child", child);
+    await tick(store, "owner", provider);
+    await tick(store, "owner", provider);
+    assert.deepEqual(
+      seen.map((x) => x[0]),
+      ["new", "old", "old"],
+    );
+    assert.equal(seen[2][1][0].url, child.url);
+    assert.equal((await state.read("runs/" + dayKey())).analyses, 3);
+  }));
+test("archive evidence wakes only related material; reordering, removal and administrative edits cost nothing", async () => {
+  const { evidenceQueue } = await import("../lib/collection/review-evidence.ts");
+  const old = {
+    ...n("original", "2026-11-01", "review"),
+    targetCaseId: "one",
+    verification: { state: "waiting", attempts: 3, checkedAt: "2026-11-02" },
+  };
+  const ev = (text) => ({ kind: "text", text });
+  const case1 = { id: "one", brandName: "喜茶", title: "测试活动", evidence: [ev("原始证据")] };
+  const case2 = { ...case1, id: "two", title: "无关活动", evidence: [] };
+  const repo = {
+    list: async () => [case1, case2],
+    store: {},
+    get: async (id) => (id === "one" ? case1 : case2),
+  };
+  let saved;
+  const state = { read: async () => saved, save: async (_, x) => (saved = x) };
+  const eligible = async () => (await evidenceQueue(state, repo, [old])).eligible(old);
+  assert.equal(await eligible(), false);
+  case2.evidence.push(ev("另一个案卷的证据"));
+  case1.version = 2;
+  assert.equal(await eligible(), false);
+  case1.evidence.unshift(ev("新增原文摘录"));
+  assert.equal(await eligible(), true);
+  old.verification.evidence = (await evidenceQueue(state, repo, [old])).context(old).fingerprint;
+  case1.evidence.reverse();
+  case1.evidence.pop();
+  assert.equal(await eligible(), false);
+});

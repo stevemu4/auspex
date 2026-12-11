@@ -1,5 +1,6 @@
 import type { ProviderLedgerStore } from "../../shared/provider-metering.ts";
 import { spendEnabled, requireSpendRoom } from "../../shared/spend-budget.ts";
+import { evidenceQueue } from "./review-evidence.ts";
 import { prioritizeRecent } from "./queue.ts";
 import { CollectionStore, canonical, type Run, type NewsItem, type SourceStatus } from "./state.ts";
 import { dayKey, due, brandFor, inactiveBrand } from "./config.ts";
@@ -189,13 +190,21 @@ export async function tick(
     }
     // Push captures stay in the existing immutable draft store; import them into the news inbox once.
     const inbox = await state.list<NewsItem>("items"),
-      received = new Set(inbox.map((n) => n.id));
+      received = new Map(inbox.map((n, i) => [n.id, i]));
     const xhs = await Promise.all((await repo.pendingJobs()).map((j) => repo.job(j.id)));
     for (const j of xhs) {
       if (!j?.evidence.xhs || j.status !== "ready") continue;
       const n = j.evidence.xhs!,
         b = brandFor(n.account) || brandFor(n.brand);
-      if (!b || inactiveBrand(n.brand) || received.has(digest(n.url).slice(0, 32))) continue;
+      if (!b || inactiveBrand(n.brand)) continue;
+      const index = received.get(digest(n.url).slice(0, 32));
+      const prior = index === undefined ? undefined : inbox[index];
+      if (
+        prior &&
+        (!["queued", "error", "review"].includes(prior.status) ||
+          Date.parse(n.capturedAt) <= Date.parse(prior.sourceObservedAt || prior.capturedAt))
+      )
+        continue;
       const got = await state.receive({
         url: n.url,
         title: n.title,
@@ -209,8 +218,10 @@ export async function tick(
         capturedAt: n.capturedAt,
         fullText: true,
       });
-      received.add(got.item.id);
-      inbox.push(got.item);
+      if (index === undefined) {
+        received.set(got.item.id, inbox.length);
+        inbox.push(got.item);
+      } else inbox[index] = got.item;
     }
     // Empty footer captures are not industry news. Repair only untouched automatic classifications.
     const emptyNews = inbox
@@ -234,13 +245,14 @@ export async function tick(
       return { state: run.status, step: "evidence-wait", count: emptyNews.length };
     }
     // Supplementary searches share the money gate and have a separate runaway bound.
+    const queue = await evidenceQueue(state, repo, inbox);
     const blocked = inbox
       .filter(
         (n) =>
           reviewDue(n) &&
           (!n.fullText || n.verification?.state === "waiting") &&
-          (!n.verification?.alternativeAt ||
-            Date.now() - Date.parse(n.verification.alternativeAt) > 7 * 86400000),
+          !queue.previous(n) &&
+          !n.verification?.alternativeAt,
       )
       .sort((a, b) =>
         (a.verification?.alternativeAt || "").localeCompare(b.verification?.alternativeAt || ""),
@@ -303,7 +315,9 @@ export async function tick(
               ? "已寻找替代来源；新来源单独核查，原线索保留"
               : "暂未找到可用替代来源，等待后续补证"),
         );
-        blocked.verification!.alternativeUrls = urls;
+        blocked.verification!.alternativeUrls = [
+          ...new Set([...(blocked.verification!.alternativeUrls || []), ...urls]),
+        ];
       } catch (e) {
         const code = errorCode(e);
         if (paidBlock(code)) {
@@ -463,7 +477,7 @@ export async function tick(
     );
     const review = prioritizeRecent(
       items
-        .filter((n) => reviewDue(n) && n.fullText && n.verification?.state !== "applying")
+        .filter(queue.eligible)
         .sort(
           (a, b) =>
             Number(b.reason === "MODEL_SCHEMA" && !!b.verification?.formatRetryDate) -
@@ -584,8 +598,8 @@ export async function tick(
       (!item || run.analyses % 2 === 0) &&
       !(picture && run.images < limits.images)
     ) {
-      run.analyses++;
-      await save();
+      const priorVerification = review.verification;
+      let claimed = false;
       try {
         if (review.sourceId.startsWith("xhs-") && review.publishedAt)
           review.sourcePublishedAt = review.publishedAt;
@@ -609,7 +623,26 @@ export async function tick(
         const records = (await Promise.all(sameBrand.map((c) => repo.get(c.id)))).filter(
           (c) => c !== null,
         );
-        const result = await api.review(review, records);
+        const context = queue.context(review);
+        await assert();
+        const claim = await state.save(
+          "items/" + review.id,
+          {
+            ...review,
+            verification: {
+              state: "queued" as const,
+              attempts: 0,
+              ...review.verification,
+              evidence: context.fingerprint,
+            },
+          },
+          review.version,
+        );
+        Object.assign(review, claim);
+        claimed = true;
+        run.analyses++;
+        await save();
+        const result = await api.review(review, records, context);
         await assert();
         const errors = checkReview(review, result, records);
         review.verification = {
@@ -644,7 +677,11 @@ export async function tick(
           waitForEvidence(review, "AI 核对通过；自动归入已关闭", true);
         } else await applyVerified(review, result);
       } catch (e) {
+        if (!claimed) throw e;
         if (paidBlock(errorCode(e))) {
+          review.verification = priorVerification;
+          await assert();
+          await state.save("items/" + review.id, review, review.version);
           run.budgetBlock = errorCode(e);
           await save();
           return { state: "running", step: "payment-gate" };
@@ -652,9 +689,11 @@ export async function tick(
         if (review.verification?.state === "applying") applyFailed(review, e);
         else {
           const code = errorCode(e);
-          if (code === "MODEL_SCHEMA") retryModelFormat(review);
-          else if (transient(code)) retryTechnical(review, code);
-          else waitForEvidence(review, code);
+          if (code === "MODEL_SCHEMA") waitForEvidence(review, code);
+          else if (transient(code)) {
+            review.verification = priorVerification;
+            retryTechnical(review, code);
+          } else waitForEvidence(review, code);
           run.failures++;
           upstream(run, code);
         }
@@ -837,6 +876,7 @@ export async function tick(
             !n.reviewer &&
             n.verification?.state === "queued" &&
             n.verification.nextAt &&
+            !queue.previous(n) &&
             run.analyses < limits.analyses,
         )
         .map((n) => n.verification!.nextAt!),

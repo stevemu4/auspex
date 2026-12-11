@@ -21,6 +21,7 @@ export type Proposal = {
 export type Verification = {
   state: "queued" | "applying" | "waiting" | "conflict" | "passed";
   attempts: number;
+  evidence?: import("./review-evidence.ts").ReviewEvidence;
   technicalRetryDate?: string;
   technicalRetries?: number;
   formatRetryDate?: string;
@@ -34,6 +35,7 @@ export type Verification = {
   alternativeUrls?: string[];
 };
 export type NewsItem = {
+  sourceObservedAt?: string;
   freeFetchDate?: string;
   targetCaseId?: string;
   gaps?: string[];
@@ -194,7 +196,37 @@ export class CollectionStore {
   async receive(input: Omit<NewsItem, "id" | "version" | "status" | "reason" | "attempts">) {
     const id = digest(input.url).slice(0, 32),
       old = await this.read<NewsItem>("items/" + id);
-    if (old) return { item: old, duplicate: true };
+    if (old) {
+      // Only a newer full capture may replace a waiting item's original. Discovery snippets never erase it.
+      if (
+        ["review", "error", "queued"].includes(old.status) &&
+        !old.reviewer &&
+        !["applying", "conflict"].includes(old.verification?.state || "") &&
+        input.fullText &&
+        input.body.trim() &&
+        Date.parse(input.capturedAt) > Date.parse(old.sourceObservedAt || old.capturedAt) &&
+        (!old.fullText ||
+          input.body !== old.body ||
+          (input.title && input.title !== old.title) ||
+          (input.sourcePublishedAt && input.sourcePublishedAt !== old.sourcePublishedAt))
+      ) {
+        const updated = await this.save(
+          "items/" + id,
+          {
+            ...old,
+            title: input.title || old.title,
+            body: input.body,
+            fullText: true,
+            sourcePublishedAt: input.sourcePublishedAt || old.sourcePublishedAt,
+            sourceObservedAt: input.capturedAt,
+            images: [...new Set([...old.images, ...input.images])].slice(0, 16),
+          },
+          old.version,
+        );
+        return { item: updated, duplicate: true };
+      }
+      return { item: old, duplicate: true };
+    }
     const item = {
       ...input,
       id,
