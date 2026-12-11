@@ -22,11 +22,13 @@ import {
   captureHours,
   comparableRatios,
   fanChange,
+  precisionChange,
   freshness,
   signals,
 } from "../../../../lib/archive/xhs-metrics";
 import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
 import { DailyBrief } from "./briefing";
+import { Trend } from "./trend";
 import { Patrol, PatrolStatus } from "./patrol";
 import { useBoardLocation, updateBoardLocation } from "./board-url";
 import type { Board, Note, Sample } from "../../../../lib/archive/xhs-board";
@@ -60,7 +62,7 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
     const value = followerValue(s.raw);
     return value === null ? [] : [{ day: day(s.at), value, raw: s.raw }];
   });
-  if (values.length < 2) return null;
+  if (!values.length) return null;
   const min = Math.min(...values.map((p) => p.value)),
     max = Math.max(...values.map((p) => p.value));
   const xy = (p: (typeof values)[number]) => ({
@@ -83,8 +85,9 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
             prev = values[i - 1];
           return (
             <g key={p.day}>
-              {prev && shift(prev.day, 1) === p.day && (
+              {prev && (
                 <line
+                  strokeDasharray={shift(prev.day, 1) === p.day ? undefined : "4 5"}
                   x1={xy(prev).x}
                   y1={xy(prev).y}
                   x2={a.x}
@@ -94,9 +97,7 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
                 />
               )}
               <circle cx={a.x} cy={a.y} r="3" fill="#a6dc69">
-                <title>
-                  {p.day} · {p.raw}
-                </title>
+                <title>{p.day + " · " + p.raw}</title>
               </circle>
             </g>
           );
@@ -139,6 +140,7 @@ function FanPanel({
           last = points.at(-1);
         const change =
           first && last && first.at !== last.at ? fanChange(first.raw, last.raw) : null;
+        const interval = first && last && change ? precisionChange(first.raw, last.raw) : null;
         return (
           <details key={profile} open={!!brand || profiles.length === 1} className="xb-fan">
             <summary>
@@ -153,6 +155,12 @@ function FanPanel({
                   ? "首次读数用于建立基线，涨跌待积累。"
                   : "本期暂无读数。"}
             </p>
+            {interval && interval.low !== interval.high && (
+              <small>
+                按主页显示精度估计，变化范围 {interval.low.toLocaleString("zh-CN")} 至{" "}
+                {interval.high.toLocaleString("zh-CN")} 人。
+              </small>
+            )}
             <FanChart points={points} start={start} end={end} />
             {points.length > 0 && (
               <div className="xb-series">
@@ -173,6 +181,7 @@ function FanPanel({
 const rooms = [
   { id: "overview", name: "今日巡盘", icon: Radar },
   { id: "weekly", name: "每周选题会", icon: NotebookPen },
+  { id: "trend", name: "品牌走势", icon: Activity },
   { id: "campaign", name: "上新与联名", icon: Layers3 },
   { id: "month", name: "月度复盘", icon: BarChart3 },
   { id: "notes", name: "笔记资料库", icon: BookOpen },
@@ -302,6 +311,7 @@ function Rhythm({
   );
 }
 function Evidence({
+  openTrend,
   note,
   ratio,
   end,
@@ -311,6 +321,7 @@ function Evidence({
   ratio?: number;
   end: string;
   close: () => void;
+  openTrend: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -392,6 +403,9 @@ function Evidence({
             ? "采集时不足 6 小时，互动尚早。"
             : "与近 30 天同品牌、相近采集帖龄的至少 3 篇完整互动样本比较。"}
       </p>
+      <button className="more" onClick={openTrend}>
+        看走势 · {note.brand}
+      </button>
       <a
         className="source-link"
         href={"https://www.xiaohongshu.com/explore/" + note.id}
@@ -681,12 +695,14 @@ export default function BoardView({
           </header>
         )}
         <nav className="board-tabs" aria-label="看板栏目">
-          {rooms.map(({ id: r, icon: Icon, name }) => (
-            <button key={r} aria-current={room === r ? "page" : undefined} onClick={() => go(r)}>
-              <Icon size={15} />
-              {name}
-            </button>
-          ))}
+          {rooms
+            .filter((item) => item.id !== "campaign" || room === "campaign")
+            .map(({ id: r, icon: Icon, name }) => (
+              <button key={r} aria-current={room === r ? "page" : undefined} onClick={() => go(r)}>
+                <Icon size={15} />
+                {name}
+              </button>
+            ))}
         </nav>
         <div className="canvas">
           {room !== "overview" && (
@@ -705,99 +721,125 @@ export default function BoardView({
               </div>
               <div className="period">
                 <CalendarDays size={15} />
-                {start.replaceAll("-", ".")} — {periodEnd.replaceAll("-", ".")}
+                {(room === "trend"
+                  ? shift(
+                      board.end,
+                      1 -
+                        ([7, 15].includes(Number(params.get("span")))
+                          ? Number(params.get("span"))
+                          : 30),
+                    )
+                  : start
+                ).replaceAll("-", ".")}{" "}
+                — {periodEnd.replaceAll("-", ".")}
               </div>
             </header>
           )}
-          <div className="toolbar">
-            <div className="tools">
-              <ListFilter size={16} />
-              {monthly ? (
-                <>
-                  <span>林里 对照</span>
+          {room !== "trend" && (
+            <div className="toolbar">
+              <div className="tools">
+                <ListFilter size={16} />
+                {monthly ? (
+                  <>
+                    <span>林里 对照</span>
+                    <select
+                      aria-label="对照品牌"
+                      value={peer}
+                      onChange={(e) => {
+                        update({ ...emptyFilters, peer: e.target.value });
+                        setLimit(8);
+                      }}
+                    >
+                      <option value="">全部竞品</option>
+                      {brands
+                        .filter((b) => b !== own)
+                        .map((b) => (
+                          <option key={b}>{b}</option>
+                        ))}
+                    </select>
+                  </>
+                ) : (
                   <select
-                    aria-label="对照品牌"
-                    value={peer}
+                    aria-label="品牌"
+                    value={brand}
                     onChange={(e) => {
-                      update({ ...emptyFilters, peer: e.target.value });
+                      update({ ...emptyFilters, brand: e.target.value });
                       setLimit(8);
                     }}
                   >
-                    <option value="">全部竞品</option>
-                    {brands
-                      .filter((b) => b !== own)
-                      .map((b) => (
-                        <option key={b}>{b}</option>
-                      ))}
+                    <option value="">全部品牌</option>
+                    {brands.map((b) => (
+                      <option key={b}>{b}</option>
+                    ))}
                   </select>
-                </>
-              ) : (
-                <select
-                  aria-label="品牌"
-                  value={brand}
-                  onChange={(e) => {
-                    update({ ...emptyFilters, brand: e.target.value });
-                    setLimit(8);
-                  }}
-                >
-                  <option value="">全部品牌</option>
-                  {brands.map((b) => (
-                    <option key={b}>{b}</option>
+                )}
+              </div>
+              {monthly ? (
+                <div className="seg">
+                  {[
+                    ["prev", previousMonth],
+                    ["cur", currentMonth + " 至今"],
+                  ].map(([v, t]) => (
+                    <button
+                      key={v}
+                      aria-pressed={month === v}
+                      onClick={() => {
+                        update({ ...emptyFilters, month: v });
+                        setLimit(8);
+                      }}
+                    >
+                      {t}
+                    </button>
                   ))}
-                </select>
+                </div>
+              ) : (
+                <div className="seg">
+                  {[7, 30].map((d) => (
+                    <button
+                      key={d}
+                      aria-pressed={days === d}
+                      onClick={() => {
+                        update({ ...emptyFilters, days: String(d) });
+                        setLimit(8);
+                      }}
+                    >
+                      {d} 天
+                    </button>
+                  ))}
+                </div>
+              )}
+              {room === "overview" && (
+                <div className="seg" aria-label="日期口径">
+                  {(["published", "seen"] as const).map((v) => (
+                    <button
+                      key={v}
+                      aria-pressed={basis === v}
+                      onClick={() => update({ basis: v, date: "", tile: "" })}
+                    >
+                      {v === "seen" ? "按收录" : "按发布"}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-            {monthly ? (
-              <div className="seg">
-                {[
-                  ["prev", previousMonth],
-                  ["cur", currentMonth + " 至今"],
-                ].map(([v, t]) => (
-                  <button
-                    key={v}
-                    aria-pressed={month === v}
-                    onClick={() => {
-                      update({ ...emptyFilters, month: v });
-                      setLimit(8);
-                    }}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="seg">
-                {[7, 30].map((d) => (
-                  <button
-                    key={d}
-                    aria-pressed={days === d}
-                    onClick={() => {
-                      update({ ...emptyFilters, days: String(d) });
-                      setLimit(8);
-                    }}
-                  >
-                    {d} 天
-                  </button>
-                ))}
-              </div>
-            )}
-            {room === "overview" && (
-              <div className="seg" aria-label="日期口径">
-                {(["published", "seen"] as const).map((v) => (
-                  <button
-                    key={v}
-                    aria-pressed={basis === v}
-                    onClick={() => update({ basis: v, date: "", tile: "" })}
-                  >
-                    {v === "seen" ? "按收录" : "按发布"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
           {room === "overview" && (
             <>
+              <DailyBrief
+                asOf={board.asOf}
+                avatars={board.avatars}
+                notes={board.notes.filter(
+                  (n) =>
+                    (!brand || n.brand === brand) &&
+                    (!topic || signals(n).includes(topic)) &&
+                    searchNote(n, query),
+                )}
+                end={board.end}
+                scores={baseScores}
+                onInspect={selectNote}
+              />
               <Patrol
+                avatars={board.avatars}
                 arrivals={arrivals}
                 key={[brand, days, basis].join("/")}
                 notes={board.notes.filter(
@@ -825,20 +867,9 @@ export default function BoardView({
                   历史笔记与图片 ↗
                 </Link>
               )}
-              <DailyBrief
-                notes={board.notes.filter(
-                  (n) =>
-                    (!brand || n.brand === brand) &&
-                    (!topic || signals(n).includes(topic)) &&
-                    searchNote(n, query),
-                )}
-                end={board.end}
-                scores={baseScores}
-                onInspect={selectNote}
-              />
             </>
           )}
-          {room !== "overview" && room !== "weekly" && (
+          {room !== "trend" && room !== "overview" && room !== "weekly" && (
             <label className="basis">
               日期口径{" "}
               <select
@@ -852,6 +883,15 @@ export default function BoardView({
             </label>
           )}
           {room === "month" && <Stats notes={scope} topics={topics} />}
+          {room === "trend" && (
+            <Trend
+              board={board}
+              params={params}
+              update={update}
+              inspect={selectNote}
+              scores={baseScores}
+            />
+          )}
           <div className="studio">
             <div className="stream">
               {room === "overview" && <>{topicPanel}</>}
@@ -888,7 +928,14 @@ export default function BoardView({
                   {search}
                 </section>
               )}
-              {room === "notes" && search}
+              {room === "notes" && (
+                <>
+                  {search}
+                  <button className="more" onClick={() => go("campaign")}>
+                    查看上新与联名时间线
+                  </button>
+                </>
+              )}
               {room === "month" && (
                 <>
                   <section className="xb-panel">
@@ -944,11 +991,12 @@ export default function BoardView({
                   />
                 </>
               )}
-              {table}
+              {room !== "trend" && table}
             </div>
             <div className="inspector">
               {note && (
                 <Evidence
+                  openTrend={() => update({ room: "trend", brands: note.brand, note: "" })}
                   note={note}
                   ratio={ratios.get(note.id)}
                   end={periodEnd}

@@ -1,3 +1,4 @@
+import {initTrends} from "./trend-store.ts";
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -65,6 +66,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS xhs_quota(id INTEGER PRIMARY KEY CHECK(id=1), daily_limit INTEGER NOT NULL CHECK(daily_limit>=0));
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
+    initTrends(this.db);
     if (initialDailyLimit !== undefined) {
       if (!Number.isSafeInteger(initialDailyLimit) || initialDailyLimit < 0) throw Error('INVALID_DAILY_LIMIT');
       this.db.prepare('INSERT OR IGNORE INTO xhs_quota(id, daily_limit) VALUES (1, ?)').run(initialDailyLimit);

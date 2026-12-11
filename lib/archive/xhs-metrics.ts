@@ -86,3 +86,38 @@ export function fanChange(first: string, last: string) {
   if (/[万亿w]/i.test(first + last)) return "主页显示值从 " + first + " 变为 " + last;
   return (b > a ? "增加 " : "减少 ") + Math.abs(b - a).toLocaleString("zh-CN") + " 人";
 }
+
+export function displayRange(raw: string) {
+  const n = followerNumber(raw);
+  if (n === null) return null;
+  const unit = raw.match(/(亿|万|w)$/i)?.[1];
+  if (!unit) return { value: n, low: n, high: n };
+  const digits = raw.match(/\.(\d+)/)?.[1].length ?? 0;
+  const step = Math.max(1, (unit === "亿" ? 1e8 : 1e4) / 10 ** digits);
+  // Envelope covers rounding to nearest and truncation until the platform rule is confirmed.
+  return { value: n, low: Math.max(0, Math.ceil(n - step / 2)), high: Math.ceil(n + step) - 1 };
+}
+
+export function precisionChange(first: string, last: string) {
+  const a = displayRange(first),
+    b = displayRange(last);
+  if (!a || !b) return null;
+  const step = (raw: string) => {
+    const unit = raw.match(/(亿|万|w)$/i)?.[1];
+    return unit
+      ? Math.max(1, (unit === "亿" ? 1e8 : 10000) / 10 ** (raw.match(/\.(\d+)/)?.[1].length ?? 0))
+      : 1;
+  };
+  const sa = step(first),
+    sb = step(last);
+  const delta = b.value - a.value;
+  const low = Math.min(
+    b.value - (a.value + sa - 1),
+    Math.max(0, Math.ceil(b.value - sb / 2)) - (Math.ceil(a.value + sa / 2) - 1),
+  );
+  const high = Math.max(
+    b.value + sb - 1 - a.value,
+    Math.ceil(b.value + sb / 2) - 1 - Math.max(0, Math.ceil(a.value - sa / 2)),
+  );
+  return { delta, low, high };
+}

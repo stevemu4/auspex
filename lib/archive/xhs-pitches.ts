@@ -117,7 +117,9 @@ export function buildPitches(
     .map((n) => ({ n, tags: signals(n), kind: freshness(n, end) }));
   const recent = peers.filter((p) => p.kind === "本周新发" || p.kind === "近期参考");
   const groups = new Map<string, typeof recent>();
-  for (const p of recent.filter((p) => p.kind === "本周新发")) {
+  for (const p of peers.filter(
+    (p) => p.kind === "本周新发" || (p.kind === "疑似新发 · 待核" && ageDays(end, p.n.at) < 3),
+  )) {
     const angle = angleFor(p.n, p.tags);
     if (!angle.title) continue;
     const group = groups.get(angle.title) ?? [];
@@ -137,7 +139,15 @@ export function buildPitches(
       const refs = [
         n,
         ...group.slice(1).map((p) => p.n),
-        ...recent.filter((p) => p.tags.includes(primary)).map((p) => p.n),
+        ...recent
+          .filter(
+            (p) =>
+              angleFor(p.n, p.tags).title === angle.title ||
+              (tags.includes("领取攻略") &&
+                p.tags.includes("领取攻略") &&
+                /周边|领取/.test(p.n.title)),
+          )
+          .map((p) => p.n),
       ];
       const distinct = [...new Map(refs.map((ref) => [ref.id, ref])).values()];
       const count = new Set(distinct.map((ref) => ref.brand)).size;
@@ -148,17 +158,66 @@ export function buildPitches(
             ? "采集时不足 6 小时，互动尚早"
             : "互动仅供观察";
       const missing = angle.needs.filter((k) => !confirmed.includes(k));
-      return { ...angle, ref: n, refs: distinct, signal, primary, count, missing, sameEvent };
+      const form = [
+        "现场解答",
+        "问答",
+        "攻略",
+        "开箱",
+        "返图",
+        "征集",
+        "投票",
+        "盲测",
+        "测评",
+      ].find((word) => n.title.includes(word));
+      const action = tags.includes("领取攻略")
+        ? "把活动规则拆成可跟着做的步骤"
+        : tags.includes("城市限定")
+          ? "把本地元素做进限定周边"
+          : tags.includes("福利互动")
+            ? "邀请顾客实际参与活动"
+            : tags.includes("产品上新")
+              ? "用新品做了具体示范"
+              : "围绕" + primary + "给出了实物或活动参考";
+      const because =
+        n.brand +
+        action +
+        (form ? "，采用「" + form + "」形式" : "") +
+        (n.photos ? "，原帖 " + n.photos + " 图" : "");
+      const eligible =
+        !missing.length &&
+        !freshness(n, end).includes("待核") &&
+        (count >= 2 || (scores.get(n.id) ?? 0) >= 1.5);
+      return {
+        ...angle,
+        ref: n,
+        refs: distinct,
+        signal,
+        primary,
+        count,
+        missing,
+        sameEvent,
+        eligible,
+        because,
+        so: angle.steps[0],
+        decision: missing.length ? "等条件" : eligible ? "本周执行" : "先观察",
+      };
     })
     .sort(
       (a, b) =>
+        Number(b.eligible) - Number(a.eligible) ||
         a.missing.length - b.missing.length ||
         b.count - a.count ||
         b.ref.at.localeCompare(a.ref.at),
     );
+  for (const card of cards.filter((c) => c.eligible).slice(3)) card.decision = "先观察";
   const cases = peers
     .filter((p) => p.kind === "历史补录" && ageDays(end, p.n.at) < 7)
-    .map((p) => ({ ref: p.n, idea: angleFor(p.n, p.tags).title }))
+    .map((p) => ({
+      ref: p.n,
+      idea: p.tags.includes("城市限定")
+        ? "等城市限定档期确认，拍一次本地文化开箱"
+        : angleFor(p.n, p.tags).title,
+    }))
     .filter((p) => p.idea);
   const clues = peers.filter((p) => p.kind.includes("待核"));
   return { cards, cases, clues };

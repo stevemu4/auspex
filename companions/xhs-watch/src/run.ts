@@ -1,3 +1,5 @@
+import {recordLikes,revisits,focusAccounts} from "./trend-store.ts";
+import {classifyVisible,saveAvatar} from "./trend-capture.ts";
 import { join } from 'node:path';
 import {writeFileSync} from 'node:fs';
 import type { Page } from 'playwright';
@@ -46,6 +48,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   const stop = async (reason: string, p: Page, label: string) => {
     const dir = "已记录状态";
+    if(reason.includes("安全验证") && cfg.ingestUrl==="http://127.0.0.1:39763/api/ingest/xhs")persist?.db.prepare("UPDATE xhs_quota SET daily_limit=90 WHERE id=1 AND daily_limit=120").run();
     summary.error = reason;
     summary.aborted = true;
     const advice=reason==='需要登录'?'请使用登录助手恢复登录。':reason.includes('安全验证')?'本轮已停止，没有继续请求；请稍后检查专用浏览器中的提示，不代表登录已丢失。':'未确认登录状态，先检查页面加载和网络，不需要立即重新登录。';
@@ -60,6 +63,8 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     if(session!=='authenticated')await stop(session==='login-required'?'需要登录':session==='blocked'?'遇到安全验证或访问受限':'页面尚未能确认登录状态',page,'home');
 
     let opened = 0;
+    const trendsOn=!!persist && cfg.ingestUrl==="http://127.0.0.1:39763/api/ingest/xhs";
+    const freshLimit=opts.detailLimit??Infinity;
     const lookbackMs = cfg.lookbackDays * 86400_000;
     const shuffled = [...accounts].sort(() => Math.random() - 0.5);
 
@@ -82,6 +87,11 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
         continue;
       }
       summary.accountsOk++;
+      if(trendsOn && res.value.profileId===profileId){
+        const at=nowIso();
+        recordLikes(store.db,profileId,acc.brand,res.value.notes,at);
+        await saveAvatar(page,store.db,acc.brand,cfg.dataDir,at).catch(()=>{});
+      }
       const cards = res.value.notes.filter(c => c.href);
       const fresh = cards.filter(c => !store.hasNote(c.noteId));
       const firstTime = !store.accountKnown(acc.entityId);
@@ -91,7 +101,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
       console.log(`${acc.brand}：可见 ${cards.length} 篇，新 ${fresh.length} 篇，打开 ${toOpen.length} 篇${firstTime ? '（首次巡检）' : ''}`);
 
       for (const card of toOpen) {
-        if (opened >= (opts.detailLimit ?? Infinity) || store.detailOpens(shanghaiDate(Date.now())) >= store.dailyDetailLimit(cfg.maxDetailPerDay)) {
+        if (opened >= freshLimit || store.detailOpens(shanghaiDate(Date.now())) >= store.dailyDetailLimit(cfg.maxDetailPerDay)) {
           summary.detailsLimited = true;
           console.log("本次可用详情次数已用完，继续巡检其他品牌主页");
           break;
@@ -109,7 +119,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
             return n.title || n.desc ? n : null;
           }, 20_000);
           if (r.guard !== 'ok') { await stop(r.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', tab, `${acc.entityId}-note`); break; }
-          if (!r.value) { const dir = await snapshot(cfg, tab, `${acc.entityId}-${card.noteId}`); console.log(`  笔记 ${card.noteId} 没读到内容，已存快照 ${dir}`); continue; }
+          if (!r.value) { const dir = trendsOn ? "未保存页面内容" : await snapshot(cfg, tab, `${acc.entityId}-${card.noteId}`); console.log(`  笔记 ${card.noteId} 没读到内容，已存快照 ${dir}`); continue; }
           const n = r.value;
           const pub = fromTimestamp(n.timeMs) ?? parsePublished(n.dateText);
           const old = pub ? Date.now() - Date.parse(pub.iso) > lookbackMs : card.sticky;
@@ -121,6 +131,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
             firstSeenAt: nowIso(), pushedAt: null, pushStatus: old ? 'skipped_old' : 'pending',
           };
           store.saveNote(rec);
+          if(trendsOn && !old && focusAccounts.includes(acc.entityId))await classifyVisible(tab,store.db,cfg,rec.noteId,acc.entityId).catch(()=>{});
           if (!old) summary.newNotes.push(rec);
           console.log(`  ${old ? '（太旧，不推）' : '新'} ${rec.title}  ${rec.publishedAt ?? rec.publishedRaw}`);
         } finally {
@@ -129,6 +140,30 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
         if (summary.aborted) break;
       }
       if (summary.aborted) break;
+    }
+    if(trendsOn && opts.scheduled && !summary.aborted){
+      const allowed=new Set(cfg.accounts.map(a=>a.entityId));
+      const extra=Math.min(10,Math.max(0,Math.floor(store.dailyDetailLimit(cfg.maxDetailPerDay)/3)-30));
+      // Re-read published links only for active accounts, within the daily reservation limit.
+      const due=revisits(store.db,nowIso(),extra);
+      const retry=store.db.prepare(`SELECT n.note_id,n.account,n.url,0 hour FROM comment_batches c JOIN notes n USING(note_id) WHERE c.state='pending' AND julianday(?)-julianday(c.at)>1.0/24 AND julianday(?)-julianday(n.first_seen_at)<7 ORDER BY c.at LIMIT ?`).all(nowIso(),nowIso(),extra) as typeof due;
+      const seen=new Set<string>();
+      const queue=[...due,...retry].filter(row=>{if(seen.has(row.note_id))return false;seen.add(row.note_id);return true}).slice(0,extra);
+      for(const row of queue){
+        if(!focusAccounts.includes(row.account)||!allowed.has(row.account))continue;
+        let u:URL;try{u=new URL(row.url)}catch{continue}
+        if(u.origin!=="https://www.xiaohongshu.com" || !u.pathname.split("/").includes(row.note_id))continue;
+        if(!store.reserveDetailOpen(shanghaiDate(Date.now()),cfg.maxDetailPerDay))break;
+        const tab=await ctx.newPage();
+        try{
+          const r=await openAndWait(tab,u.href,async()=>{const n=await readNote(tab,row.note_id);return n.title||n.desc?n:null},20000);
+          if(r.guard!=="ok"){await stop(r.guard==="login"?"需要登录":"遇到安全验证或访问受限",tab,row.account);break}
+          if(!r.value)continue;
+          const n=r.value;
+          if(row.hour)store.db.prepare("INSERT OR IGNORE INTO note_snapshots VALUES(?,?,?,?,?,?)").run(row.note_id,row.hour,nowIso(),parseCount(n.likes),parseCount(n.collects),parseCount(n.comments));
+          await classifyVisible(tab,store.db,cfg,row.note_id,row.account).catch(()=>{});
+        }finally{await tab.close().catch(()=>{})}
+      }
     }
   } catch (e) {
     summary.error = (e as Error).message;

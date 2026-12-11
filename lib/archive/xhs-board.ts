@@ -61,6 +61,22 @@ export type Board = {
   samples: Sample[];
   brands: string[];
   end: string;
+  asOf: number;
+  todayRuns: Run[];
+  guardCount: number | null;
+  avatars: Record<string, string>;
+  likeDays: { brand: string; date: string; change: number; paired: number; approx: number }[];
+  commentDays: { brand: string; date: string; category: string; sentiment: string; n: number }[];
+  snapshotDays: {
+    brand: string;
+    id: string;
+    hour: number;
+    at: string;
+    likes: number | null;
+    collects: number | null;
+    comments: number | null;
+  }[];
+  pendingComments: number;
 };
 
 const topics: [string, RegExp][] = [
@@ -148,8 +164,74 @@ export function readBrandBoard(
       .prepare("SELECT DISTINCT brand FROM notes WHERE first_seen_at < ? ORDER BY brand")
       .all(stop)
       .map((r) => String(r.brand));
+    const todayStart = new Date(until - 86400000).toISOString();
+    const todayRuns = hasRuns
+      ? db
+          .prepare(
+            `SELECT started_at AS start,finished_at AS finish,mode,accounts_ok AS ok,accounts_failed AS failed,new_notes AS fresh,pushed,CASE WHEN length(error)>0 THEN 1 ELSE 0 END AS problem FROM runs WHERE started_at>=? AND started_at<? ORDER BY started_at DESC`,
+          )
+          .all(todayStart, stop)
+          .map((x) => ({ ...x }) as Run)
+      : [];
+    const guardCount = hasRuns
+      ? Number(
+          db
+            .prepare(
+              "SELECT count(*) n FROM runs WHERE started_at>=? AND started_at<? AND error LIKE '%安全验证%'",
+            )
+            .get(new Date(until - 7 * 86400000).toISOString(), stop)?.n,
+        )
+      : null;
+    const likeDays = tables.has("note_like_samples")
+      ? db
+          .prepare(
+            `WITH ranked AS (
+        SELECT brand,note_id,date(at,'+8 hours') d,likes_raw,
+          row_number() OVER (PARTITION BY brand,note_id,date(at,'+8 hours') ORDER BY at DESC) rk FROM note_like_samples WHERE at>=? AND at<?),
+      vals AS (SELECT brand,note_id,d,CAST(REPLACE(likes_raw,',','') AS REAL)*CASE WHEN likes_raw LIKE '%万' OR lower(likes_raw) LIKE '%w' THEN 10000 WHEN likes_raw LIKE '%亿' THEN 100000000 ELSE 1 END v,
+       (likes_raw LIKE '%万' OR lower(likes_raw) LIKE '%w' OR likes_raw LIKE '%亿') approx FROM ranked WHERE rk=1)
+      SELECT b.brand,b.d date,round(sum(b.v-a.v)) change,count(*) paired,max(a.approx OR b.approx) approx FROM vals b JOIN vals a ON a.brand=b.brand AND a.note_id=b.note_id AND a.d=date(b.d,'-1 day') GROUP BY b.brand,b.d ORDER BY b.d`,
+          )
+          .all(start, stop)
+          .map((x) => ({ ...x }) as Board["likeDays"][number])
+      : [];
+    const commentDays = tables.has("note_comments")
+      ? db
+          .prepare(
+            `SELECT n.brand,date(c.at,'+8 hours') date,c.category,c.sentiment,sum(c.count) n FROM note_comments c JOIN notes n USING(note_id) WHERE c.at>=? AND c.at<? GROUP BY n.brand,date,c.category,c.sentiment`,
+          )
+          .all(start, stop)
+          .map((x) => ({ ...x }) as Board["commentDays"][number])
+      : [];
+    const snapshotDays = tables.has("note_snapshots")
+      ? db
+          .prepare(
+            `SELECT n.brand,s.note_id id,s.hour,s.at,s.likes,s.collects,s.comments FROM note_snapshots s JOIN notes n USING(note_id) WHERE s.at>=? AND s.at<? ORDER BY s.at`,
+          )
+          .all(start, stop)
+          .map((x) => ({ ...x }) as Board["snapshotDays"][number])
+      : [];
+    const avatars: Record<string, string> = Object.fromEntries(
+      tables.has("brand_avatars")
+        ? db
+            .prepare("SELECT brand,hash FROM brand_avatars")
+            .all()
+            .map((a) => [String(a.brand), String(a.hash)])
+        : [],
+    );
+    const pendingComments = tables.has("comment_batches")
+      ? Number(db.prepare("SELECT count(*) n FROM comment_batches WHERE state='pending'").get()?.n)
+      : 0;
     return {
       end,
+      asOf: Math.min(Date.now(), until - 1),
+      todayRuns,
+      guardCount,
+      likeDays,
+      commentDays,
+      snapshotDays,
+      avatars,
+      pendingComments,
       scheduled,
       latestOther,
       sampleCount:

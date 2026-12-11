@@ -139,3 +139,50 @@ test("最近定时巡检独立于补录；快照按该轮边界与账号读取�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("单品牌互动尚早仅观察，缺条件等待，额外的同类品牌可支持执行", () => {
+  const ready = ["merch", "store"];
+  const pitch = (notes, assets) =>
+    buildPitches(notes, end, assets, new Map()).cards.find((c) => c.ref.id === reference.id);
+  assert.equal(pitch([reference], ready).decision, "先观察");
+  assert.equal(pitch([reference], []).decision, "等条件");
+  const extra = {
+    ...reference,
+    id: "c",
+    brand: "喜茶",
+    published: "2026-12-10T02:00:00Z",
+    title: "周边领取攻略",
+  };
+  assert.equal(pitch([reference, extra], ready).decision, "本周执行");
+  assert.match(pitch([reference], ready).because, /现场解答/);
+});
+test("点赞日增只比较同帖连续两天最后一次读数", () => {
+  const dir = mkdtempSync(join(tmpdir(), "auspex-trends-")),
+    file = join(dir, "test.db");
+  const store = new Store(file);
+  try {
+    const put = store.db.prepare("INSERT INTO note_like_samples VALUES(?,?,?,?,?)");
+    for (const [id, d, v] of [
+      ["a", 8, "99"],
+      ["a", 10, "100"],
+      ["a", 11, "115"],
+      ["b", 10, "99"],
+      ["c", 11, "85"],
+    ])
+      put.run(id, "林里", "林里", "2026-12-" + String(d).padStart(2, "0") + "T02:00:00Z", v);
+    put.run("a", "林里", "林里", "2026-12-10T07:00:00Z", "110");
+    assert.deepEqual(readBrandBoard(end, file).likeDays, [
+      { brand: "林里", date: end, change: 5, paired: 1, approx: 0 },
+    ]);
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("粉丝精度范围按一致显示规则估计，保留下限和混合精度", async () => {
+  const { precisionChange } = await import("../lib/archive/xhs-metrics.ts");
+  assert.deepEqual(precisionChange("12.9万", "13.0万"), { delta: 1000, low: 1, high: 1999 });
+  assert.deepEqual(precisionChange("81.2万", "812,400"), { delta: 400, low: -599, high: 900 });
+  assert.equal(precisionChange("12万+", "13万"), null);
+});

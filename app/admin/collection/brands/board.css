@@ -817,3 +817,169 @@
   outline: 2px solid #1976b9;
   outline-offset: -2px;
 }
+
+.xb .trend-view {
+  display: grid;
+  gap: 14px;
+}
+.xb .trend-controls,
+.xb .trend-choices,
+.xb .trend-options,
+.xb .trend-mark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.xb .trend-controls {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+}
+.xb .trend-choices button,
+.xb .trend-options select {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.xb .trend-choices [aria-pressed="true"] {
+  background: #e5f2fc;
+  color: var(--blue);
+  border-color: #408abe;
+}
+.xb .trend-mark {
+  display: inline-flex;
+  font-weight: 650;
+  gap: 5px;
+}
+.xb .trend-mark i,
+.xb .trend-mark img {
+  width: 22px;
+  height: 22px;
+  background: #dceaf2;
+  color: #234c70;
+  border-radius: 7px;
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  font-size: 12px;
+  font-style: normal;
+}
+.xb .trend-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+}
+.xb .trend-readings > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  background: #ffffffd9;
+  border: 1px solid var(--line);
+  border-top: 3px solid;
+  border-radius: 12px;
+}
+.xb .trend-readings strong {
+  font-size: 23px;
+}
+.xb .trend-plot header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.xb .trend-plot svg {
+  width: 100%;
+  display: block;
+  min-height: 84px;
+  overflow: visible;
+}
+.xb .trend-plot text {
+  fill: var(--muted);
+  font: 10px system-ui;
+}
+.xb .trend-plot [role="button"] {
+  cursor: pointer;
+}
+.xb .signal-strip {
+  gap: 4px;
+}
+.xb .signal-strip button {
+  font-size: 12px;
+}
+.xb .daily {
+  margin-bottom: 12px;
+}
+.xb .daily-grid small:has(.trend-mark) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.xb .patrol-status summary {
+  max-width: 100%;
+}
+.xb .trend-options select {
+  font-size: 13px;
+}
+.xb .trend-plot svg:focus-visible {
+  outline: 2px solid var(--blue);
+}
+@media (max-width: 760px) {
+  .xb .daily-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .xb .daily-grid button {
+    padding: 8px;
+  }
+  .xb .daily-grid button:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .xb .daily-grid .trend-mark i {
+    width: 16px;
+    height: 16px;
+  }
+  .xb .patrol-status summary {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .xb .trend-plot {
+    padding: 10px;
+  }
+  .xb .trend-plot svg {
+    min-height: 65px;
+  }
+  .xb .trend-options {
+    row-gap: 8px;
+  }
+  .xb .trend-choices button {
+    padding: 4px 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xb *,
+  .xb *::before,
+  .xb *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.xb .pitch-group {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.xb .pitch-group > h3 {
+  font-size: 16px;
+}
+.xb .comment-stack {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  gap: 1px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0;
+}

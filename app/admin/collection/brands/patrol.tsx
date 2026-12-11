@@ -5,20 +5,14 @@ import {
   Gift,
   Heart,
   MessageCircle,
-  Radar,
   Sparkles,
   Star,
   Thermometer,
   Layers3,
 } from "lucide-react";
 import type { Board, Note } from "../../../../lib/archive/xhs-board";
-import {
-  ageDays,
-  freshness,
-  interaction,
-  shDay,
-  signals,
-} from "../../../../lib/archive/xhs-metrics";
+import { ageDays, freshness, shDay, signals } from "../../../../lib/archive/xhs-metrics";
+import { BrandMark } from "./trend";
 import { CheckStatus } from "./briefing";
 
 export function PatrolStatus({ board }: { board: Board }) {
@@ -47,6 +41,17 @@ export function PatrolStatus({ board }: { board: Board }) {
             额度 {board.opens}/{board.quota}
           </span>
         )}
+        {run && <span>推送 {run.pushed} 篇</span>}
+        {board.latestOther && (!run || board.latestOther.start > run.start) && (
+          <span>
+            {board.latestOther.mode === "history-recovery" ? "随后补录" : "随后采集"}{" "}
+            {new Date(board.latestOther.start).toLocaleTimeString("zh-CN", {
+              timeZone: "Asia/Shanghai",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
+        )}
         {!!run?.failed && <b>{run.failed} 个异常</b>}
       </summary>
       <CheckStatus board={board} />
@@ -73,6 +78,7 @@ const isCampaign = (n: Note) =>
   signals(n).some((s) => ["产品上新", "联名合作", "周边文创"].includes(s));
 
 export function Patrol({
+  avatars,
   arrivals,
   notes,
   end,
@@ -85,6 +91,7 @@ export function Patrol({
   sort,
   sortBy,
 }: {
+  avatars: Record<string, string>;
   arrivals: string[];
   notes: Note[];
   end: string;
@@ -97,8 +104,8 @@ export function Patrol({
   sort: string;
   sortBy: (v: string) => void;
 }) {
-  const [picked, setPicked] = useState("");
-  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+
   const [limit, setLimit] = useState(12);
   const labelDate = (n: Note) => (seen ? n.at : n.published!);
   const within = (t: string) => {
@@ -116,20 +123,6 @@ export function Patrol({
   const delta = published.length - previous;
   const high = rows.filter((n) => (scores.get(n.id) ?? 0) >= 1.5);
   const campaigns = rows.filter(isCampaign);
-  const dayKeys = Array.from({ length: days }, (_, i) =>
-    new Date(Date.parse(end) + (i - days + 1) * 86400000).toISOString().slice(0, 10),
-  );
-  const buckets = new Map<string, Note[]>();
-  function put(k: string, n: Note) {
-    const group = buckets.get(k);
-    if (group) group.push(n);
-    else buckets.set(k, [n]);
-  }
-  for (const n of rows) put(n.brand + "/" + shDay(labelDate(n)), n);
-  for (const n of late) put(n.brand + "/late", n);
-  const brands = Array.from(new Set([...rows, ...late].map((n) => n.brand))).sort(
-    (a, b) => Number(b === "林里") - Number(a === "林里") || a.localeCompare(b, "zh-CN"),
-  );
   const value = (n: Note) =>
     sort === "comments"
       ? (n.comments ?? -1)
@@ -141,6 +134,7 @@ export function Patrol({
   const feed = (
     tile === "new" ? published : tile === "high" ? high : tile === "campaign" ? campaigns : rows
   )
+    .filter((n) => !filter || signals(n).includes(filter))
     .slice()
     .sort(
       (a, b) =>
@@ -150,16 +144,8 @@ export function Patrol({
         ) ||
         a.id.localeCompare(b.id),
     );
-  const selected = buckets.get(picked);
-  const added = new Set(arrivals);
-  const newCount = feed.filter((n) => added.has(n.id)).length;
-  function openGroup(k: string, list: Note[]) {
-    if (list.length === 1) {
-      inspect(list[0]);
-      return;
-    }
-    setPicked(picked === k ? "" : k);
-  }
+  const added = new Set(arrivals),
+    newCount = feed.filter((n) => added.has(n.id)).length;
   const metrics = [
     {
       key: "new",
@@ -210,76 +196,17 @@ export function Patrol({
           </button>
         ))}
       </section>
-      <section className="xb-panel patrol-radar">
-        <div className="panel-title">
-          <h2>
-            <Radar size={18} />
-            竞品雷达
-          </h2>
-          <small>气泡越大，互动越多 · 绿圈为早期偏高</small>
-          <button className="radar-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? "收起" : "展开"}
+      <div className="trend-choices signal-strip" aria-label="按信号筛选">
+        {Array.from(new Set(rows.flatMap(signals))).map((t) => (
+          <button
+            key={t}
+            aria-pressed={filter === t}
+            onClick={() => setFilter(filter === t ? "" : t)}
+          >
+            {t} · {rows.filter((n) => signals(n).includes(t)).length}
           </button>
-        </div>
-        <div className={"lane-wrap" + (open ? " expanded" : "")}>
-          <div className="lane-chart" style={{ "--days": days } as CSSProperties}>
-            {brands.map((b) => (
-              <div className="patrol-lane" key={b} style={{ "--brand": color(b) } as CSSProperties}>
-                <strong>{b}</strong>
-                {dayKeys.map((d) => {
-                  const k = b + "/" + d,
-                    group = buckets.get(k);
-                  if (!group) return <span className="lane-cell" key={d} />;
-                  const strength = Math.max(...group.map((n) => interaction(n) ?? 0));
-                  const size = Math.min(32, 13 + Math.log10(1 + strength) * 4);
-                  return (
-                    <span className="lane-cell" key={d}>
-                      <button
-                        className={
-                          "lane-dot" +
-                          (group.some((n) => (scores.get(n.id) ?? 0) >= 1.5) ? " high" : "")
-                        }
-                        style={{ width: size, height: size }}
-                        aria-label={b + " " + d + " " + group.length + " 篇"}
-                        onClick={() => openGroup(k, group)}
-                      >
-                        {group.length > 1 ? group.length : ""}
-                      </button>
-                    </span>
-                  );
-                })}
-                <span className="late-cell">
-                  {buckets.has(b + "/late") && (
-                    <button
-                      onClick={() => openGroup(b + "/late", buckets.get(b + "/late")!)}
-                      aria-label={b + "补录待核"}
-                    >
-                      {buckets.get(b + "/late")!.length}
-                    </button>
-                  )}
-                </span>
-              </div>
-            ))}
-            <div className="patrol-axis">
-              <b>{seen ? "收录日" : "发布日"}</b>
-              {dayKeys.map((d, i) => (
-                <span key={d}>{days === 7 || i % 5 === 0 || i === days - 1 ? d.slice(5) : ""}</span>
-              ))}
-              <b>补录·待核</b>
-            </div>
-          </div>
-          {!brands.length && <p className="empty">这段时间暂无动态。</p>}
-          {selected && (
-            <div className="group-notes">
-              {selected.map((n) => (
-                <button key={n.id} onClick={() => inspect(n)}>
-                  {n.brand}《{n.title}》 ↗
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+        ))}
+      </div>
       <section className="patrol-feed">
         <div className="panel-title">
           <h2>
@@ -316,7 +243,7 @@ export function Patrol({
                 <strong>{n.title}</strong>
               </div>
               <div className="patrol-foot">
-                <b>{n.brand}</b>
+                <BrandMark name={n.brand} avatars={avatars} />
                 <span>
                   <Heart />
                   {fmt(n.likes)} <Star />
@@ -334,6 +261,14 @@ export function Patrol({
           </button>
         )}
       </section>
+      <details className="xb-panel">
+        <summary>补录与日期待核 · {late.length} 篇</summary>
+        {late.slice(0, 20).map((n) => (
+          <button className="pitch-source" key={n.id} onClick={() => inspect(n)}>
+            {n.brand}《{n.title}》 · {freshness(n, end)}
+          </button>
+        ))}
+      </details>
     </div>
   );
 }
