@@ -38,6 +38,43 @@ export async function saveAvatar(
   await writeFile(join(dir, "avatars", hash + ".png"), bytes, { mode: 0o600 });
   db.prepare("INSERT OR REPLACE INTO brand_avatars VALUES(?,?,?)").run(brand, hash, at);
 }
+export async function visibleComments(page: Page) {
+  const selector = [
+    ".comments-container .comment-item .content",
+    ".comments-container .comment-inner-container .content",
+    ".comments-container .comment-item .note-text",
+    ".parent-comment .comment-item > .right .content",
+  ].join(", ");
+  const elements = page.locator(selector);
+  // Comments hydrate after the note. Wait on this page without scrolling or reopening it.
+  await elements
+    .first()
+    .waitFor({ state: "visible", timeout: 2200 })
+    .catch(() => {});
+  const texts = await elements.evaluateAll((nodes) =>
+    nodes
+      .filter((el) => {
+        if (
+          !(el instanceof HTMLElement) ||
+          !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+        )
+          return false;
+        if (nodes.some((other) => other !== el && other.contains(el))) return false;
+        const r = el.getBoundingClientRect();
+        const left = Math.max(0, r.left),
+          right = Math.min(innerWidth, r.right);
+        const top = Math.max(0, r.top),
+          bottom = Math.min(innerHeight, r.bottom);
+        if (left >= right || top >= bottom) return false;
+        const visible = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        return visible !== null && el.contains(visible);
+      })
+      .slice(0, 20)
+      .map((el) => (el as HTMLElement).innerText),
+  );
+  return texts.map(cleanComment).filter(Boolean);
+}
+
 export async function classifyVisible(
   page: Page,
   db: DatabaseSync,
@@ -47,24 +84,12 @@ export async function classifyVisible(
 ) {
   if (db.prepare("SELECT 1 FROM comment_batches WHERE note_id=? AND state='done'").get(id)) return;
   const at = new Date().toISOString();
-  const texts = (
-    await page
-      .locator(
-        ".parent-comment .comment-item > .right .content, .comments-container .comment-item .content",
-      )
-      .evaluateAll((nodes) =>
-        nodes
-          .filter((el) => {
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
-          })
-          .slice(0, 20)
-          .map((el) => el.textContent || ""),
-      )
-  )
-    .map(cleanComment)
-    .filter(Boolean);
-  if (!texts.length) return;
+  const texts = await visibleComments(page);
+  if (!texts.length) {
+    // Preserve an existing pending classification for its next scheduled attempt.
+    db.prepare("INSERT OR IGNORE INTO comment_batches VALUES(?,'no_visible',?)").run(id, at);
+    return;
+  }
   db.prepare("INSERT OR REPLACE INTO comment_batches VALUES(?,'pending',?)").run(id, at);
   const r = await fetch(cfg.ingestUrl + "/comment-categories", {
     method: "POST",

@@ -68,3 +68,28 @@ test("高频词只保留预定义产品词汇，每条评论内去重", () => {
     { term: "杯套", count: 1 },
   ]);
 });
+
+test("在同一页等首屏评论加载，跳过折叠、遮挡和屏外文本", async () => {
+  const { chromium } = await import("playwright");
+  const { visibleComments } = await import("../src/trend-capture.ts");
+  const browser = await chromium.launch({
+    channel: "chrome",
+    executablePath: process.env.CHROME_PATH || undefined,
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+    await page.setContent('<div class="comments-container"></div>');
+    await page.evaluate(() => {
+      setTimeout(() => {
+        document.querySelector(".comments-container")!.innerHTML =
+          '<div class="comment-item"><div class="content"><span class="note-text">@顾客 能少冰吗</span></div></div>' +
+          '<div class="comment-item" style="visibility:hidden"><div class="content">不可见</div></div>' +
+          '<div class="comment-item" style="position:absolute;top:800px"><div class="content">屏外</div></div>';
+      }, 100);
+    });
+    assert.deepEqual(await visibleComments(page), ["能少冰吗"]);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+  } finally {
+    await browser.close();
+  }
+});
