@@ -82,6 +82,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
       if (lastCount) persist?.recordFollowers(profileId, acc.entityId, acc.brand, nowIso(), lastCount);
       if (!res.value) {
         summary.accountsFailed++;
+        persist?.db.prepare("INSERT OR IGNORE INTO run_unread_brands(run_id,brand) VALUES(?,?)").run(runId, acc.brand);
         const dir = await snapshot(cfg, page, `${acc.entityId}-empty`);
         console.log(`${acc.brand}：主页上没读到笔记，已存快照 ${dir}`);
         continue;

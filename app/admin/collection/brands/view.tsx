@@ -27,10 +27,10 @@ import {
   signals,
 } from "../../../../lib/archive/xhs-metrics";
 import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
-import { DailyBrief } from "./briefing";
+import { DailyBrief, PatrolStatus } from "./briefing";
 import { noteStyle } from "./note-style";
 import { Trend } from "./trend";
-import { Patrol, PatrolStatus } from "./patrol";
+import { Patrol } from "./patrol";
 import { useBoardLocation, updateBoardLocation } from "./board-url";
 import type { Board, Note, Sample } from "../../../../lib/archive/xhs-board";
 import "./board.css";

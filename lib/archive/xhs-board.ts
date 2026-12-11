@@ -64,6 +64,7 @@ export type Board = {
   end: string;
   asOf: number;
   todayRuns: Run[];
+  unreadBrands: Record<string, string[]>;
   guardCount: number | null;
   avatars: Record<string, string>;
   likeDays: { brand: string; date: string; change: number; paired: number; approx: number }[];
@@ -175,6 +176,16 @@ export function readBrandBoard(
           .all(todayStart, stop)
           .map((x) => ({ ...x }) as Run)
       : [];
+    const unreadBrands: Record<string, string[]> = {};
+    if (hasRuns && tables.has("run_unread_brands")) {
+      const rows = db
+        .prepare(
+          `SELECT r.started_at, m.brand FROM run_unread_brands m JOIN runs r ON r.id=m.run_id
+        WHERE (r.started_at>=? AND r.started_at<?) OR r.started_at=? ORDER BY m.brand`,
+        )
+        .all(todayStart, stop, scheduled?.start ?? "");
+      for (const row of rows) (unreadBrands[String(row.started_at)] ??= []).push(String(row.brand));
+    }
     const guardCount = hasRuns
       ? Number(
           db
@@ -236,6 +247,7 @@ export function readBrandBoard(
       end,
       asOf: Math.min(Date.now(), until - 1),
       todayRuns,
+      unreadBrands,
       guardCount,
       likeDays,
       commentDays,

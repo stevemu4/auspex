@@ -63,6 +63,7 @@ export class Store {
         accounts_ok INTEGER NOT NULL DEFAULT 0, accounts_failed INTEGER NOT NULL DEFAULT 0,
         new_notes INTEGER NOT NULL DEFAULT 0, pushed INTEGER NOT NULL DEFAULT 0, error TEXT
       );
+      CREATE TABLE IF NOT EXISTS run_unread_brands(run_id INTEGER NOT NULL,brand TEXT NOT NULL,PRIMARY KEY(run_id,brand));
       CREATE TABLE IF NOT EXISTS xhs_quota(id INTEGER PRIMARY KEY CHECK(id=1), daily_limit INTEGER NOT NULL CHECK(daily_limit>=0));
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);

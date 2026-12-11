@@ -107,6 +107,7 @@ test("最近定时巡检独立于补录；快照按该轮边界与账号读取�
       pushed: 11,
       error: null,
     });
+    db.db.prepare("INSERT INTO run_unread_brands VALUES(?,?)").run(run, "测试官号");
     db.startRun("history-recovery", "2026-12-11T07:45:00.000Z");
     const save = (c, t) => db.recordFollowers(c.repeat(24), c, c, t, "12.9万");
     save("a", "2026-09-02T00:00:00Z");
@@ -116,6 +117,9 @@ test("最近定时巡检独立于补录；快照按该轮边界与账号读取�
     save("b", "2026-12-11T07:28:00Z");
     const board = readBrandBoard(end, file);
     assert.equal(board.scheduled.ok, 13);
+    assert.deepEqual(board.unreadBrands[board.scheduled.start], ["测试官号"]);
+    db.db.exec("DROP TABLE run_unread_brands");
+    assert.deepEqual(readBrandBoard(end, file).unreadBrands, {});
     assert.equal(board.latestOther.mode, "history-recovery");
     assert.equal(board.sampleCount, 1);
     assert.equal(board.samples.filter((s) => s.profile === "a".repeat(24)).length, 2);

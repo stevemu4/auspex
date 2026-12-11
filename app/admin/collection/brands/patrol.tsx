@@ -1,7 +1,6 @@
 import { noteStyle } from "./note-style";
 import { useState, type CSSProperties } from "react";
 import {
-  Activity,
   Flame,
   Gift,
   Heart,
@@ -11,55 +10,9 @@ import {
   Thermometer,
   Layers3,
 } from "lucide-react";
-import type { Board, Note } from "../../../../lib/archive/xhs-board";
+import type { Note } from "../../../../lib/archive/xhs-board";
 import { ageDays, freshness, shDay, signals } from "../../../../lib/archive/xhs-metrics";
 import { BrandMark } from "./trend";
-import { CheckStatus } from "./briefing";
-
-export function PatrolStatus({ board }: { board: Board }) {
-  const run = board.scheduled;
-  const time = run
-    ? new Date(run.start).toLocaleTimeString("zh-CN", {
-        timeZone: "Asia/Shanghai",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
-  return (
-    <details className="patrol-status">
-      <summary>
-        <Activity size={15} />
-        <strong>{time} 定时巡检</strong>
-        <span>
-          {board.receipt
-            ? run?.ok + "/" + board.receipt.totalAccounts
-            : run
-              ? run.ok + " 个成功"
-              : "暂无回执"}
-        </span>
-        {board.opens !== null && board.quota !== null && (
-          <span>
-            额度 {board.opens}/{board.quota}
-          </span>
-        )}
-        {run && <span>推送 {run.pushed} 篇</span>}
-        {board.latestOther && (!run || board.latestOther.start > run.start) && (
-          <span>
-            {board.latestOther.mode === "history-recovery" ? "随后补录" : "随后采集"}{" "}
-            {new Date(board.latestOther.start).toLocaleTimeString("zh-CN", {
-              timeZone: "Asia/Shanghai",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-        )}
-        {!!run?.failed && <b>{run.failed} 个异常</b>}
-      </summary>
-      <CheckStatus board={board} />
-    </details>
-  );
-}
-
 const palette: Record<string, string> = {
   林里: "#ae8013",
   蜜雪冰城: "#bd4546",
