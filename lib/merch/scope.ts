@@ -12,9 +12,10 @@ const dataset = "auspex-tea-history-2024-2025";
 export function merchVisibility({ canEdit, policy }: MerchAccess) {
   const selected = canEdit || policy?.selection === "all" ? null : new Set(policy?.caseIds);
   const decisions = new Map<string, boolean>();
-  function visible(record: Pick<MerchItem, "brand" | "caseId">) {
+  function visible(record: Pick<MerchItem, "brand" | "caseId" | "archiveCaseId">) {
     if (inactiveBrand(record.brand)) return false;
     if (!selected) return true;
+    if (record.archiveCaseId) return selected.has(record.archiveCaseId);
     if (!decisions.has(record.caseId)) {
       // Match the stable case ID produced by the archive table importer.
       const digest = createHash("sha256").update(`${dataset}:${record.caseId}`).digest("hex");

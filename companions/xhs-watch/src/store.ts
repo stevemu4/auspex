@@ -52,6 +52,11 @@ export class Store {
       );
       CREATE INDEX IF NOT EXISTS notes_account ON notes(account);
       CREATE INDEX IF NOT EXISTS notes_status ON notes(push_status);
+      CREATE TABLE IF NOT EXISTS profile_samples(
+        profile_id TEXT NOT NULL, account TEXT NOT NULL, brand TEXT NOT NULL, at TEXT NOT NULL,
+        followers_raw TEXT NOT NULL, PRIMARY KEY(profile_id, at)
+      );
+      CREATE INDEX IF NOT EXISTS profile_samples_at ON profile_samples(at);
       CREATE TABLE IF NOT EXISTS runs(
         id INTEGER PRIMARY KEY AUTOINCREMENT, started_at TEXT NOT NULL, finished_at TEXT, mode TEXT NOT NULL,
         accounts_ok INTEGER NOT NULL DEFAULT 0, accounts_failed INTEGER NOT NULL DEFAULT 0,
@@ -66,6 +71,12 @@ export class Store {
     }
   }
   close() { this.db.close(); }
+
+  recordFollowers(profileId: string, account: string, brand: string, at: string, raw: string) {
+    if (!/^[a-f0-9]{24}$/.test(profileId) || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:万|亿|[wW])?\+?$/.test(raw) || raw.length > 22) return;
+    this.db.prepare('INSERT OR IGNORE INTO profile_samples(profile_id,account,brand,at,followers_raw) VALUES(?,?,?,?,?)')
+      .run(profileId, account, brand, at, raw);
+  }
 
   hasNote(noteId: string): boolean {
     return !!this.db.prepare('SELECT 1 FROM notes WHERE note_id = ?').get(noteId);

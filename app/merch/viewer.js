@@ -31,7 +31,10 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
   const labelEntity = (r) => r.entity || "未注明合作对象";
   const termOf = (r, mode) => (mode === "form" ? r.form : labelEntity(r));
   const records = new Map(rows.map((r) => [r.rowId, r]));
-  const dateOf = (r) => r.date || [r.year, String(r.month).padStart(2, "0")].join("-");
+  const dateOf = (r) =>
+    r.date || (r.month ? [r.year, String(r.month).padStart(2, "0")].join("-") : String(r.year));
+  const years = unique(rows.map((r) => r.year)).sort((a, b) => b - a);
+  const period = years.length > 1 ? `${years.at(-1)}—${years[0]}` : String(years[0] ?? "");
   const sorted = [...rows].sort(
     (a, b) =>
       sortText(dateOf(b), dateOf(a)) || sortText(a.brand, b.brand) || sortText(a.title, b.title),
@@ -239,7 +242,7 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
       .join("");
   const selectors = {
     brand: ["全部茶饮品牌", unique(rows.map((r) => r.brand)).sort(sortText)],
-    year: ["全部年份", ["2025", "2024"]],
+    year: ["全部年份", years.map(String)],
     kind: ["全部物料性质", kinds],
     role: ["全部对象类型", roles.filter((v) => rows.some((r) => r.entityType === v))],
   };
@@ -251,6 +254,8 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
       render();
     });
   }
+  el("period").textContent = period;
+  el("period").hidden = !period;
   el("metrics").innerHTML = [
     [stats.brands, "个品牌"],
     [stats.coveredCases, "个项目"],
@@ -711,10 +716,15 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
       " 个项目。能从画面辨认出的 " +
       imageItems +
       " 条物品记录可在物品名称旁直接看图。同一套组的合照可以对应多件物品。品牌手册、海报和报道中的图片均注明出处；仅能确认活动场景或主视觉时标为“项目配图”。</p>";
+    const coverage = period ? `当前可查看的 ${esc(period)} 年档案涵盖 ` : "当前可查看的档案涵盖 ";
+    const checkedThrough = catalog.checkedThrough
+      ? `<p>资料核对截至 ${esc(catalog.checkedThrough)}。收录依据来自案例库及可回查的公开资料。</p>`
+      : "";
     showDialog(
       "收录说明",
       aboutPhotos +
-        "<h3>这份档案覆盖到哪里？</h3><p>当前可查看的 2024—2025 年档案涵盖 " +
+        "<h3>这份档案覆盖到哪里？</h3><p>" +
+        coverage +
         stats.brands +
         " 个茶饮品牌、" +
         stats.coveredCases +
@@ -722,7 +732,9 @@ export function mountMerchViewer(root, catalog, photoList, styles) {
         stats.rows +
         " 条记录、" +
         stats.forms +
-        " 个细分品类。</p><h3>如何理解一条记录？</h3><p>同一项目的一件具名物品或一个具名套组占一条。若来源只写“镭射票（13款）”，清单保留为一条并注明款数。套组内有名称和依据的组件也可单独索引，领取时需看“获得方式”。同款在不同项目出现，各自留档。</p><p>" +
+        " 个细分品类。</p>" +
+        checkedThrough +
+        "<h3>如何理解一条记录？</h3><p>同一项目的一件具名物品或一个具名套组占一条。若来源只写“镭射票（13款）”，清单保留为一条并注明款数。套组内有名称和依据的组件也可单独索引，领取时需看“获得方式”。同款在不同项目出现，各自留档。</p><p>" +
         esc(counts) +
         "。杯套、纸袋等随饮包材，以及门店陈列、数字权益，可以通过“物料性质”单独筛选。</p><h3>日期、对象和条件怎样读？</h3><p>案例卡上的日期来自原项目。单件物品的开售或领取日期可能不同，来源有说明时可在该物品的条件或备注中查看。只显示年月时，项目的具体日期待核。作品角色、自有 IP、合作品牌、人物和文化项目都保留各自的类型，联合署名按原记录展示。购买、领取或投放渠道只填写能落到本品的公开信息，计划和预售按原文表述。</p><p>本档案统计有证据的物品记录。销量、售罄、成本与消费者偏好需要另取证据。</p><h3>从哪里开始查？</h3><p>已定 IP，可从对象页查看其项目及物品；已定物品，可从品类页反查做过的品牌和 IP。“导出当前结果”包含所选对象或品类在当前筛选下的所有页。</p>",
     );

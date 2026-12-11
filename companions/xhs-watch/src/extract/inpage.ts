@@ -94,7 +94,11 @@ export const PROFILE_FN = String.raw`function (window, document) {
     }
   }
   const loggedIn = user && typeof unref(user.loggedIn) === 'boolean' ? unref(user.loggedIn) : null;
-  return { hasState: !!st, loggedIn, notes: out };
+  const metric = Array.from(document.querySelectorAll('.user-interactions .shows'))
+    .find(el => (el.textContent || '').trim() === '粉丝');
+  const followers = metric && metric.parentElement && metric.parentElement.querySelector('.count');
+  const path = new URL(window.location.href).pathname;
+  return { hasState: !!st, loggedIn, notes: out, profileId: path.split('/')[3] || '', followersRaw: followers ? followers.textContent.trim() : null };
 }`;
 
 /** 笔记详情 */
@@ -138,7 +142,7 @@ export const NOTE_FN = String.raw`function (window, document, noteId) {
   };
 }`;
 
-export interface ProfileResult { hasState: boolean; loggedIn: boolean | null; notes: { noteId: string; title: string; sticky: boolean; likes: string | null; href: string | null; source: 'state' | 'dom' }[] }
+export interface ProfileResult { profileId: string; followersRaw: string | null; hasState: boolean; loggedIn: boolean | null; notes: { noteId: string; title: string; sticky: boolean; likes: string | null; href: string | null; source: 'state' | 'dom' }[] }
 export interface NoteResult {
   source: 'state' | 'dom'; title: string; desc: string; timeMs: unknown; lastUpdateMs: unknown; dateText: string; ipLocation: string;
   tags: string[]; images: string[]; likes: string | null; collects: string | null; comments: string | null; author: string; type: string;

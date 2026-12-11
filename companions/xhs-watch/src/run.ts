@@ -66,11 +66,15 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     for (const [i, acc] of shuffled.entries()) {
       if (summary.aborted) break;
       if (i > 0) await pause(20, 60);
+      let lastCount: string | null = null;
+      const profileId = new URL(acc.profileUrl).pathname.split('/')[3];
       const res = await openAndWait<ProfileResult>(page, acc.profileUrl, async () => {
         const r = await readProfile(page);
+        if (r.profileId === profileId && r.followersRaw) lastCount = r.followersRaw;
         return r.notes.length ? r : null;
       }, 30_000, opts.profileDwellMs);
       if (res.guard !== 'ok') { await stop(res.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', page, acc.entityId); break; }
+      if (lastCount) persist?.recordFollowers(profileId, acc.entityId, acc.brand, nowIso(), lastCount);
       if (!res.value) {
         summary.accountsFailed++;
         const dir = await snapshot(cfg, page, `${acc.entityId}-empty`);

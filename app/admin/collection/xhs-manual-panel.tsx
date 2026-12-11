@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCw, SlidersHorizontal } from "lucide-react";
 import { BeijingClock, DashboardCalendar } from "./dashboard-calendar";
@@ -173,6 +174,7 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
       <div className={s.mainPane}>
         <header className={s.paneTitle}>
           <h2>采集总览</h2>
+          <Link href="/admin/collection/brands">品牌官号看板 →</Link>
           <button className={s.refresh} aria-label="刷新巡检状态" onClick={() => void load()}>
             <RotateCw size={17} />
           </button>

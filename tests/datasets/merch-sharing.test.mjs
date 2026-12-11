@@ -42,7 +42,20 @@ test("the full workbook is available to full archive readers and editors only", 
   ]) {
     const view = projectMerch(catalog, pictures, access);
     assert.equal(view.fullDownload, true);
-    assert.equal(view.photos.length, 175);
-    assert.equal(view.catalog.rows.length, 670);
+    assert.equal(view.photos.length, pictures.length);
+    assert.equal(view.catalog.rows.length, catalog.stats.rows);
+    assert.deepEqual([...new Set(view.catalog.rows.map((r) => r.year))].sort(), [2024, 2025, 2026]);
   }
+});
+
+test("archive-linked merchandise and its image use the same selected case ID", () => {
+  const row = catalog.rows.find((item) => item.year === 2026 && item.name === "伊利丹鸭");
+  assert.ok(row);
+  const access = { canEdit: false, policy: { selection: "selected", caseIds: [row.caseId] } };
+  const view = projectMerch(catalog, pictures, access);
+  assert.ok(view.catalog.rows.includes(row));
+  assert.ok(view.photos.some((photo) => photo.itemNames.includes(row.name)));
+  assert.equal(view.fullDownload, false);
+  assert.ok(view.catalog.rows.every((item) => item.caseId === row.caseId));
+  assert.ok(view.photos.every((photo) => photo.caseId === row.caseId));
 });

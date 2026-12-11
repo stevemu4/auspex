@@ -1,6 +1,7 @@
 export interface MerchItem {
   rowId: string;
   caseId: string;
+  archiveCaseId?: string;
   name: string;
   form: string;
   kind: string;
@@ -20,6 +21,7 @@ export interface MerchItem {
 
 export interface MerchCatalog {
   rows: readonly MerchItem[];
+  checkedThrough?: string;
   stats: {
     brands: number;
     coveredCases: number;
@@ -35,6 +37,7 @@ export interface MerchCatalog {
 export interface MerchPicture {
   id: string;
   caseId: string;
+  archiveCaseId?: string;
   itemNames: readonly string[];
   caption: string;
   credit: string;
