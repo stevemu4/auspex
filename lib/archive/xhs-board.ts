@@ -93,7 +93,7 @@ export function readBrandBoard(
   const monthStart = new Date(end.slice(0, 7) + "-01T00:00:00Z");
   monthStart.setUTCMonth(monthStart.getUTCMonth() - 1);
   const start = new Date(
-    Math.min(until - 30 * 86400000, monthStart.getTime() - 8 * 3600000),
+    Math.min(until - 60 * 86400000, monthStart.getTime() - 8 * 3600000),
   ).toISOString();
   const stop = new Date(until).toISOString();
   try {

@@ -7,7 +7,7 @@ import {
   CalendarDays,
   ChevronRight,
   Layers3,
-  LayoutDashboard,
+  Radar,
   ListFilter,
   Megaphone,
   NotebookPen,
@@ -26,7 +26,8 @@ import {
   signals,
 } from "../../../../lib/archive/xhs-metrics";
 import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
-import { CheckStatus, DailyBrief, Radar } from "./briefing";
+import { DailyBrief } from "./briefing";
+import { Patrol, PatrolStatus } from "./patrol";
 import { useBoardLocation, updateBoardLocation } from "./board-url";
 import type { Board, Note, Sample } from "../../../../lib/archive/xhs-board";
 import "./board.css";
@@ -170,7 +171,7 @@ function FanPanel({
   );
 }
 const rooms = [
-  { id: "overview", name: "运营总览", icon: LayoutDashboard },
+  { id: "overview", name: "今日巡盘", icon: Radar },
   { id: "weekly", name: "每周选题会", icon: NotebookPen },
   { id: "campaign", name: "上新与联名", icon: Layers3 },
   { id: "month", name: "月度复盘", icon: BarChart3 },
@@ -403,12 +404,14 @@ function Evidence({
   );
 }
 export default function BoardView({
+  arrivals = [],
   board,
   canViewHistory = false,
 }: {
   board: Board;
   canViewHistory?: boolean;
   history?: boolean;
+  arrivals?: string[];
 }) {
   const { params, update, closeNote } = useBoardLocation();
   const room: Room = rooms.find((r) => r.id === params.get("room"))?.id ?? "overview";
@@ -419,7 +422,7 @@ export default function BoardView({
     id = params.get("note") || "",
     peer = params.get("peer") || "";
   const month = params.get("month") === "cur" ? "cur" : "prev",
-    days = params.get("days") === "7" ? 7 : 30,
+    days = params.get("days") === "7" || (!params.has("days") && room === "overview") ? 7 : 30,
     order = params.get("sort") || "latest";
   const basis = params.get("basis") === "seen" ? "seen" : "published";
   const [limit, setLimit] = useState(8);
@@ -446,7 +449,13 @@ export default function BoardView({
   };
   const go = (next: Room) => {
     setLimit(8);
-    update({ ...emptyFilters, room: next, days: next === "weekly" ? "7" : "30", sort: "latest" });
+    update({
+      ...emptyFilters,
+      room: next,
+      tile: "",
+      days: next === "weekly" || next === "overview" ? "7" : "30",
+      sort: "latest",
+    });
   };
   const selectNote = (n: Note) => update({ note: n.id }, !id);
   const currentMonth = board.end.slice(0, 7),
@@ -455,8 +464,7 @@ export default function BoardView({
     periodEnd = monthly && month === "prev" ? shift(currentMonth + "-01", -1) : board.end;
   const start = monthly ? periodEnd.slice(0, 7) + "-01" : shift(periodEnd, 1 - days);
   const brands = board.brands.slice().sort((a, b) => a.localeCompare(b, "zh-CN"));
-  const timestamp = (n: Note) =>
-    basis === "seen" || room === "weekly" || room === "overview" ? n.at : n.published;
+  const timestamp = (n: Note) => (basis === "seen" || room === "weekly" ? n.at : n.published);
   const period = board.notes.filter((n) => {
     const t = timestamp(n);
     return t && day(t) >= start && day(t) <= periodEnd;
@@ -594,9 +602,7 @@ export default function BoardView({
           <thead>
             <tr>
               <th>笔记 / 品牌</th>
-              <th>
-                {room === "overview" || room === "weekly" || basis === "seen" ? "收录日" : "发布日"}
-              </th>
+              <th>{room === "weekly" || basis === "seen" ? "收录日" : "发布日"}</th>
               <th>{order === "collects" ? "收藏" : order === "comments" ? "评论" : "互动"}</th>
               <th>品牌内倍数</th>
             </tr>
@@ -668,6 +674,12 @@ export default function BoardView({
   return (
     <main className="xb">
       <div className="workspace">
+        {room === "overview" && (
+          <header className="patrol-heading">
+            <h1>品牌官号看板</h1>
+            <PatrolStatus board={board} />
+          </header>
+        )}
         <nav className="board-tabs" aria-label="看板栏目">
           {rooms.map(({ id: r, icon: Icon, name }) => (
             <button key={r} aria-current={room === r ? "page" : undefined} onClick={() => go(r)}>
@@ -677,24 +689,26 @@ export default function BoardView({
           ))}
         </nav>
         <div className="canvas">
-          <header className="hero">
-            <div>
-              {canViewHistory && (
-                <Link
-                  className="history-link"
-                  prefetch={false}
-                  href="/admin/collection/brands/history"
-                >
-                  历史笔记与图片 ↗
-                </Link>
-              )}
-              <h1>{room === "overview" ? "竞品运营总览" : title}</h1>
-            </div>
-            <div className="period">
-              <CalendarDays size={15} />
-              {start.replaceAll("-", ".")} — {periodEnd.replaceAll("-", ".")}
-            </div>
-          </header>
+          {room !== "overview" && (
+            <header className="hero">
+              <div>
+                {canViewHistory && (
+                  <Link
+                    className="history-link"
+                    prefetch={false}
+                    href="/admin/collection/brands/history"
+                  >
+                    历史笔记与图片 ↗
+                  </Link>
+                )}
+                <h1>{title}</h1>
+              </div>
+              <div className="period">
+                <CalendarDays size={15} />
+                {start.replaceAll("-", ".")} — {periodEnd.replaceAll("-", ".")}
+              </div>
+            </header>
+          )}
           <div className="toolbar">
             <div className="tools">
               <ListFilter size={16} />
@@ -767,17 +781,61 @@ export default function BoardView({
                 ))}
               </div>
             )}
+            {room === "overview" && (
+              <div className="seg" aria-label="日期口径">
+                {(["published", "seen"] as const).map((v) => (
+                  <button
+                    key={v}
+                    aria-pressed={basis === v}
+                    onClick={() => update({ basis: v, date: "", tile: "" })}
+                  >
+                    {v === "seen" ? "按收录" : "按发布"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           {room === "overview" && (
             <>
-              <CheckStatus board={board} />
+              <Patrol
+                arrivals={arrivals}
+                key={[brand, days, basis].join("/")}
+                notes={board.notes.filter(
+                  (n) =>
+                    (!brand || n.brand === brand) &&
+                    (!topic || signals(n).includes(topic)) &&
+                    searchNote(n, query),
+                )}
+                seen={basis === "seen"}
+                end={board.end}
+                days={days}
+                scores={baseScores}
+                inspect={selectNote}
+                tile={params.get("tile") || ""}
+                changeTile={(tile) => update({ tile })}
+                sort={order}
+                sortBy={(sort) => update({ sort })}
+              />
+              {canViewHistory && (
+                <Link
+                  className="history-link"
+                  prefetch={false}
+                  href="/admin/collection/brands/history"
+                >
+                  历史笔记与图片 ↗
+                </Link>
+              )}
               <DailyBrief
-                notes={scoped}
+                notes={board.notes.filter(
+                  (n) =>
+                    (!brand || n.brand === brand) &&
+                    (!topic || signals(n).includes(topic)) &&
+                    searchNote(n, query),
+                )}
                 end={board.end}
                 scores={baseScores}
                 onInspect={selectNote}
               />
-              <Radar notes={scoped} days={days} end={board.end} onInspect={selectNote} />
             </>
           )}
           {room !== "overview" && room !== "weekly" && (

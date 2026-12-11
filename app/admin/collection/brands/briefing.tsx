@@ -1,6 +1,5 @@
-import { useState } from "react";
 import type { Board, Note, Run } from "../../../../lib/archive/xhs-board";
-import { ageDays, freshness, shDay, signals } from "../../../../lib/archive/xhs-metrics";
+import { freshness, shDay, signals } from "../../../../lib/archive/xhs-metrics";
 const clock = (s: string) =>
   new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
@@ -126,83 +125,5 @@ export function DailyBrief({
         </details>
       )}
     </section>
-  );
-}
-export function Radar({
-  notes,
-  end,
-  days,
-  onInspect,
-}: {
-  notes: Note[];
-  end: string;
-  days: number;
-  onInspect: (n: Note) => void;
-}) {
-  const [picked, setPicked] = useState("");
-  const buckets = new Map<string, Note[]>(),
-    brands = new Set<string>();
-  for (const n of notes) {
-    if (!n.published || ["历史补录", "发布时间待核", "疑似新发 · 待核"].includes(freshness(n, end)))
-      continue;
-    const age = ageDays(end, n.published);
-    if (age < 0 || age >= days) continue;
-    const key = n.brand + "/" + shDay(n.published);
-    const bucket = buckets.get(key) ?? [];
-    bucket.push(n);
-    buckets.set(key, bucket);
-    brands.add(n.brand);
-  }
-  const dates = Array.from({ length: days }, (_, i) =>
-    new Date(Date.parse(end) + (i - days + 1) * 86400000).toISOString().slice(0, 10),
-  );
-  return (
-    <details className="xb-panel radar">
-      <summary>
-        品牌发布节奏 · {brands.size} 个品牌 / {days} 天
-      </summary>
-      <p>按发布日聚合，点数字展开当天的全部笔记。</p>
-      <div className="radar-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>品牌</th>
-              {dates.map((d) => (
-                <th key={d}>{d.slice(-2)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...brands].map((b) => (
-              <tr key={b}>
-                <th>{b}</th>
-                {dates.map((d) => {
-                  const key = b + "/" + d,
-                    rows = buckets.get(key);
-                  return (
-                    <td key={d}>
-                      {rows && (
-                        <button
-                          aria-label={b + " " + d + " " + rows.length + " 篇"}
-                          aria-pressed={picked === key}
-                          onClick={() => setPicked(key)}
-                        >
-                          {rows.length}
-                        </button>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {(buckets.get(picked) ?? []).map((n) => (
-        <button className="pitch-source" key={n.id} onClick={() => onInspect(n)}>
-          {n.brand}《{n.title}》 ↗
-        </button>
-      ))}
-    </details>
   );
 }
