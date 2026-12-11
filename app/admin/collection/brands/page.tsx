@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { archivePageContext } from "../../../archive-ui/server";
 import { dayKey } from "../../../../lib/collection/config";
-import { readBrandBoard } from "../../../../lib/archive/xhs-board";
+import { baseArchiveStore } from "../../../../lib/archive/store";
+import { readBrandBoard, sameCheck, type CheckReceipt } from "../../../../lib/archive/xhs-board";
 import { ownsPrivateRooms } from "../../../../lib/archive/private-rooms";
 import LiveBoard from "./live-board";
 
@@ -12,41 +13,22 @@ export default async function Page() {
   const ctx = await archivePageContext();
   if (!ctx) redirect("/login");
   if (!ctx.admin) notFound();
-  const history =
-    ctx.admin && ownsPrivateRooms(ctx.user) ? (
-      <nav
-        aria-label="历史资料"
-        style={{
-          background: "#151717",
-          padding: "9px clamp(16px, 2.4vw, 36px)",
-          textAlign: "right",
-        }}
-      >
-        <Link
-          href="/admin/collection/brands/history"
-          prefetch={false}
-          style={{ color: "#c0e79e", fontSize: 14 }}
-        >
-          历史笔记与图片
-        </Link>
-      </nav>
-    ) : null;
+  const canViewHistory = ownsPrivateRooms(ctx.user);
   let board;
   try {
     board = readBrandBoard(dayKey());
+    const receipt = await baseArchiveStore()
+      .get<CheckReceipt>("operations-v1/xhs-check.json")
+      .catch(() => null);
+    if (receipt && sameCheck(board.scheduled, receipt)) board.receipt = receipt;
   } catch {
     return (
       <main>
-        {history}
+        {canViewHistory && <Link href="/admin/collection/brands/history">历史笔记与图片</Link>}
         <Link href="/admin/collection">返回自动采集</Link>
         <p>暂时无法读取公司巡检库。请检查采集目录后刷新。</p>
       </main>
     );
   }
-  return (
-    <>
-      {history}
-      <LiveBoard board={board} />
-    </>
-  );
+  return <LiveBoard board={board} canViewHistory={canViewHistory} />;
 }

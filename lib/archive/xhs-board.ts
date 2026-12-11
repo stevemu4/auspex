@@ -10,12 +10,58 @@ export type Note = {
   excerpt: string;
   tags: string[];
   published: string | null;
+  precision: string | null;
+  status: string;
+  photos: number;
+  scheduled: boolean;
+  known: boolean;
   likes: number | null;
   collects: number | null;
   comments: number | null;
 };
 export type Sample = { profile: string; brand: string; at: string; raw: string };
-export type Board = { notes: Note[]; samples: Sample[]; brands: string[]; end: string };
+export type Run = {
+  start: string;
+  finish: string | null;
+  mode: string;
+  ok: number;
+  failed: number;
+  fresh: number;
+  pushed: number;
+  problem: number;
+};
+export type CheckReceipt = {
+  finishedAt: string;
+  state: "checked" | "partial" | "error";
+  totalAccounts: number;
+  accountsChecked: number;
+  pending: number;
+  code?: string | null;
+  newNotes: number;
+  pushed: number;
+};
+export function sameCheck(run: Run | null, receipt: CheckReceipt | null) {
+  return !!(
+    run?.finish &&
+    receipt &&
+    Math.abs(Date.parse(receipt.finishedAt) - Date.parse(run.finish)) < 30000 &&
+    receipt.accountsChecked === run.ok &&
+    receipt.newNotes === run.fresh &&
+    receipt.pushed === run.pushed
+  );
+}
+export type Board = {
+  receipt?: CheckReceipt;
+  scheduled: Run | null;
+  latestOther: Run | null;
+  sampleCount: number | null;
+  opens: number | null;
+  quota: number | null;
+  notes: Note[];
+  samples: Sample[];
+  brands: string[];
+  end: string;
+};
 
 const topics: [string, RegExp][] = [
   ["联名合作", /联名|联动|跨界|合作伙伴/],
@@ -52,14 +98,37 @@ export function readBrandBoard(
   const stop = new Date(until).toISOString();
   try {
     db.exec("PRAGMA busy_timeout=2500; BEGIN");
+    const tables = new Set(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+        .all()
+        .map((row) => row.name),
+    );
+    const hasRuns = tables.has("runs");
+    const run = (scheduled: boolean): Run | null => {
+      if (!hasRuns) return null;
+      const row = db
+        .prepare(
+          `SELECT started_at AS start,finished_at AS finish, mode, accounts_ok AS ok,accounts_failed AS failed,new_notes AS fresh,pushed, CASE WHEN length(error)>0 THEN 1 ELSE 0 END AS problem FROM runs WHERE mode ${scheduled ? "=" : "<>"} 'scheduled' AND started_at < ? ORDER BY started_at DESC LIMIT 1`,
+        )
+        .get(stop);
+      return row ? ({ ...row } as Run) : null;
+    };
+    const scheduled = run(true),
+      latestOther = run(false);
     const rows = db
       .prepare(
-        `SELECT note_id AS id,brand,title,tags,substr(body,1,160) AS excerpt,published_at AS published,first_seen_at AS at,likes,collects,comments FROM notes
+        `SELECT note_id AS id,brand,title,tags,substr(body,1,320) AS excerpt,published_at AS published,precision,push_status AS status,
+        CASE WHEN json_valid(images) THEN json_array_length(images) ELSE 0 END AS photos,
+        EXISTS(SELECT 1 FROM notes prior WHERE prior.account=notes.account AND prior.first_seen_at<notes.first_seen_at) AS known,
+        ${hasRuns ? "EXISTS(SELECT 1 FROM runs r WHERE r.mode='scheduled' AND notes.first_seen_at BETWEEN r.started_at AND r.finished_at)" : "0"} AS scheduled,first_seen_at AS at,likes,collects,comments FROM notes
       WHERE first_seen_at >= ? AND first_seen_at < ? AND push_status <> 'skipped_baseline' AND body <> '' ORDER BY first_seen_at DESC`,
       )
       .all(start, stop);
     const notes = rows.map(({ tags, ...r }) => ({
       ...r,
+      known: Boolean(r.known),
+      scheduled: Boolean(r.scheduled),
       tags: JSON.parse(String(tags)),
       topic: topicFor(String(r.title), JSON.parse(String(tags))),
     })) as Note[];
@@ -70,7 +139,7 @@ export function readBrandBoard(
       ? (db
           .prepare(
             `SELECT profile_id AS profile,brand,at,followers_raw AS raw FROM profile_samples
-      WHERE at < ? AND (at >= ? OR at IN (SELECT MAX(at) FROM profile_samples WHERE at < ? GROUP BY profile_id)) ORDER BY at`,
+      WHERE at < ? AND (at >= ? OR (profile_id,at) IN (SELECT profile_id,MAX(at) FROM profile_samples WHERE at < ? GROUP BY profile_id)) ORDER BY at`,
           )
           .all(stop, start, start)
           .map(({ profile, brand, at, raw }) => ({ profile, brand, at, raw })) as Sample[])
@@ -81,6 +150,25 @@ export function readBrandBoard(
       .map((r) => String(r.brand));
     return {
       end,
+      scheduled,
+      latestOther,
+      sampleCount:
+        hasSamples && scheduled?.finish
+          ? Number(
+              db
+                .prepare(
+                  "SELECT count(DISTINCT profile_id) AS n FROM profile_samples WHERE at BETWEEN ? AND ?",
+                )
+                .get(scheduled.start, scheduled.finish)?.n,
+            )
+          : null,
+      opens: tables.has("detail_opens")
+        ? Number(db.prepare("SELECT count FROM detail_opens WHERE day=?").get(end)?.count ?? 0)
+        : null,
+      quota: tables.has("xhs_quota")
+        ? Number(db.prepare("SELECT daily_limit AS n FROM xhs_quota WHERE id=1").get()?.n ?? 0) ||
+          null
+        : null,
       notes,
       samples,
       brands: [...new Set([...brands, ...samples.map((s) => s.brand)])],

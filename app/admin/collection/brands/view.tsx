@@ -1,13 +1,11 @@
 "use client";
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   BarChart3,
   BookOpen,
   CalendarDays,
   ChevronRight,
-  ClipboardList,
   Layers3,
   LayoutDashboard,
   ListFilter,
@@ -17,7 +15,19 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ageDays,
+  captureHours,
+  comparableRatios,
+  fanChange,
+  freshness,
+  signals,
+} from "../../../../lib/archive/xhs-metrics";
+import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
+import { CheckStatus, DailyBrief, Radar } from "./briefing";
+import { useBoardLocation, updateBoardLocation } from "./board-url";
 import type { Board, Note, Sample } from "../../../../lib/archive/xhs-board";
 import "./board.css";
 import { TopicPitches } from "./pitches";
@@ -53,7 +63,11 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
   const min = Math.min(...values.map((p) => p.value)),
     max = Math.max(...values.map((p) => p.value));
   const xy = (p: (typeof values)[number]) => ({
-    x: 12 + (476 * (Date.parse(p.day) - Date.parse(start))) / (Date.parse(end) - Date.parse(start)),
+    x:
+      end === start
+        ? 250
+        : 12 +
+          (476 * (Date.parse(p.day) - Date.parse(start))) / (Date.parse(end) - Date.parse(start)),
     y: max === min ? 46 : 78 - (64 * (p.value - min)) / (max - min),
   });
   return (
@@ -119,12 +133,11 @@ function FanPanel({
         const latest = all[all.length - 1];
         const byDay = new Map(all.map((s) => [day(s.at), s]));
         const points = [...byDay.values()].filter((s) => day(s.at) >= start && day(s.at) <= end);
-        const first = points[0],
+        const baseline = all.filter((s) => day(s.at) < start).at(-1);
+        const first = baseline ?? points[0],
           last = points.at(-1);
-        const v0 = first ? followerValue(first.raw) : null,
-          v1 = last ? followerValue(last.raw) : null;
-        const change = points.length >= 2 && v0 !== null && v1 !== null ? v1 - v0 : null;
-        const approx = first && last && /[万亿w.]/i.test(first.raw + last.raw);
+        const change =
+          first && last && first.at !== last.at ? fanChange(first.raw, last.raw) : null;
         return (
           <details key={profile} open={!!brand || profiles.length === 1} className="xb-fan">
             <summary>
@@ -133,11 +146,11 @@ function FanPanel({
               <small>{day(latest.at)} 观测</small>
             </summary>
             <p>
-              {change === null
-                ? points.length < 2
-                  ? "本期不足两个观测日，涨跌待积累。"
-                  : "主页显示下限值，涨跌待确认。"
-                : `${day(first.at).slice(5)} 至 ${day(last!.at).slice(5)} · ${approx ? "按显示值约" : ""}${change > 0 ? "+" : ""}${fmt(change)} 人`}
+              {change && first && last
+                ? day(first.at) + " 至 " + day(last.at) + " · " + change
+                : points.length
+                  ? "首次读数用于建立基线，涨跌待积累。"
+                  : "本期暂无读数。"}
             </p>
             <FanChart points={points} start={start} end={end} />
             {points.length > 0 && (
@@ -170,21 +183,15 @@ function searchNote(n: Note, query: string) {
   const text = [n.title, n.brand, n.topic, n.excerpt, ...n.tags].join(" ").toLocaleLowerCase();
   return tokens.every((t) => text.includes(t));
 }
-function relative(n: Note, notes: Note[]) {
-  const peers = notes.filter((x) => x.brand === n.brand && x.id !== n.id && total(x) !== null);
-  const base = median(peers),
-    value = total(n);
-  return peers.length >= 5 && base && value !== null ? value / base : null;
-}
 function Stats({ notes, topics }: { notes: Note[]; topics: { name: string; rows: Note[] }[] }) {
   const main = topics.filter((t) => t.name !== "其他选题");
   const lead = main[0];
   const cards = [
     {
-      label: "巡检收录笔记",
+      label: "窗口内笔记",
       value: fmt(notes.length),
       suffix: "篇",
-      detail: "按首次收录日统计",
+      detail: "按所选日期口径统计",
       Icon: BookOpen,
     },
     {
@@ -239,12 +246,14 @@ function Rhythm({
   end,
   onDay,
   focus,
+  label,
 }: {
   notes: Note[];
   start: string;
   end: string;
   onDay: (day: string) => void;
   focus: string;
+  label: string;
 }) {
   const count = Math.round((Date.parse(end) - Date.parse(start)) / DAY) + 1;
   const dates = Array.from({ length: count }, (_, i) => shift(start, i));
@@ -254,8 +263,8 @@ function Rhythm({
     <section className="xb-panel rhythm">
       <header className="panel-title">
         <div>
-          <h2>笔记收录节奏</h2>
-          <p>逐日收录篇数 · 北京时间</p>
+          <h2>笔记{label}节奏</h2>
+          <p>逐日{label}篇数 · 北京时间</p>
         </div>
         <CalendarDays size={17} />
       </header>
@@ -268,7 +277,7 @@ function Rhythm({
           {dates.map((d, i) => (
             <button
               onClick={() => onDay(d)}
-              aria-label={d + " 收录 " + counts[i] + " 篇"}
+              aria-label={d + " " + label + " " + counts[i] + " 篇"}
               title={d + " · " + counts[i] + " 篇"}
               key={d}
               aria-pressed={focus === d}
@@ -291,22 +300,63 @@ function Rhythm({
     </section>
   );
 }
-function Evidence({ note, notes }: { note?: Note; notes: Note[] }) {
-  if (!note) return null;
-  const ratio = relative(note, notes);
+function Evidence({
+  note,
+  ratio,
+  end,
+  close,
+}: {
+  note: Note;
+  ratio?: number;
+  end: string;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  const hours = captureHours(note);
   return (
-    <aside className="xb-panel evidence" id="xb-evidence">
+    <dialog
+      ref={ref}
+      className="xb-panel evidence"
+      id="xb-evidence"
+      aria-label="原帖速览"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          )
+            close();
+        }
+      }}
+    >
       <header className="panel-title">
         <div>
           <h2>原帖速览</h2>
         </div>
-        <ClipboardList size={17} />
+        <button aria-label="关闭原帖" onClick={close}>
+          <X size={20} />
+        </button>
       </header>
       <div className="eyeline">
         <i />
         {note.brand} <span>／</span> {note.topic}
       </div>
       <h3>{note.title}</h3>
+      <p>
+        {freshness(note, end)} · {note.photos ?? 0} 张图
+      </p>
       <p className="excerpt">{note.excerpt || "未保存正文摘录"}</p>
       <div className="evidence-stats">
         {[
@@ -322,15 +372,25 @@ function Evidence({ note, notes }: { note?: Note; notes: Note[] }) {
       </div>
       <dl>
         <div>
+          <dt>发布日</dt>
+          <dd>{note.published ? day(note.published) : "待核"}</dd>
+        </div>
+        <div>
           <dt>收录日期</dt>
           <dd>{day(note.at)}</dd>
         </div>
         <div>
           <dt>品牌内互动倍数</dt>
-          <dd>{ratio === null ? "样本不足" : ratio.toFixed(1) + "×"}</dd>
+          <dd>{ratio == null ? "暂无可比倍数" : ratio.toFixed(1) + "×"}</dd>
         </div>
       </dl>
-      <p className="fine">倍数以同品牌本期其他笔记的互动中位数为基准，至少需要 5 篇可比笔记。</p>
+      <p className="fine">
+        {hours === null
+          ? "发布时间精度不足，无法按小时比较。"
+          : hours < 6
+            ? "采集时不足 6 小时，互动尚早。"
+            : "与近 30 天同品牌、相近采集帖龄的至少 3 篇完整互动样本比较。"}
+      </p>
       <a
         className="source-link"
         href={"https://www.xiaohongshu.com/explore/" + note.id}
@@ -339,34 +399,75 @@ function Evidence({ note, notes }: { note?: Note; notes: Note[] }) {
       >
         打开小红书原帖 <ArrowUpRight size={15} />
       </a>
-    </aside>
+    </dialog>
   );
 }
-export default function BoardView({ board, history = false }: { board: Board; history?: boolean }) {
-  const [room, setRoom] = useState<Room>("overview"),
-    [brand, setBrand] = useState(""),
-    [days, setDays] = useState(30),
-    [topic, setTopic] = useState(""),
-    [query, setQuery] = useState(""),
-    [date, setDate] = useState(""),
-    [id, setId] = useState(""),
-    [limit, setLimit] = useState(8),
-    [order, setOrder] = useState("total"),
-    [month, setMonth] = useState("prev"),
-    [peer, setPeer] = useState("");
+export default function BoardView({
+  board,
+  canViewHistory = false,
+}: {
+  board: Board;
+  canViewHistory?: boolean;
+  history?: boolean;
+}) {
+  const { params, update, closeNote } = useBoardLocation();
+  const room: Room = rooms.find((r) => r.id === params.get("room"))?.id ?? "overview";
+  const brand = params.get("brand") || "",
+    topic = params.get("sig") || "",
+    query = params.get("q") || "",
+    date = params.get("date") || "",
+    id = params.get("note") || "",
+    peer = params.get("peer") || "";
+  const month = params.get("month") === "cur" ? "cur" : "prev",
+    days = params.get("days") === "7" ? 7 : 30,
+    order = params.get("sort") || "latest";
+  const basis = params.get("basis") === "seen" ? "seen" : "published";
+  const [limit, setLimit] = useState(8);
+  const emptyFilters = { sig: "", q: "", date: "", note: "" };
+  const confirmed = (params.get("assets") || "")
+    .split(",")
+    .filter((k): k is Asset => Object.hasOwn(assets, k));
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("assets")) {
+      try {
+        const saved = localStorage.getItem("auspex-brand-assets");
+        if (saved) {
+          updateBoardLocation({ assets: saved });
+        }
+      } catch {}
+    }
+  }, []);
+  const saveAssets = (keys: Asset[]) => {
+    const value = keys.join(",") || "none";
+    update({ assets: value });
+    try {
+      localStorage.setItem("auspex-brand-assets", value);
+    } catch {}
+  };
+  const go = (next: Room) => {
+    setLimit(8);
+    update({ ...emptyFilters, room: next, days: next === "weekly" ? "7" : "30", sort: "latest" });
+  };
+  const selectNote = (n: Note) => update({ note: n.id }, !id);
   const currentMonth = board.end.slice(0, 7),
     previousMonth = shift(currentMonth + "-01", -1).slice(0, 7);
   const monthly = room === "month",
     periodEnd = monthly && month === "prev" ? shift(currentMonth + "-01", -1) : board.end;
   const start = monthly ? periodEnd.slice(0, 7) + "-01" : shift(periodEnd, 1 - days);
   const brands = board.brands.slice().sort((a, b) => a.localeCompare(b, "zh-CN"));
-  const period = board.notes.filter((n) => day(n.at) >= start && day(n.at) <= periodEnd);
+  const timestamp = (n: Note) =>
+    basis === "seen" || room === "weekly" || room === "overview" ? n.at : n.published;
+  const period = board.notes.filter((n) => {
+    const t = timestamp(n);
+    return t && day(t) >= start && day(t) <= periodEnd;
+  });
+  const baseScores = comparableRatios(board.notes, periodEnd);
   const own = "林里";
   const scope = period.filter((n) =>
     monthly ? n.brand === own || !peer || n.brand === peer : !brand || n.brand === brand,
   );
-  const topics = [...new Set(scope.map((n) => n.topic))]
-    .map((name) => ({ name, rows: scope.filter((n) => n.topic === name) }))
+  const topics = [...new Set(scope.flatMap(signals))]
+    .map((name) => ({ name, rows: scope.filter((n) => signals(n).includes(name)) }))
     .sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name, "zh-CN"));
   const rankedBrands = brands
     .filter((b) => !peer || !monthly || b === own || b === peer)
@@ -379,9 +480,11 @@ export default function BoardView({ board, history = false }: { board: Board; hi
       ? []
       : scope.filter(
           (n) =>
-            (!topic || n.topic === topic) && (!date || day(n.at) === date) && searchNote(n, query),
+            (!topic || signals(n).includes(topic)) &&
+            (!date || day(timestamp(n)!) === date) &&
+            searchNote(n, query),
         );
-  const ratios = new Map(scoped.map((n) => [n.id, relative(n, scope)]));
+  const ratios = baseScores;
   const score = (n: Note) =>
     order === "relative"
       ? (ratios.get(n.id) ?? -1)
@@ -394,32 +497,12 @@ export default function BoardView({ board, history = false }: { board: Board; hi
     .slice()
     .sort((a, b) =>
       room === "campaign"
-        ? a.at.localeCompare(b.at)
+        ? String(timestamp(a)).localeCompare(String(timestamp(b)))
         : order === "latest"
-          ? b.at.localeCompare(a.at)
+          ? String(timestamp(b)).localeCompare(String(timestamp(a)))
           : score(b) - score(a) || b.at.localeCompare(a.at),
     );
-  const note = listed.find((n) => n.id === id) ?? listed[0];
-  function reset() {
-    setTopic("");
-    setQuery("");
-    setDate("");
-    setId("");
-    setLimit(8);
-  }
-  function go(next: Room) {
-    reset();
-    setRoom(next);
-    setDays(next === "weekly" ? 7 : 30);
-    setOrder(next === "weekly" ? "relative" : "total");
-  }
-  function selectNote(n: Note) {
-    setId(n.id);
-    if (window.innerWidth < 1050)
-      requestAnimationFrame(() =>
-        document.getElementById("xb-evidence")?.scrollIntoView({ block: "start" }),
-      );
-  }
+  const note = id ? board.notes.find((n) => n.id === id) : undefined;
   const title = rooms.find((r) => r.id === room)!.name;
   const topicPanel = (
     <section className="xb-panel">
@@ -441,9 +524,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
           className="topic-row"
           aria-pressed={topic === t.name}
           onClick={() => {
-            setTopic(t.name === topic ? "" : t.name);
-            setDate("");
-            setId("");
+            update({ sig: topic === t.name ? "" : t.name, date: "", note: "" });
             setLimit(8);
           }}
         >
@@ -477,7 +558,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
           </h2>
           <p>
             {room === "campaign"
-              ? "按收录先后排列。原文中的活动日期可用于复核实际传播顺序。"
+              ? "按所选日期口径排列，可从原帖核对实际活动日期。"
               : "选中一篇查看原文摘录和互动构成"}
           </p>
         </div>
@@ -486,7 +567,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
             aria-label="笔记排序"
             value={order}
             onChange={(e) => {
-              setOrder(e.target.value);
+              update({ sort: e.target.value });
               setLimit(8);
             }}
           >
@@ -494,7 +575,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
             <option value="relative">品牌内倍数优先</option>
             <option value="collects">收藏优先</option>
             <option value="comments">评论优先</option>
-            <option value="latest">最新收录优先</option>
+            <option value="latest">按时间排序</option>
           </select>
         )}
       </header>
@@ -502,8 +583,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
         <button
           className="filter-chip"
           onClick={() => {
-            setTopic("");
-            setDate("");
+            update({ sig: "", date: "" });
           }}
         >
           {[topic, date].filter(Boolean).join(" · ")} <X size={12} />
@@ -514,7 +594,9 @@ export default function BoardView({ board, history = false }: { board: Board; hi
           <thead>
             <tr>
               <th>笔记 / 品牌</th>
-              <th>收录日</th>
+              <th>
+                {room === "overview" || room === "weekly" || basis === "seen" ? "收录日" : "发布日"}
+              </th>
               <th>{order === "collects" ? "收藏" : order === "comments" ? "评论" : "互动"}</th>
               <th>品牌内倍数</th>
             </tr>
@@ -530,7 +612,7 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                     {n.brand} · {n.topic}
                   </small>
                 </td>
-                <td>{day(n.at).slice(5)}</td>
+                <td>{day(timestamp(n)!).slice(5)}</td>
                 <td>
                   {fmt(
                     order === "collects"
@@ -572,13 +654,12 @@ export default function BoardView({ board, history = false }: { board: Board; hi
         }
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
+          update({ q: e.target.value, note: "" });
           setLimit(8);
-          setId("");
         }}
       />
       {query && (
-        <button aria-label="清除搜索" onClick={() => setQuery("")}>
+        <button aria-label="清除搜索" onClick={() => update({ q: "" })}>
           <X size={15} />
         </button>
       )}
@@ -586,39 +667,27 @@ export default function BoardView({ board, history = false }: { board: Board; hi
   );
   return (
     <main className="xb">
-      <aside className="rail">
-        <div className="logo">
-          <i>Λ</i>
-          <b>AUSPEX</b>
-        </div>
-        <div className="rail-section">竞品情报</div>
-        <nav>
+      <div className="workspace">
+        <nav className="board-tabs" aria-label="看板栏目">
           {rooms.map(({ id: r, icon: Icon, name }) => (
             <button key={r} aria-current={room === r ? "page" : undefined} onClick={() => go(r)}>
-              <Icon size={17} />
+              <Icon size={15} />
               {name}
             </button>
           ))}
         </nav>
-        <div className="rail-foot">
-          <span className="dot" />
-          小红书官号巡检{!history && <a href="/admin/collection">返回自动采集 ↗</a>}
-        </div>
-      </aside>
-      <div className="workspace">
-        <header className="top">
-          <div>
-            品牌情报 <ChevronRight size={13} /> <b>{title}</b>
-          </div>
-          <span className="status">
-            <i />
-            {history ? "历史样本" : "公司巡检库"}
-          </span>
-        </header>
         <div className="canvas">
           <header className="hero">
             <div>
-              <p>小红书官号监测</p>
+              {canViewHistory && (
+                <Link
+                  className="history-link"
+                  prefetch={false}
+                  href="/admin/collection/brands/history"
+                >
+                  历史笔记与图片 ↗
+                </Link>
+              )}
               <h1>{room === "overview" ? "竞品运营总览" : title}</h1>
             </div>
             <div className="period">
@@ -636,8 +705,8 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                     aria-label="对照品牌"
                     value={peer}
                     onChange={(e) => {
-                      setPeer(e.target.value);
-                      reset();
+                      update({ ...emptyFilters, peer: e.target.value });
+                      setLimit(8);
                     }}
                   >
                     <option value="">全部竞品</option>
@@ -653,8 +722,8 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                   aria-label="品牌"
                   value={brand}
                   onChange={(e) => {
-                    setBrand(e.target.value);
-                    reset();
+                    update({ ...emptyFilters, brand: e.target.value });
+                    setLimit(8);
                   }}
                 >
                   <option value="">全部品牌</option>
@@ -674,8 +743,8 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                     key={v}
                     aria-pressed={month === v}
                     onClick={() => {
-                      setMonth(v);
-                      reset();
+                      update({ ...emptyFilters, month: v });
+                      setLimit(8);
                     }}
                   >
                     {t}
@@ -689,8 +758,8 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                     key={d}
                     aria-pressed={days === d}
                     onClick={() => {
-                      setDays(d);
-                      reset();
+                      update({ ...emptyFilters, days: String(d) });
+                      setLimit(8);
                     }}
                   >
                     {d} 天
@@ -699,28 +768,52 @@ export default function BoardView({ board, history = false }: { board: Board; hi
               </div>
             )}
           </div>
-          {room !== "notes" && <Stats notes={scope} topics={topics} />}
+          {room === "overview" && (
+            <>
+              <CheckStatus board={board} />
+              <DailyBrief
+                notes={scoped}
+                end={board.end}
+                scores={baseScores}
+                onInspect={selectNote}
+              />
+              <Radar notes={scoped} days={days} end={board.end} onInspect={selectNote} />
+            </>
+          )}
+          {room !== "overview" && room !== "weekly" && (
+            <label className="basis">
+              日期口径{" "}
+              <select
+                aria-label="日期口径"
+                value={basis}
+                onChange={(e) => update({ basis: e.target.value, date: "" })}
+              >
+                <option value="published">按发布日</option>
+                <option value="seen">按收录日</option>
+              </select>
+            </label>
+          )}
+          {room === "month" && <Stats notes={scope} topics={topics} />}
           <div className="studio">
             <div className="stream">
-              {room === "overview" && (
-                <>
-                  <Rhythm
-                    notes={scope}
-                    start={start}
-                    end={periodEnd}
-                    focus={date}
-                    onDay={(d) => {
-                      setDate(date === d ? "" : d);
-                      setTopic("");
-                      setLimit(8);
-                    }}
-                  />
-                  {topicPanel}
-                </>
-              )}
+              {room === "overview" && <>{topicPanel}</>}
               {room === "weekly" && (
                 <>
-                  <TopicPitches notes={scoped} onInspect={selectNote} />
+                  <TopicPitches
+                    since={board.scheduled?.start}
+                    notes={board.notes.filter(
+                      (n) =>
+                        (!brand || n.brand === brand) &&
+                        (!topic || signals(n).includes(topic)) &&
+                        searchNote(n, query) &&
+                        ageDays(board.end, n.at) < Math.max(14, days),
+                    )}
+                    end={board.end}
+                    confirmed={confirmed}
+                    onAssets={saveAssets}
+                    scores={baseScores}
+                    onInspect={selectNote}
+                  />
                   {topicPanel}
                   {search}
                 </>
@@ -775,6 +868,14 @@ export default function BoardView({ board, history = false }: { board: Board; hi
                       </table>
                     </div>
                   </section>
+                  <Rhythm
+                    notes={scope.map((n) => ({ ...n, at: timestamp(n)! }))}
+                    start={start}
+                    end={periodEnd}
+                    focus={date}
+                    onDay={(d) => update({ date: date === d ? "" : d })}
+                    label={basis === "published" ? "发布" : "收录"}
+                  />
                   <FanPanel
                     samples={board.samples.filter(
                       (s) => !peer || s.brand === own || s.brand === peer,
@@ -788,22 +889,15 @@ export default function BoardView({ board, history = false }: { board: Board; hi
               {table}
             </div>
             <div className="inspector">
-              <Evidence note={note} notes={scope} />
-              {room === "overview" && (
-                <section className="xb-panel workflow">
-                  <header className="panel-title">
-                    <h2>运营任务</h2>
-                    <ArrowDownRight size={17} />
-                  </header>
-                  {rooms.slice(1, 4).map(({ id: r, name, icon: Icon }) => (
-                    <button key={r} onClick={() => go(r)}>
-                      <Icon size={16} />
-                      {name}
-                      <ChevronRight size={14} />
-                    </button>
-                  ))}
-                </section>
+              {note && (
+                <Evidence
+                  note={note}
+                  ratio={ratios.get(note.id)}
+                  end={periodEnd}
+                  close={closeNote}
+                />
               )}
+              {id && !note && <button onClick={closeNote}>所选笔记不在当前数据窗口，关闭</button>}
               {room === "overview" && (
                 <FanPanel samples={board.samples} brand={brand} start={start} end={periodEnd} />
               )}
