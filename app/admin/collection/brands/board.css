@@ -1,3 +1,6 @@
+.brand-board-room {
+  --board-header-height: 64px;
+}
 .xb {
   --bg: #111313;
   --surface: #191b1b;
@@ -19,6 +22,9 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-align: left;
+}
+.xb .evidence {
+  scroll-margin-top: calc(var(--board-header-height, 0px) + 12px);
 }
 .xb * {
   box-sizing: border-box;
@@ -45,8 +51,9 @@
 }
 .xb .rail {
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--board-header-height, 0px);
+  height: calc(100dvh - var(--board-header-height, 0px));
+  overflow-y: auto;
   background: #151717;
   border-right: 1px solid var(--border);
   padding: 26px 13px 15px;
@@ -636,14 +643,11 @@
   .xb .inspector {
     grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
   }
-  .xb .rail {
-    height: 100dvh;
-  }
-  .xb .evidence {
-    scroll-margin: 20px;
-  }
 }
-@media (max-width: 740px) {
+@media (max-width: 760px) {
+  .brand-board-room {
+    --board-header-height: 100px;
+  }
   .xb {
     display: block;
   }
@@ -766,7 +770,10 @@
 .xb .pitch-source small {
   color: var(--muted);
 }
-@media (max-width: 740px) {
+@media (max-width: 760px) {
+  .brand-board-room {
+    --board-header-height: 100px;
+  }
   .xb .pitch-head {
     grid-template-columns: 1fr 17px;
   }

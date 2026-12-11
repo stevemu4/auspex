@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import s from "./site-chrome.module.css";
 
+const brandBoardPath = "/admin/collection/brands";
+
 export interface SiteViewer {
   displayName: string;
   email?: string;
@@ -63,6 +65,7 @@ export function SiteHeader({
   const path = usePathname();
   const router = useRouter();
   const search = useSearchParams();
+  const inBrandBoard = path === brandBoardPath || path.startsWith(brandBoardPath + "/");
   const active = path.includes("/workbench")
     ? "/workbench"
     : path.startsWith("/c/") && search.get("from") === "calendar"
@@ -75,7 +78,9 @@ export function SiteHeader({
             ? "/opportunities"
             : path.startsWith("/uplift")
               ? "/uplift"
-              : path;
+              : inBrandBoard
+                ? brandBoardPath
+                : path;
   const menu = useRef<HTMLDetailsElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
@@ -114,7 +119,7 @@ export function SiteHeader({
       el.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
     };
-  }, [compareCount]);
+  }, [compareCount, viewer?.isAdmin, viewer?.privateRooms, currentProfile?.privateRooms]);
 
   const closeMenu = () => {
     if (menu.current) menu.current.open = false;
@@ -141,6 +146,7 @@ export function SiteHeader({
     ["/", "档案柜"],
     ["/calendar", "竞品日历"],
     ["/compare", "对比台", compareCount || undefined],
+    [brandBoardPath, "品牌官号看板"],
     ["/merch", "周边策划室"],
     ["/opportunities", "机会情报台"],
     ["/uplift", "门店增量台"],
@@ -157,6 +163,7 @@ export function SiteHeader({
         <div className={s.navWrap} data-overflow={canScrollRight || undefined}>
           <nav ref={navRef} className={s.nav} aria-label="主导航">
             {navItems
+              .filter(([href]) => href !== brandBoardPath || viewer?.isAdmin)
               .filter(
                 ([href]) =>
                   !["/merch", "/opportunities", "/uplift"].includes(href) ||
@@ -274,7 +281,7 @@ export function SiteHeader({
               className={s.adminEntry}
               href="/admin"
               prefetch={false}
-              aria-current={path.startsWith("/admin") ? "page" : undefined}
+              aria-current={path.startsWith("/admin") && !inBrandBoard ? "page" : undefined}
             >
               管理后台
               <LinkFeedback label="管理后台" />
