@@ -1,3 +1,4 @@
+import { noteStyle } from "./note-style";
 import { useState, type CSSProperties } from "react";
 import {
   Activity,
@@ -146,6 +147,25 @@ export function Patrol({
     );
   const added = new Set(arrivals),
     newCount = feed.filter((n) => added.has(n.id)).length;
+  const counts = Array.from(
+    { length: days },
+    (_, i) => published.filter((n) => ageDays(end, n.published!) === days - i - 1).length,
+  );
+  const maxCount = Math.max(1, ...counts);
+  const groups = ["产品上新", "联名合作", "周边文创"].map((k) => ({
+    k,
+    n: campaigns.filter(
+      (n) => signals(n).find((sig) => ["产品上新", "联名合作", "周边文创"].includes(sig)) === k,
+    ).length,
+  }));
+  let offset = 0;
+  const segments = groups
+    .filter((g) => g.n)
+    .map((g) => {
+      const from = offset;
+      offset += (g.n / campaigns.length) * 100;
+      return noteStyle(g.k).color + " " + from + "% " + offset + "%";
+    });
   const metrics = [
     {
       key: "new",
@@ -193,6 +213,20 @@ export function Patrol({
               <small> 篇</small>
             </strong>
             <small>{m.help}</small>
+            {m.key === "new" && (
+              <span className="mini-bars" aria-hidden="true">
+                {counts.map((n, i) => (
+                  <i key={i} style={{ height: Math.max(1, (n / maxCount) * 21) }} />
+                ))}
+              </span>
+            )}
+            {m.key === "campaign" && segments.length > 0 && (
+              <i
+                aria-hidden="true"
+                className="mini-ring"
+                style={{ background: "conic-gradient(" + segments.join(",") + ")" }}
+              />
+            )}
           </button>
         ))}
       </section>
@@ -229,7 +263,10 @@ export function Patrol({
               onClick={() => inspect(n)}
               style={{ "--brand": color(n.brand) } as CSSProperties}
             >
-              <div className="patrol-cover">
+              <div
+                className="patrol-cover"
+                style={{ "--brand": noteStyle(signals(n)[0]).color } as CSSProperties}
+              >
                 <span>
                   {freshness(n, end)}　{shDay(n.published!).slice(5)}
                 </span>

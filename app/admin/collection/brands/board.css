@@ -983,3 +983,149 @@
   overflow: hidden;
   margin: 6px 0;
 }
+
+.xb .daily-grid button {
+  position: relative;
+  padding-left: 61px;
+  overflow: hidden;
+}
+.xb .daily-grid .daily-icon {
+  position: absolute;
+  left: 11px;
+  top: 13px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.xb .daily-grid .daily-rank {
+  position: absolute;
+  right: 9px;
+  bottom: 1px;
+  color: #22649425;
+  font-size: 26px;
+  font-weight: 800;
+  font-style: normal;
+}
+.xb .patrol-kpis button {
+  position: relative;
+  overflow: hidden;
+}
+.xb .patrol-kpis .mini-bars {
+  position: absolute;
+  bottom: 13px;
+  right: 12px;
+  max-width: 31%;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.xb .mini-bars i {
+  display: block;
+  width: 4px;
+  min-width: 1px;
+  border-radius: 3px;
+  background: #67a8d5;
+}
+.xb .mini-ring {
+  position: absolute;
+  right: 12px;
+  bottom: 13px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, transparent 44%, black 46%);
+}
+.xb .evidence-cover {
+  padding: 42px 18px 17px;
+  border-radius: 12px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.xb .evidence-cover > svg {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 82px;
+  height: 82px;
+  opacity: 0.16;
+}
+.xb .evidence-cover small {
+  color: white;
+}
+.xb .evidence-cover h3 {
+  margin: 4px 0;
+}
+.xb .capture-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+.xb .capture-line i {
+  border-top: 2px solid #5b97bd;
+  flex: 1;
+  min-width: 15px;
+}
+.xb .capture-line.coarse i {
+  border-top-style: dashed;
+}
+.xb .save-ratio {
+  padding: 10px;
+  background: #edf5fb;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.xb .save-ratio b {
+  font-size: 18px;
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .xb .daily-grid button {
+    padding: 8px 8px 8px 30px;
+  }
+  .xb .daily-grid .daily-icon {
+    top: 9px;
+    left: 5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+  .xb .daily-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+  .xb .mini-ring,
+  .xb .patrol-kpis .mini-bars {
+    display: none;
+  }
+  .xb .daily-grid .daily-rank {
+    font-size: 15px;
+  }
+}
+
+.xb .feedback-mix article {
+  display: grid;
+  grid-template-columns: fit-content(120px) auto;
+  gap: 4px 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.xb .feedback-mix article > div,
+.xb .feedback-mix article > small {
+  grid-column: 1/-1;
+}
+.xb .feedback-mix article > strong {
+  font-size: 12px;
+  align-self: center;
+  color: var(--muted);
+}

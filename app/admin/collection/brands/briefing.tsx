@@ -1,3 +1,4 @@
+import { noteStyle } from "./note-style";
 import { BrandMark } from "./trend";
 import { captureHours, ageDays } from "../../../../lib/archive/xhs-metrics";
 import type { Board, Note, Run } from "../../../../lib/archive/xhs-board";
@@ -92,7 +93,6 @@ export function DailyBrief({
   scores: Map<string, number>;
   onInspect: (n: Note) => void;
 }) {
-  const today = notes.filter((n) => shDay(n.at) === end);
   const now = asOf;
   const recent = notes.filter(
     (n) =>
@@ -103,7 +103,7 @@ export function DailyBrief({
         ? ageDays(end, n.published) < 3
         : now >= Date.parse(n.published) && now - Date.parse(n.published) <= 48 * 3600000),
   );
-  const other = today.filter((n) => freshness(n, end) !== "本周新发");
+
   const weight = (n: Note) =>
     (signals(n).some((s) => ["产品上新", "联名合作", "周边文创", "领取攻略"].includes(s)) ? 2 : 0) +
     ((scores.get(n.id) ?? 0) >= 1.5 ? 3 : 0) +
@@ -131,37 +131,36 @@ export function DailyBrief({
         <small>{end} · 近 48 小时新发 · 只到日的看近 3 天</small>
       </div>
       <div className="daily-grid">
-        {picks.map((n) => (
-          <button key={n.id} onClick={() => onInspect(n)}>
-            <small>
-              <BrandMark name={n.brand} avatars={avatars} /> · {signals(n)[0]}
-            </small>
-            <strong>{n.title}</strong>
-            <span>
-              {(scores.get(n.id) ?? 0) >= 1.5
-                ? "高于同品牌可比样本"
-                : signals(n).includes("领取攻略")
-                  ? "可借鉴领取规则的讲法"
-                  : "本周有新的品牌动作"}{" "}
-              ↗
-            </span>
-            <small>
-              赞 {n.likes ?? "—"}　藏 {n.collects ?? "—"}　评 {n.comments ?? "—"}
-            </small>
-          </button>
-        ))}
+        {picks.map((n, index) => {
+          const { Icon, color } = noteStyle(signals(n)[0]);
+          return (
+            <button key={n.id} onClick={() => onInspect(n)}>
+              <i className="daily-icon" aria-hidden="true" style={{ background: color }}>
+                <Icon size={22} />
+              </i>
+              <small>
+                <BrandMark name={n.brand} avatars={avatars} /> · {signals(n)[0]}
+              </small>
+              <strong>{n.title}</strong>
+              <span>
+                {(scores.get(n.id) ?? 0) >= 1.5
+                  ? "高于同品牌可比样本"
+                  : signals(n).includes("领取攻略")
+                    ? "可借鉴领取规则的讲法"
+                    : "本周有新的品牌动作"}{" "}
+                ↗
+              </span>
+              <small>
+                赞 {n.likes ?? "—"}　藏 {n.collects ?? "—"}　评 {n.comments ?? "—"}
+              </small>
+              <em className="daily-rank" aria-hidden="true">
+                {index + 1}
+              </em>
+            </button>
+          );
+        })}
       </div>
       {!picks.length && <p>今天尚无符合当前筛选的新发竞品笔记。</p>}
-      {other.length > 0 && (
-        <details>
-          <summary>另有 {other.length} 篇历史、往期或日期待核笔记</summary>
-          {other.slice(0, 6).map((n) => (
-            <button className="pitch-source" key={n.id} onClick={() => onInspect(n)}>
-              {freshness(n, end)} · {n.brand}《{n.title}》
-            </button>
-          ))}
-        </details>
-      )}
     </section>
   );
 }

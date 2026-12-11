@@ -10,6 +10,7 @@ export type Note = {
   excerpt: string;
   tags: string[];
   published: string | null;
+  publishedRaw?: string | null;
   precision: string | null;
   status: string;
   photos: number;
@@ -77,6 +78,7 @@ export type Board = {
     comments: number | null;
   }[];
   pendingComments: number;
+  termDays: { brand: string; date: string; term: string; n: number }[];
 };
 
 const topics: [string, RegExp][] = [
@@ -134,7 +136,7 @@ export function readBrandBoard(
       latestOther = run(false);
     const rows = db
       .prepare(
-        `SELECT note_id AS id,brand,title,tags,substr(body,1,320) AS excerpt,published_at AS published,precision,push_status AS status,
+        `SELECT note_id AS id,brand,title,tags,substr(body,1,320) AS excerpt,published_at AS published,published_raw AS publishedRaw,precision,push_status AS status,
         CASE WHEN json_valid(images) THEN json_array_length(images) ELSE 0 END AS photos,
         EXISTS(SELECT 1 FROM notes prior WHERE prior.account=notes.account AND prior.first_seen_at<notes.first_seen_at) AS known,
         ${hasRuns ? "EXISTS(SELECT 1 FROM runs r WHERE r.mode='scheduled' AND notes.first_seen_at BETWEEN r.started_at AND r.finished_at)" : "0"} AS scheduled,first_seen_at AS at,likes,collects,comments FROM notes
@@ -219,6 +221,14 @@ export function readBrandBoard(
             .map((a) => [String(a.brand), String(a.hash)])
         : [],
     );
+    const termDays = tables.has("comment_terms")
+      ? db
+          .prepare(
+            `SELECT n.brand,date(c.at,'+8 hours') date,t.term,sum(t.count) n FROM comment_terms t JOIN comment_batches c USING(note_id) JOIN notes n USING(note_id) WHERE c.at>=? AND c.at<? AND c.state='done' GROUP BY n.brand,date,t.term`,
+          )
+          .all(start, stop)
+          .map((x) => ({ ...x }) as Board["termDays"][number])
+      : [];
     const pendingComments = tables.has("comment_batches")
       ? Number(db.prepare("SELECT count(*) n FROM comment_batches WHERE state='pending'").get()?.n)
       : 0;
@@ -232,6 +242,7 @@ export function readBrandBoard(
       snapshotDays,
       avatars,
       pendingComments,
+      termDays,
       scheduled,
       latestOther,
       sampleCount:

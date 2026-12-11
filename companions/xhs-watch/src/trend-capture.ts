@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import type { DatabaseSync } from "node:sqlite";
 import type { Config } from "./config.ts";
-import { categories, sentiments, cleanComment } from "./trend-store.ts";
+import { categories, sentiments, cleanComment, termCounts } from "./trend-store.ts";
 
 export async function saveAvatar(
   page: Page,
@@ -83,6 +83,9 @@ export async function classifyVisible(
     return;
   db.exec("BEGIN IMMEDIATE");
   try {
+    db.prepare("DELETE FROM comment_terms WHERE note_id=?").run(id);
+    const putTerm = db.prepare("INSERT INTO comment_terms VALUES(?,?,?)");
+    for (const t of termCounts(texts)) putTerm.run(id, t.term, t.count);
     db.prepare("DELETE FROM note_comments WHERE note_id=?").run(id);
     const ins = db.prepare(
       "INSERT INTO note_comments VALUES(?,?,?,?,1) ON CONFLICT(note_id,category,sentiment) DO UPDATE SET count=count+1",

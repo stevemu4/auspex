@@ -8,6 +8,7 @@ export function initTrends(db: DatabaseSync) {
   CREATE INDEX IF NOT EXISTS like_samples_at ON note_like_samples(at);
   CREATE TABLE IF NOT EXISTS brand_avatars(brand TEXT PRIMARY KEY, hash TEXT NOT NULL, at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS note_snapshots(note_id TEXT NOT NULL,hour INTEGER NOT NULL,at TEXT NOT NULL,likes INTEGER,collects INTEGER,comments INTEGER,PRIMARY KEY(note_id,hour));
+  CREATE TABLE IF NOT EXISTS comment_terms(note_id TEXT NOT NULL,term TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(note_id,term));
   CREATE TABLE IF NOT EXISTS comment_batches(note_id TEXT PRIMARY KEY,state TEXT NOT NULL,at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS note_comments(note_id TEXT NOT NULL,at TEXT NOT NULL,category TEXT NOT NULL,sentiment TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(note_id,category,sentiment));`);
 }
@@ -43,4 +44,37 @@ export function cleanComment(value: string) {
     .replace(/^\s*回复\s*[^：:]{1,28}[：:]/u, "")
     .trim()
     .slice(0, 40);
+}
+
+// Only these product and service terms can be persisted. No arbitrary words leave this function.
+export function termCounts(texts: string[]) {
+  const terms = [
+    "门店",
+    "外卖",
+    "会员",
+    "小程序",
+    "价格",
+    "优惠券",
+    "折扣",
+    "排队",
+    "库存",
+    "补货",
+    "返场",
+    "周边",
+    "挂件",
+    "冰箱贴",
+    "盲盒",
+    "杯套",
+    "联名",
+    "甜度",
+    "酸度",
+    "茶味",
+    "柠檬",
+    "奶盖",
+    "少冰",
+    "热饮",
+  ];
+  return terms
+    .map((term) => ({ term, count: texts.filter((t) => t.includes(term)).length }))
+    .filter((t) => t.count > 0);
 }

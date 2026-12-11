@@ -28,6 +28,7 @@ import {
 } from "../../../../lib/archive/xhs-metrics";
 import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
 import { DailyBrief } from "./briefing";
+import { noteStyle } from "./note-style";
 import { Trend } from "./trend";
 import { Patrol, PatrolStatus } from "./patrol";
 import { useBoardLocation, updateBoardLocation } from "./board-url";
@@ -330,6 +331,11 @@ function Evidence({
     return () => dialog?.close();
   }, []);
   const hours = captureHours(note);
+  const { Icon, color } = noteStyle(signals(note)[0]);
+  const saves =
+    note.likes !== null && note.likes > 0 && note.collects !== null
+      ? note.collects / note.likes
+      : null;
   return (
     <dialog
       ref={ref}
@@ -361,15 +367,21 @@ function Evidence({
           <X size={20} />
         </button>
       </header>
-      <div className="eyeline">
-        <i />
-        {note.brand} <span>／</span> {note.topic}
+      <div className="evidence-cover" style={{ background: color }}>
+        <Icon aria-hidden="true" />
+        <small>
+          {freshness(note, end)} · {signals(note)[0]}
+        </small>
+        <h3>{note.title}</h3>
       </div>
-      <h3>{note.title}</h3>
       <p>
-        {freshness(note, end)} · {note.photos ?? 0} 张图
+        <strong>{note.brand}</strong> · {note.photos ?? 0} 张图
       </p>
-      <p className="excerpt">{note.excerpt || "未保存正文摘录"}</p>
+      <div className={"capture-line" + (hours === null ? " coarse" : "")}>
+        <span>发布 {note.published ? day(note.published) : "待核"}</span>
+        <i />
+        <span>收录 {day(note.at)}</span>
+      </div>
       <div className="evidence-stats">
         {[
           ["赞", note.likes],
@@ -385,7 +397,11 @@ function Evidence({
       <dl>
         <div>
           <dt>发布日</dt>
-          <dd>{note.published ? day(note.published) : "待核"}</dd>
+          <dd>
+            {note.published ? day(note.published) : "待核"}
+            {note.precision === "day" ? " · 只到日" : ""}
+            {note.publishedRaw && <small> · 页面显示 {note.publishedRaw}</small>}
+          </dd>
         </div>
         <div>
           <dt>收录日期</dt>
@@ -403,6 +419,11 @@ function Evidence({
             ? "采集时不足 6 小时，互动尚早。"
             : "与近 30 天同品牌、相近采集帖龄的至少 3 篇完整互动样本比较。"}
       </p>
+      <p className="save-ratio">
+        <b>{saves === null ? "—" : Math.round(saves * 100) + "%"}</b> 藏赞比 ·{" "}
+        {ratio === undefined ? "暂无同品牌早期比较" : ratio.toFixed(1) + "× 同品牌可比样本"}
+      </p>
+      <p className="excerpt">{note.excerpt || "未保存正文摘录"}</p>
       <button className="more" onClick={openTrend}>
         看走势 · {note.brand}
       </button>

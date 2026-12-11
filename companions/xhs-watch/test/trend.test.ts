@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Store } from "../src/store.ts";
-import { recordLikes, revisits, cleanComment } from "../src/trend-store.ts";
+import { recordLikes, revisits, cleanComment, termCounts } from "../src/trend-store.ts";
 test("主页点赞写入幂等，不动详情额度；定点回采仅返回重点官号有依据的时间窗", () => {
   const s = new Store(":memory:", 120),
     now = "2026-12-11T11:00:00.000Z";
@@ -60,4 +60,11 @@ test("主页点赞写入幂等，不动详情额度；定点回采仅返回重�
   } finally {
     s.close();
   }
+});
+
+test("高频词只保留预定义产品词汇，每条评论内去重", () => {
+  assert.deepEqual(termCounts(["门店门店 哪里有", "我想买杯套", "完全无关的文本"]), [
+    { term: "门店", count: 1 },
+    { term: "杯套", count: 1 },
+  ]);
 });

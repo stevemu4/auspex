@@ -17,12 +17,30 @@ const names: Record<string, string> = {
   瑞幸咖啡: "瑞幸",
 };
 export function BrandMark({ name, avatars }: { name: string; avatars: Record<string, string> }) {
+  const palette: Record<string, string> = {
+    林里: "#9d7414",
+    喜茶: "#4d677b",
+    柠季: "#568059",
+    霸王茶姬: "#934442",
+    蜜雪冰城: "#ae3f4b",
+    瑞幸咖啡: "#325da2",
+  };
+  const [unavailable, setUnavailable] = useState("");
+  const hash = avatars[name];
   return (
     <span className="trend-mark" title={name}>
-      {avatars[name] ? (
-        <img width="22" height="22" alt="" src={"/api/admin/xhs-avatar/" + avatars[name]} />
+      {hash && hash !== unavailable ? (
+        <img
+          width="22"
+          height="22"
+          alt=""
+          onError={() => setUnavailable(hash)}
+          src={"/api/admin/xhs-avatar/" + hash}
+        />
       ) : (
-        <i aria-hidden="true">{name.slice(0, 1)}</i>
+        <i aria-hidden="true" style={{ background: palette[name] ?? "#4e6a80", color: "#fff" }}>
+          {name.slice(0, 1)}
+        </i>
       )}
       {names[name] ?? name}
     </span>
@@ -491,36 +509,77 @@ export function Trend({
           }),
         ),
       )}
-      {brands.map((b) => {
-        const rows = comments.filter((c) => c.brand === b && c.date === selected);
-        if (!rows.length) return null;
-        return (
-          <div className="xb-panel" key={b}>
-            <b>
-              {b} · {selected}
-            </b>
-            <div className="comment-stack" aria-hidden="true">
-              {rows.map((c) => (
-                <i
-                  key={c.category + c.sentiment}
-                  style={{
-                    flex: c.n,
-                    background:
-                      c.sentiment === "正"
-                        ? "#377955"
-                        : c.sentiment === "负"
-                          ? "#b65c51"
-                          : "#69839c",
-                  }}
-                />
-              ))}
-            </div>
-            <p>
-              {rows.map((c) => c.category + "（" + c.sentiment + "）" + c.n + " 条").join("　")}
-            </p>
-          </div>
-        );
-      })}
+      {comments.length > 0 && (
+        <section className="xb-panel feedback-mix">
+          <h2>评论类别与情绪</h2>
+          <small>
+            {dates[0]} — {board.end} · 仅统计已归类的首屏样本
+          </small>
+          {brands.map((b) => {
+            const rows = comments.filter((c) => c.brand === b),
+              total = rows.reduce((a, c) => a + c.n, 0);
+            if (!total) return null;
+            const values = (key: "category" | "sentiment") =>
+              Array.from(new Set(rows.map((r) => r[key])))
+                .map((label) => ({
+                  label,
+                  n: rows.filter((r) => r[key] === label).reduce((a, c) => a + c.n, 0),
+                }))
+                .sort((a, b) => b.n - a.n);
+            const cats = values("category"),
+              sent = values("sentiment");
+            const palette: Record<string, string> = {
+              问门店: "#287aad",
+              问价格: "#ad7528",
+              夸口味: "#39866a",
+              晒周边: "#9464a5",
+              求返场: "#6479af",
+              吐槽排队: "#c8796e",
+              其他: "#8d9ba4",
+              正: "#377955",
+              中: "#69839c",
+              负: "#b65c51",
+            };
+            const terms = new Map<string, number>();
+            for (const t of board.termDays)
+              if (t.brand === b && dates.includes(t.date))
+                terms.set(t.term, (terms.get(t.term) ?? 0) + t.n);
+            return (
+              <article key={b}>
+                <BrandMark name={b} avatars={board.avatars} />
+                <strong>{total} 条</strong>
+                {[cats, sent].map((list, i) => (
+                  <div key={i}>
+                    <div className="comment-stack">
+                      {list.map((v) => (
+                        <i
+                          key={v.label}
+                          title={v.label + " " + v.n + " 条"}
+                          style={{ flex: v.n, background: palette[v.label] }}
+                        />
+                      ))}
+                    </div>
+                    <small>{list.map((v) => v.label + " " + v.n).join("　")}</small>
+                  </div>
+                ))}
+                {terms.size > 0 && (
+                  <small>
+                    常见词　
+                    {[...terms]
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 3)
+                      .map(([v, n]) => v + " " + n)
+                      .join("　")}
+                  </small>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+      {board.pendingComments > 0 && (
+        <small>全看板有 {board.pendingComments} 篇笔记的评论待归类。</small>
+      )}
       <details className="xb-panel">
         <summary>重点笔记 24 / 72 小时回采 · {shots.length} 条</summary>
         {shots.length ? (
