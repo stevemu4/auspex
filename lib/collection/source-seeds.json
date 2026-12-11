@@ -395,6 +395,34 @@
     "syndicate_fulltext": false
   },
   {
+    "id": "xhs-luckin",
+    "name": "小红书：瑞幸咖啡",
+    "kind": "external",
+    "config": {},
+    "tier": "T1_5",
+    "owner_entity_id": "luckin",
+    "participation_mode": "editorial",
+    "interval_minutes": 1440,
+    "tags": ["官方", "小红书"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
+    "id": "rss-luckin-ir",
+    "name": "瑞幸咖啡（公司新闻公告）",
+    "kind": "rss",
+    "config": {
+      "feedUrl": "https://investor.lkcoffee.com/rss/news-releases.xml"
+    },
+    "tier": "T1",
+    "owner_entity_id": "luckin",
+    "participation_mode": "editorial",
+    "interval_minutes": 360,
+    "tags": ["官方", "公司新闻"],
+    "site_fulltext": false,
+    "syndicate_fulltext": false
+  },
+  {
     "id": "mp-kamen",
     "name": "咖门（公众号）",
     "kind": "mp_account",

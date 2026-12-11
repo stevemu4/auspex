@@ -13,6 +13,11 @@ export const brands = [
   ["hushang", "沪上阿姨", ["Auntea Jenny"]],
   ["molly", "茉莉奶白", []],
   ["shuyi", "书亦烧仙草", ["书亦"]],
+  [
+    "luckin",
+    "瑞幸咖啡",
+    ["瑞幸", "Luckin Coffee", "luckincoffee", "luckin coffee瑞幸咖啡", "瑞幸咖啡（中国）有限公司"],
+  ],
 ].map(([id, name, aliases]) => ({
   id: id as string,
   name: name as string,
@@ -23,9 +28,9 @@ export function inactiveBrand(name: string) {
   return /^(?:coco(?:都可)?|都可)$/i.test(name.normalize("NFKC").replace(/\s/g, ""));
 }
 export function brandFor(value: string) {
-  return brands.find((b) =>
-    [b.id, b.name, ...b.aliases].some((n) => n.toLowerCase() === value.toLowerCase()),
-  );
+  const normalize = (name: string) => name.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  const key = normalize(value);
+  return brands.find((b) => [b.id, b.name, ...b.aliases].some((n) => normalize(n) === key));
 }
 // "林里" is also an ordinary place phrase (竹林里、园林里…). Strip those before matching LINLEE.
 export function mentionsBrand(text: string, id: string) {
@@ -38,6 +43,9 @@ export function mentionsBrand(text: string, id: string) {
  * Only add a profile after confirming it is the brand's verified account. */
 export const officialProfiles: Record<string, RegExp[]> = {
   linlee: [/^https:\/\/(?:www\.)?weibo\.com\/7608120899\//],
+  luckin: [
+    /^https:\/\/investor\.(?:lkcoffee\.com|luckincoffee\.co(?:m)?)\/news-releases\/news-release-details\//,
+  ],
 };
 export function officialSource(n: { sourceId: string; url: string; brand: string }) {
   return (

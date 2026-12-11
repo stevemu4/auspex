@@ -79,8 +79,17 @@ async function setup(fn) {
     await fs.rm(dir, { recursive: true, force: true });
   }
 }
-test("13 brands exclude CoCo; brand matching avoids forest false positives", () => {
-  assert.equal(brands.length, 13);
+test("14 distinct brands include Luckin, exclude CoCo and avoid forest false positives", () => {
+  assert.equal(new Set(brands.map((b) => b.id)).size, 14);
+  for (const alias of [
+    "瑞幸",
+    "瑞幸咖啡",
+    "Luckin Coffee",
+    "LUCKINCOFFEE",
+    " luckin ",
+    "luckincoffee瑞幸咖啡",
+  ])
+    assert.equal(brandFor(alias)?.id, "luckin");
   assert.ok(inactiveBrand("CoCo都可"));
   assert.equal(mentionsBrand("树林里有新茶", "linlee"), false);
   assert.ok(mentionsBrand("LINLEE 联名", "linlee"));

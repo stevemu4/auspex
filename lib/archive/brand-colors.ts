@@ -8,6 +8,7 @@ const brandPalette: Record<string, string> = {
   柠季: "#b3cc59",
   林里: "#58becd",
   书亦烧仙草: "#dc5c58",
+  瑞幸咖啡: "#7094f7",
 };
 export function brandColor(name: string): string {
   const key = name.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
