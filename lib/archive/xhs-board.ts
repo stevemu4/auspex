@@ -72,7 +72,8 @@ export function readBrandBoard(
             `SELECT profile_id AS profile,brand,at,followers_raw AS raw FROM profile_samples
       WHERE at < ? AND (at >= ? OR at IN (SELECT MAX(at) FROM profile_samples WHERE at < ? GROUP BY profile_id)) ORDER BY at`,
           )
-          .all(stop, start, start) as Sample[])
+          .all(stop, start, start)
+          .map(({ profile, brand, at, raw }) => ({ profile, brand, at, raw })) as Sample[])
       : [];
     const brands = db
       .prepare("SELECT DISTINCT brand FROM notes WHERE first_seen_at < ? ORDER BY brand")

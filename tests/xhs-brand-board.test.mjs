@@ -23,6 +23,9 @@ test("官号看板保留主页的原始精度、截断日与独立账号，兼�
       board.samples.map((s) => s.raw),
       ["81.2万", "812,400"],
     );
+    for (const sample of board.samples) {
+      assert.equal(Object.getPrototypeOf(sample), Object.prototype);
+    }
     assert.deepEqual(board.brands, ["喜茶"]);
     db.db.exec("DROP TABLE profile_samples");
     assert.deepEqual(readBrandBoard("2026-12-03", file).samples, []);
