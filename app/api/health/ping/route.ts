@@ -7,7 +7,7 @@ export function GET() {
       {
         ok: true,
         service: "auspex",
-        revision: "company-20261211-review-evidence",
+        revision: "company-20261216-review-loop",
         at: new Date().toISOString(),
       },
       { headers: { "Cache-Control": "no-store" } },

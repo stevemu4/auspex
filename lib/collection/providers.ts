@@ -23,15 +23,22 @@ type EvidenceContext = {
   related: string[];
   fingerprint: import("./review-evidence.ts").ReviewEvidence;
 };
+type ReserveAnalysis = () => Promise<void>;
 export interface Provider {
+  readonly reservesOnCacheMiss?: boolean;
   search(brand: string, from: string, to: string): Promise<SearchResult[]>;
   document(
     item: NewsItem,
     options?: { freeOnly?: boolean },
   ): Promise<{ body: string; images: string[]; sourcePublishedAt?: string }>;
-  review?(item: NewsItem, cases: CaseRecord[], context?: EvidenceContext): Promise<ReviewResult>;
+  review?(
+    item: NewsItem,
+    cases: CaseRecord[],
+    context?: EvidenceContext,
+    reserve?: ReserveAnalysis,
+  ): Promise<ReviewResult>;
   alternatives?(item: NewsItem): Promise<SearchResult[]>;
-  analyze(item: NewsItem): Promise<Proposal>;
+  analyze(item: NewsItem, reserve?: ReserveAnalysis): Promise<Proposal>;
   json(path: string, payload: unknown, key: string): Promise<Record<string, unknown>>;
 }
 const text = (s: unknown) => (typeof s === "string" ? s : "");
@@ -69,6 +76,7 @@ export function decodeHtml(bytes: Uint8Array) {
   }
 }
 export class DeepSeekProvider implements Provider {
+  readonly reservesOnCacheMiss = true;
   readonly state: CollectionStore;
   readonly env: NodeJS.ProcessEnv;
   readonly ledger?: ProviderLedgerStore;
@@ -86,6 +94,7 @@ export class DeepSeekProvider implements Provider {
     payload: unknown,
     key: string,
     timeoutMs = 110000,
+    reserve?: ReserveAnalysis,
   ): Promise<Record<string, unknown>> {
     const cache = "api/" + digest(key);
     const old = await this.state.read<{ response: Record<string, unknown> }>(cache);
@@ -93,6 +102,7 @@ export class DeepSeekProvider implements Provider {
     if (!this.env.RBB_KEY) throw Error("MODEL_NOT_CONFIGURED");
     const u = new URL(this.env.RBB_UPSTREAM || "https://api.deepseek.com");
     if (u.origin !== "https://api.deepseek.com") throw Error("MODEL_NOT_CONFIGURED");
+    await reserve?.();
     const startedAt = Date.now(),
       began = new Date(startedAt).toISOString();
     const requestKey = "collection:" + cache + ":attempt:" + crypto.randomUUID();
@@ -152,6 +162,7 @@ export class DeepSeekProvider implements Provider {
     key: string,
     maxTokens: number,
     parse: (raw: string) => T,
+    reserve?: ReserveAnalysis,
   ): Promise<T> {
     const started = Date.now();
     const payload = {
@@ -163,7 +174,7 @@ export class DeepSeekProvider implements Provider {
     };
     const content = (r: Record<string, unknown>) =>
       (r.choices as { message?: { content?: string } }[] | undefined)?.[0]?.message?.content || "";
-    const raw = content(await this.json("/chat/completions", payload, key));
+    const raw = content(await this.json("/chat/completions", payload, key, undefined, reserve));
     try {
       return parse(raw);
     } catch (e) {
@@ -190,6 +201,7 @@ export class DeepSeekProvider implements Provider {
           },
           key + ":format-v3",
           remaining,
+          reserve,
         ),
       ),
     );
@@ -276,13 +288,19 @@ export class DeepSeekProvider implements Provider {
         : undefined;
     return { body, images: extractImages(html, item.url), sourcePublishedAt };
   }
-  async review(item: NewsItem, cases: CaseRecord[], context?: EvidenceContext) {
+  async review(
+    item: NewsItem,
+    cases: CaseRecord[],
+    context?: EvidenceContext,
+    reserve?: ReserveAnalysis,
+  ) {
     const prompt = reviewPrompt(item, cases, context?.supplemental, context?.related);
     return this.structured(
       prompt,
       "review-v6:" + digest(JSON.stringify([item.id || item.url, context?.fingerprint || prompt])),
       7000,
       parseReview,
+      reserve,
     );
   }
   async alternatives(item: NewsItem) {
@@ -322,13 +340,14 @@ export class DeepSeekProvider implements Provider {
         }
       });
   }
-  async analyze(item: NewsItem) {
+  async analyze(item: NewsItem, reserve?: ReserveAnalysis) {
     return this.structured(
       analysisPrompt(item),
       "analysis-v2:" +
         digest(JSON.stringify([item.title, item.body, item.publishedAt, item.brand, item.version])),
       4000,
       parseProposal,
+      reserve,
     );
   }
 }

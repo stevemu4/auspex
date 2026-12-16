@@ -151,6 +151,18 @@ export async function tick(
       if (onRun) await onRun(run);
     };
     if (onRun) await onRun(run);
+    // One slot per logical analysis, even when it needs a format correction.
+    // Providers without a cache keep their existing pre-call reservation.
+    let reserved = false;
+    const reserveAnalysis = async () => {
+      if (reserved) return;
+      run.analyses++;
+      await save();
+      reserved = true;
+    };
+    const countCacheHit = () => {
+      if (!reserved) run.cachedAnalyses = (run.cachedAnalyses || 0) + 1;
+    };
     const money = spendEnabled();
     const limits = money
       ? RUNAWAY_LIMITS
@@ -640,13 +652,14 @@ export async function tick(
         );
         Object.assign(review, claim);
         claimed = true;
-        run.analyses++;
-        await save();
-        const result = await api.review(review, records, context);
+        if (!api.reservesOnCacheMiss) await reserveAnalysis();
+        const result = await api.review(review, records, context, reserveAnalysis);
+        countCacheHit();
         await assert();
         const errors = checkReview(review, result, records);
         review.verification = {
           ...review.verification,
+          ...queue.watch(review, result, records),
           attempts: (review.verification?.attempts || 0) + 1,
           checkedAt: new Date().toISOString(),
           state: "queued",
@@ -720,10 +733,9 @@ export async function tick(
         item.images = [...new Set([...item.images, ...doc.images])].slice(0, 16);
         item.fullText = true;
         item.sourcePublishedAt = doc.sourcePublishedAt || item.sourcePublishedAt;
-        // Count the analysis only when the model is actually about to be called (persisted first, so a crash cannot overspend).
-        run.analyses++;
-        await save();
-        const proposal = await api.analyze(item);
+        if (!api.reservesOnCacheMiss) await reserveAnalysis();
+        const proposal = await api.analyze(item, reserveAnalysis);
+        countCacheHit();
         await assert();
         item.proposal = proposal;
         const check = assess(item, proposal, await repo.list());

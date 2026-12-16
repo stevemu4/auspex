@@ -2,7 +2,7 @@ import { digest, BlobCaseRepository, type ObjectStore } from "../archive/reposit
 import type { CaseRecord, Evidence } from "../archive/domain.ts";
 import { brandFor } from "./config.ts";
 import { CollectionStore, type NewsItem } from "./state.ts";
-import { distinctivePieces, reviewDue } from "./review.ts";
+import { distinctivePieces, reviewDue, type ReviewResult } from "./review.ts";
 
 export type SourceExcerpt = { url: string; text: string };
 export type ReviewEvidence = { original: string; sources: string[] };
@@ -65,22 +65,32 @@ export async function evidenceQueue(
       return [c.id, pieces.filter((x) => x.length === longest)];
     }),
   );
+  const legacySuggestions = new Map<string, Set<string>>();
   const related = new Map<string, string[]>(),
     needed = new Set<string>();
   for (const n of candidates) {
     const body = clean(n.title + " " + n.body)
       .replace(/\s/g, "")
       .toLowerCase();
+    const watched = n.verification?.watchedCaseIds;
+    const suggestions = new Set(n.verification?.result?.activities.map((a) => a.targetId));
+    const legacy = new Set<string>();
     const ids = n.targetCaseId
       ? [n.targetCaseId]
       : (byBrand.get(n.brand) || [])
-          .filter(
-            (c) =>
+          .filter((c) => {
+            if (
               c.id === n.caseId ||
-              n.verification?.result?.activities.some((a) => a.targetId === c.id) ||
-              markers.get(c.id)?.some((key) => body.includes(key)),
-          )
+              markers.get(c.id)?.some((key) => body.includes(key)) ||
+              watched?.includes(c.id)
+            )
+              return true;
+            if (watched || !suggestions.has(c.id)) return false;
+            legacy.add(c.id);
+            return true;
+          })
           .map((c) => c.id);
+    if (legacy.size) legacySuggestions.set(n.id, legacy);
     related.set(n.id, ids);
     ids.forEach((id) => needed.add(id));
   }
@@ -126,6 +136,17 @@ export async function evidenceQueue(
         sourceGroups.set(key, urls);
       }
     }
+  const supplementalFor = (links: Set<string>) =>
+    [...links].sort().map((url) => {
+      const s = byUrl.get(url);
+      return { url, text: s ? [s.title, s.body].map(clean).filter(Boolean).join("\n") : "" };
+    });
+  const caseLinks = (n: NewsItem, ids: string[]) => {
+    const links = new Set<string>();
+    for (const id of ids)
+      for (const url of sourceGroups.get("case/" + id) || []) if (url !== n.url) links.add(url);
+    return links;
+  };
   const context = (n: NewsItem) => {
     const links = new Set([
       ...(n.verification?.alternativeUrls || []),
@@ -134,16 +155,49 @@ export async function evidenceQueue(
     for (const key of [...groups(n), ...(related.get(n.id) || []).map((id) => "case/" + id)])
       for (const url of sourceGroups.get(key) || []) links.add(url);
     links.delete(n.url);
-    const supplemental = [...links].sort().map((url) => {
-      const s = byUrl.get(url);
-      return { url, text: s ? [s.title, s.body].map(clean).filter(Boolean).join("\n") : "" };
-    });
+    const supplemental = supplementalFor(links);
     const archive = (related.get(n.id) || []).flatMap((id) => excerpts.get(id) || []);
     return {
       supplemental,
       fingerprint: snapshot(n, [...supplemental, ...archive]),
       related: related.get(n.id) || [],
     };
+  };
+  // Snapshot newly suggested cases from the same immutable records used for the call.
+  // Keep the actual request fingerprint intact so cache and billing can still be reconciled.
+  const watch = (n: NewsItem, result: ReviewResult, records: CaseRecord[]) => {
+    const ids = new Set(n.verification?.watchedCaseIds || legacySuggestions.get(n.id));
+    const suggested = new Set(result.activities.map((a) => a.targetId));
+    const added = records.filter((c) => suggested.has(c.id) && !related.get(n.id)?.includes(c.id));
+    for (const c of added) ids.add(c.id);
+    const extra = [
+      ...added.flatMap((c) => c.evidence.map(caseExcerpt)),
+      ...supplementalFor(
+        caseLinks(
+          n,
+          added.map((c) => c.id),
+        ),
+      ),
+    ];
+    return { watchedCaseIds: [...ids], watchedSources: snapshot(n, extra).sources };
+  };
+  // Older reviews stored just the input, without a baseline for newly suggested cases.
+  // Only evidence added after that review counts as new on these inferred links.
+  const legacySources = (n: NewsItem) => {
+    const legacy = legacySuggestions.get(n.id);
+    if (!legacy || !n.verification?.checkedAt) return [];
+    const checked = Date.parse(n.verification.checkedAt);
+    const links = caseLinks(n, [...legacy]);
+    for (const url of links) {
+      const source = byUrl.get(url)!;
+      if (Date.parse(source.sourceObservedAt || source.capturedAt) > checked) links.delete(url);
+    }
+    const original = records.flatMap((c) =>
+      c && legacy.has(c.id)
+        ? c.evidence.filter((e) => !(Date.parse(e.uploadedAt) > checked)).map(caseExcerpt)
+        : [],
+    );
+    return snapshot(n, [...original, ...supplementalFor(links)]).sources;
   };
   let baseline = await state.read<Baseline>(baselineKey);
   if (!baseline) {
@@ -162,9 +216,14 @@ export async function evidenceQueue(
     if (!open(n) || !n.fullText) return false;
     if (n.verification?.technicalRetries && !reviewDue(n)) return false;
     const before = previous(n);
-    return before ? changed(before, context(n).fingerprint) : reviewDue(n);
+    if (!before) return reviewDue(n);
+    const current = context(n).fingerprint;
+    if (!changed(before, current)) return false;
+    const known = n.verification?.watchedSources ?? legacySources(n);
+    if (!known.length) return true;
+    return changed({ original: before.original, sources: [...before.sources, ...known] }, current);
   };
-  return { context, eligible, previous, baselineCount: Object.keys(baseline.items).length };
+  return { context, watch, eligible, previous, baselineCount: Object.keys(baseline.items).length };
 }
 export async function prepareReviewEvidence(store: ObjectStore, owner: string) {
   const state = new CollectionStore(store, owner);

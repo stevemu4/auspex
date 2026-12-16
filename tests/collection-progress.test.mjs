@@ -222,3 +222,159 @@ test("archive evidence wakes only related material; reordering, removal and admi
   case1.evidence.pop();
   assert.equal(await eligible(), false);
 });
+
+test("alternating suggested cases never wake a review, but new evidence on either case does", async () => {
+  const { evidenceQueue, snapshot } = await import("../lib/collection/review-evidence.ts");
+  const source = n("oscillation", "2026-12-01", "review");
+  const cases = ["A", "B"].map((id, i) => ({
+    id,
+    brandName: "喜茶",
+    title: "无关名称" + id,
+    evidence: Array.from({ length: i ? 27 : 6 }, (_, k) => ({
+      kind: "text",
+      text: id + k,
+      uploadedAt: "2026-11-01",
+    })),
+  }));
+  const repo = {
+    list: async () => cases,
+    store: {},
+    get: async (id) => cases.find((c) => c.id === id),
+  };
+  const state = { read: async () => ({ items: {} }) };
+  const result = (id) => ({ decision: "missing", activities: [{ targetId: id }] });
+  const queue = () => evidenceQueue(state, repo, [source]);
+  source.verification = {
+    state: "waiting",
+    attempts: 175,
+    checkedAt: "2026-12-12",
+    result: result("A"),
+    evidence: snapshot(
+      source,
+      cases[1].evidence.map((e) => ({ url: "", text: e.text })),
+    ),
+  };
+  assert.equal((await queue()).eligible(source), false);
+  for (const [index, next] of [
+    [0, "B"],
+    [1, "A"],
+    [0, "B"],
+  ]) {
+    cases[index].evidence.push({
+      kind: "text",
+      text: "补证" + cases[index].evidence.length,
+      uploadedAt: "2026-12-15",
+    });
+    const q = await queue();
+    assert.equal(q.eligible(source), true);
+    source.verification = {
+      ...source.verification,
+      evidence: q.context(source).fingerprint,
+      ...q.watch(source, result(next), cases),
+      result: result(next),
+    };
+    assert.equal((await queue()).eligible(source), false);
+  }
+  source.body += " 新原文";
+  assert.equal((await queue()).eligible(source), true);
+});
+
+test("cached review and extraction leave paid slots available for new work", () =>
+  setup(async ({ state, store }) => {
+    const { DeepSeekProvider } = await import("../lib/collection/providers.ts");
+    const { digest } = await import("../lib/archive/repository.ts");
+    const { snapshot } = await import("../lib/collection/review-evidence.ts");
+    const api = new DeepSeekProvider(state, {});
+    const cache = async (key, content) =>
+      state.save("api/" + digest(key), {
+        response: { choices: [{ message: { content: JSON.stringify(content) } }] },
+      });
+    const review = await state.save("items/cached", {
+      ...n("cached", dayKey(), "review"),
+      sourcePublishedAt: dayKey(),
+    });
+    const key = "review-v6:" + digest(JSON.stringify([review.id, snapshot(review, [])]));
+    await cache(key, { bad: true });
+    await cache(key + ":format-v3", { decision: "missing", reason: "缺少证据", activities: [] });
+    const article = await state.save("items/article", {
+      ...n("article", dayKey()),
+      title: "喜茶行业消息",
+    });
+    await cache(
+      "analysis-v2:" +
+        digest(
+          JSON.stringify([
+            article.title,
+            article.body,
+            article.publishedAt,
+            article.brand,
+            article.version,
+          ]),
+        ),
+      {
+        calendar: false,
+        brand: "heytea",
+        category: "business",
+        title: article.title,
+        events: [],
+        quotes: { title: article.title, date: "", detail: article.body },
+        reason: "行业消息",
+      },
+    );
+    assert.equal((await tick(store, "owner", api)).step, "review");
+    assert.equal((await tick(store, "owner", api)).step, "analysis");
+    const run = await state.read("runs/" + dayKey());
+    assert.equal(run.analyses, 0);
+    assert.equal(run.cachedAnalyses, 2);
+    assert.equal((await state.read("items/cached")).verification.result.decision, "missing");
+    assert.equal((await state.read("items/article")).proposal.title, article.title);
+    await state.save("items/fresh", n("fresh", dayKey(), "review"));
+    let observed;
+    await tick(store, "owner", {
+      review: async () => {
+        observed = (await state.read("runs/" + dayKey())).analyses;
+        return { decision: "missing", reason: "待核查", activities: [] };
+      },
+    });
+    assert.equal(observed, 1);
+  }));
+
+test("a paid correction after a cache hit reserves once before transport", async (t) => {
+  const { DeepSeekProvider } = await import("../lib/collection/providers.ts");
+  const { MemoryLedger } = await import("./helpers/ledger-memory.mjs");
+  const { snapshot } = await import("../lib/collection/review-evidence.ts");
+  const { digest } = await import("../lib/archive/repository.ts");
+  await setup(async ({ state, store }) => {
+    const api = new DeepSeekProvider(
+      state,
+      { RBB_KEY: "test", RBB_MODEL: "deepseek-flash" },
+      new MemoryLedger(),
+    );
+    const review = await state.save("items/retry", {
+      ...n("retry", dayKey(), "review"),
+      sourcePublishedAt: dayKey(),
+    });
+    const key = "review-v6:" + digest(JSON.stringify([review.id, snapshot(review, [])]));
+    await state.save("api/" + digest(key), {
+      response: { choices: [{ message: { content: "broken" } }] },
+    });
+    const observed = [];
+    t.mock.method(globalThis, "fetch", async () => {
+      observed.push((await state.read("runs/" + dayKey())).analyses);
+      return Response.json({
+        usage: { prompt_tokens: 100, completion_tokens: 10 },
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({ decision: "missing", reason: "待核查", activities: [] }),
+            },
+          },
+        ],
+      });
+    });
+    await tick(store, "owner", api);
+    assert.deepEqual(observed, [1]);
+    assert.equal((await state.read("runs/" + dayKey())).analyses, 1);
+    assert.equal((await state.read("items/retry")).verification.result.decision, "missing");
+  });
+});

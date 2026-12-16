@@ -22,6 +22,9 @@ export type Verification = {
   state: "queued" | "applying" | "waiting" | "conflict" | "passed";
   attempts: number;
   evidence?: import("./review-evidence.ts").ReviewEvidence;
+  // Model suggestions are watch subscriptions, never evidence on their own.
+  watchedCaseIds?: string[];
+  watchedSources?: string[];
   technicalRetryDate?: string;
   technicalRetries?: number;
   formatRetryDate?: string;
@@ -98,6 +101,7 @@ export type Run = {
   cursor: number;
   searches: number;
   analyses: number;
+  cachedAnalyses?: number;
   images: number;
   failures: number;
   message: string;
