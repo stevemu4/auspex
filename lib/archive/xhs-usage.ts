@@ -62,10 +62,11 @@ export async function readUsage(owner: string, input: string | null) {
   const [start, end] = bounds(day),
     prefix = "archive-v1/" + owner + "/jobs/xhs-";
   const sql = companyDb();
-  const [row] = await sql`SELECT count(*)::int AS n FROM auspex_objects
+  const [row] = await sql`SELECT count(*)::int AS n,
+    count(*) FILTER (WHERE payload->>'status'='committed' AND payload->>'caseId' IS NOT NULL)::int AS committed FROM auspex_objects
     WHERE namespace='company_stage' AND starts_with(object_key,${prefix})
     AND payload->'evidence'->>'uploadedAt' >= ${start} AND payload->'evidence'->>'uploadedAt' < ${end}`;
-  return { ...local, stored: Number(row.n) };
+  return { ...local, stored: Number(row.n), committed: Number(row.committed) };
 }
 export type XhsUsage = Awaited<ReturnType<typeof readUsage>>;
 export function updateLimit(next: unknown, previous: unknown, file = companyFile()) {

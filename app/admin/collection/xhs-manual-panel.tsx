@@ -187,10 +187,10 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
             </header>
             <dl>
               <div>
-                <dt>新入库笔记</dt>
+                <dt>新接收笔记</dt>
                 <dd>
                   {usage.stored}
-                  <small>条</small>
+                  <small>条 · 其中 {usage.committed ?? "—"} 条已入卷</small>
                 </dd>
               </div>
               <div>
@@ -354,14 +354,9 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
                 >
                   {waiting ? "巡检已提交" : sending ? "正在提交…" : "立即巡检小红书"}
                 </button>
-                {job?.status === "queued" && (
-                  <button type="button" disabled={sending} onClick={() => void cancelQueued()}>
-                    取消排队
-                  </button>
-                )}
               </div>
             )}
-            {amount && !validAmount && (
+            {usage.remaining > 0 && amount && !validAmount && (
               <p role="alert" className={s.error}>
                 请输入 1 到 {usage.remaining} 之间的整数。
               </p>
@@ -372,6 +367,11 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
                 : "自动和手动共用额度，每天北京时间零点重置。"}
             </p>
           </section>
+        )}
+        {job?.status === "queued" && (
+          <button type="button" disabled={sending} onClick={() => void cancelQueued()}>
+            取消排队
+          </button>
         )}
         <BeijingClock />
         {usage && (
@@ -404,9 +404,10 @@ export default function XhsManualPanel({ children }: { children?: ReactNode }) {
               <>
                 <br />
                 已检查 {result.accountsChecked}/{result.totalAccounts} 个账号 · 新笔记{" "}
-                {result.newNotes} 条 · 已推送 {result.pushed} 条
+                {result.newNotes} 条 · 已接收 {result.pushed} 条（核实和入卷另计）
                 {result.pending > 0 && ` · 待推送 ${result.pending} 条`}
-                {result.detailsLimited && " · 已达到今日详情读取额度"}
+                {result.detailsLimited &&
+                  (result.dayExhausted ? " · 今日详情额度已用完" : " · 本轮详情读取受限")}
                 {result.code && (
                   <>
                     <br />

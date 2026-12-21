@@ -1,3 +1,4 @@
+import { withIngestLock } from "./ingest-lock.ts";
 import { authenticateXhs } from "./xhs-ingest.ts";
 import { dayKey } from "../collection/config.ts";
 import type { ObjectStore } from "./repository.ts";
@@ -37,9 +38,12 @@ export function validateXhsCheck(raw: unknown, now = Date.now()) {
     Number(x.totalAccounts) > 0 &&
     x.accountsChecked === x.totalAccounts &&
     x.pending === 0 &&
-    (x.error === null || x.error === "INCOMPLETE_NOTES");
+    x.detailsLimited !== true &&
+    x.error === null;
   return {
-    date: dayKey(new Date(now)),
+    date: dayKey(new Date(finished)),
+    detailsLimited: x.detailsLimited === true,
+    dayExhausted: x.dayExhausted === true,
     at: new Date(now).toISOString(),
     finishedAt: new Date(finished).toISOString(),
     runId: x.runId,
@@ -63,11 +67,14 @@ export async function recordXhsCheck(
     const raw = await request.text();
     if (raw.length > 8192) throw Error("INVALID_FIELDS");
     const value = validateXhsCheck(JSON.parse(raw), now);
-    await store.put("operations-v1/xhs-check.json", value);
-    // The latest report is overwritten by every run, failures included. Keep the last
-    // complete check separately so the admin can tell how long the collector has been down.
-    if (value.state === "checked")
-      await store.put("operations-v1/xhs-last-ok.json", value).catch(() => {});
+    await withIngestLock(store, "operations-v1/", "xhs-status", async () => {
+      async function advance(key: string) {
+        const prior = await store.get<typeof value>(key);
+        if (!prior || prior.finishedAt < value.finishedAt) await store.put(key, value);
+      }
+      await advance("operations-v1/xhs-check.json");
+      if (value.state === "checked") await advance("operations-v1/xhs-last-ok.json");
+    });
     return Response.json({ ok: true, state: value.state });
   } catch (e) {
     const message = e instanceof Error ? e.message : "";

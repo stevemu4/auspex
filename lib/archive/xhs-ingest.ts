@@ -115,7 +115,7 @@ export function validateCapture(raw: unknown, accounts: Record<string, Account>)
     brand: allowed.brand,
     url: canonical,
     title: str(n.title, 500, true),
-    body: str(n.body, 20000, true),
+    body: str(n.body, 20000),
     tags: strings(n.tags, 20, 100),
     images,
     publishedAt,

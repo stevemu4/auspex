@@ -123,7 +123,7 @@ test("xhs validates brand allowlist, source paths and image domains", async () =
     { url: "https://www.xiaohongshu.com/user/profile/aaaaaaaaaaaaaaaaaaaaaaaa/" + sample().noteId },
     { images: ["http://127.0.0.1/a.jpg"] },
     { images: ["https://evilxhscdn.com/a.jpg"] },
-    { body: "" },
+    { body: "", title: "" },
     { likes: -1 },
     { precision: "invented" },
   ]) {
@@ -167,4 +167,14 @@ test("server text fetch blocks xiaohongshu and xhslink before DNS/network", asyn
   ]) {
     await assert.rejects(fetchPublicText(url), /SOURCE_REQUIRES_LOCAL_CAPTURE/);
   }
+});
+test("BE-06 title-only notes keep an empty body as an unconfirmed draft", async () => {
+  const store = new Memory();
+  const capture = validateCapture({ ...sample(), body: "" }, accounts);
+  await receiveCapture(store, "local-preview", capture);
+  const repo = new BlobCaseRepository(store, "local-preview");
+  const job = await repo.job("xhs-" + capture.noteId);
+  assert.equal(job.evidence.xhs.body, "");
+  assert.equal(job.status, "ready");
+  assert.deepEqual(await repo.list(), []);
 });

@@ -241,7 +241,13 @@ export function readBrandBoard(
           .map((x) => ({ ...x }) as Board["termDays"][number])
       : [];
     const pendingComments = tables.has("comment_batches")
-      ? Number(db.prepare("SELECT count(*) n FROM comment_batches WHERE state='pending'").get()?.n)
+      ? Number(
+          db
+            .prepare(
+              "SELECT count(*) n FROM comment_batches c JOIN notes n USING(note_id) WHERE c.state='pending' AND julianday(?)-julianday(n.first_seen_at)<7",
+            )
+            .get(new Date(Math.min(Date.now(), until)).toISOString())?.n,
+        )
       : 0;
     return {
       end,

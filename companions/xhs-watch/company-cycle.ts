@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig, parseAccounts } from "./src/config.ts";
 import { ManualQueue, collectorDisabled } from "./src/manual-queue.ts";
-import { skipSlot, slotLimit, profileDwellMs } from "./src/company-slots.ts";
+import { confirmedAt, skipSlot, slotLimit, profileDwellMs } from "./src/company-slots.ts";
 import { Store } from "./src/store.ts";
 import { runOnce } from "./src/run.ts";
 import { shanghaiDate } from "./src/time.ts";
@@ -44,12 +44,12 @@ async function main(mode: string) {
     if (mode === "scheduled") {
       const now = Date.now();
       const since = new Date(shanghaiDate(now) + "T00:00:00+08:00").toISOString();
-      let authenticatedAt: number | undefined;
+      let authenticatedAt = confirmedAt(cfg.dataDir, now);
       try {
         const health = JSON.parse(readFileSync(join(cfg.dataDir, "session-health.json"), "utf8"));
         if (health?.state === "authenticated" && health?.manualLogin === true && typeof health.checkedAt === "string") {
           const ts = Date.parse(health.checkedAt);
-          if (Number.isFinite(ts)) authenticatedAt = ts;
+          if (Number.isFinite(ts) && ts<=now) authenticatedAt = Math.max(ts,authenticatedAt??0);
         }
       } catch {
         /* session health file is optional */
@@ -60,11 +60,12 @@ async function main(mode: string) {
     const receipt = id ? await queue.claim(id) : null;
     if (id && !receipt) return;
     const result = await runOnce({ ...cfg, jitterMinutes: 0 }, { scheduled: mode === "scheduled", headless: false, profileDwellMs, detailLimit: mode === "scheduled" ? slotLimit : receipt?.detailLimit });
-    const detailsLimited = result.detailsLimited || store.detailOpens(shanghaiDate(Date.now())) >= store.dailyDetailLimit(cfg.maxDetailPerDay);
+    const dayExhausted = store.detailOpens(shanghaiDate(Date.now())) >= store.dailyDetailLimit(cfg.maxDetailPerDay);
+    const detailsLimited = result.detailsLimited || dayExhausted;
     const stats = {
       accountsChecked: result.accountsOk, totalAccounts: cfg.accounts.length,
       newNotes: result.newNotes.length, pushed: result.pushed, pending: store.toPush().length,
-      detailsLimited, error: reportCode(result.error) || (result.accountsFailed || detailsLimited ? "INCOMPLETE_NOTES" : null)
+      detailsLimited, dayExhausted, error: reportCode(result.error) || (result.accountsFailed || detailsLimited ? "INCOMPLETE_NOTES" : null)
     };
     if (receipt) {
       await queue.persist({ ...receipt, result: stats });

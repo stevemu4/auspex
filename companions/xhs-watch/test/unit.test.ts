@@ -214,3 +214,9 @@ test('AUSPEX 409 是内容冲突，不标记暂停；鉴权失败停止后续请
   const denied = await pushNotes([note('n1'), note('n2')], { ...options, fetchImpl: async () => { calls++; return new Response('', { status: 401 }); } });
   assert.equal(calls, 1); assert.ok(denied.every(n => n.status === 'failed'));
 });
+
+test("BE-05 one rejected account does not stop another authorized delivery",async()=>{
+  let calls=0;
+  const out=await pushNotes([note("n1"),note("n2")],{target:"auspex",url:"https://example.invalid",token:"fixture",fetchImpl:async()=>++calls===1?new Response("",{status:403}):Response.json({ok:true,noteId:"n2",jobId:"xhs-n2",status:"accepted"})});
+  assert.deepEqual(out.map(r=>r.status),["failed","ok"]);
+});

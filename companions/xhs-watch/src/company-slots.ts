@@ -1,5 +1,14 @@
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { shanghaiDate } from './time.ts';
 
+// All three company login helpers touch this marker only after check-account succeeds.
+export function confirmedAt(dir:string, now:number) {
+  try {
+    const marker=statSync(join(dir,'company-login-confirmed'));
+    if(marker.isFile() && marker.mtimeMs<=now) return marker.mtimeMs;
+  } catch { /* No independent confirmation yet. */ }
+}
 export const slotHours = [10, 15, 19] as const;
 export const slotLimit = 30;
 export const profileDwellMs = 7_000;

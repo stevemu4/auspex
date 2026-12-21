@@ -106,7 +106,7 @@ async function pushAuspex(notes: NoteRecord[], opts: PushOptions): Promise<PushO
       } catch { opts.log?.(`AUSPEX 推送未取得有效回执：${n.noteId}`); }
       if (response && [400, 401, 403, 404, 409, 413, 503].includes(response.status)) {
         opts.log?.(`AUSPEX 拒绝接收（${response.status}）：${n.noteId}`);
-        denied = [401, 403, 404, 503].includes(response.status);
+        denied = [401, 404, 503].includes(response.status);
         break;
       }
       if (attempt === 3) break;

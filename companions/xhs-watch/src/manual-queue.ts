@@ -23,7 +23,7 @@ const interrupted: Result = {
 };
 type Receipt = { id: string; claim: string; result: Result };
 const dayMinutes = [1, 2, 4, 5];
-const nightMinutes = [1, 2, 4, 8, 15, 30];
+const nightMinutes = [1, 2, 4, 8, 15];
 export function pollSteps(now: number, hours = process.env.AUSPEX_MANUAL_ACTIVE_HOURS || "08-23") {
   if (hours === "always") return dayMinutes;
   const match = /^(\d{1,2})-(\d{1,2})$/.exec(hours);

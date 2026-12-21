@@ -8,7 +8,7 @@ const maxRunAge = 90 * 60 * 1000;
 type Result = Pick<
   ReturnType<typeof validateXhsCheck>,
   "accountsChecked" | "totalAccounts" | "newNotes" | "pushed" | "pending" | "code"
-> & { detailsLimited: boolean };
+> & { detailsLimited: boolean; dayExhausted?: boolean };
 type Job = {
   id: string;
   status: "queued" | "running" | "done" | "partial" | "failed";
@@ -137,6 +137,7 @@ export async function completeJob(
         pending,
         code,
         detailsLimited: data.detailsLimited,
+        dayExhausted: value.dayExhausted,
       },
     },
     old.version,

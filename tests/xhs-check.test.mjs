@@ -53,7 +53,13 @@ test("status ingestion uses collector credentials and performs no archive or mod
     AUSPEX_XHS_ACCOUNTS: "{}",
   };
   const writes = [];
-  const store = { put: async (k, v) => writes.push([k, v]) };
+  const store = {
+    list: async () => [],
+    get: async () => null,
+    put: async (k, v) => {
+      if (!k.includes("ingest-locks")) writes.push([k, v]);
+    },
+  };
   const req = (auth) =>
     new Request("https://example.test/api/ingest/xhs/status", {
       method: "POST",
@@ -76,7 +82,11 @@ test("the last complete check survives later failures and a multi-day gap become
     AUSPEX_XHS_ACCOUNTS: "{}",
   };
   const saved = new Map();
-  const store = { put: async (k, v) => void saved.set(k, v) };
+  const store = {
+    list: async () => [],
+    get: async (k) => saved.get(k),
+    put: async (k, v) => void saved.set(k, v),
+  };
   const send = (body, when) =>
     recordXhsCheck(
       new Request("https://example.test/api/ingest/xhs/status", {
@@ -93,6 +103,11 @@ test("the last complete check survives later failures and a multi-day gap become
   const failed = { ...payload, finishedAt: new Date(later).toISOString(), accountsChecked: 0 };
   assert.equal((await send({ ...failed, error: "OPENCLI_LOGIN_REQUIRED" }, later)).status, 200);
   assert.equal(saved.get("operations-v1/xhs-check.json").state, "error");
+  await send(
+    { ...payload, finishedAt: new Date(later - 3600000).toISOString(), error: "OPENCLI_TIMEOUT" },
+    later,
+  );
+  assert.equal(saved.get("operations-v1/xhs-check.json").code, "OPENCLI_LOGIN_REQUIRED");
   const lastOk = saved.get("operations-v1/xhs-last-ok.json");
   assert.equal(lastOk.finishedAt, at);
   const base = {
@@ -126,5 +141,18 @@ test("the last complete check survives later failures and a multi-day gap become
       later,
     ).some((a) => a.id === "xhs-stale"),
     false,
+  );
+});
+test("CO04 / BE-07 incomplete details remain partial and use collector finish day", () => {
+  const check = validateXhsCheck(
+    { ...payload, detailsLimited: true, error: "INCOMPLETE_NOTES" },
+    now + 86400000,
+  );
+  assert.equal(check.state, "partial");
+  assert.equal(check.dayExhausted, false);
+  assert.equal(check.date, "2026-11-05");
+  assert.equal(
+    validateXhsCheck({ ...payload, detailsLimited: true, dayExhausted: true }, now).dayExhausted,
+    true,
   );
 });

@@ -60,7 +60,7 @@ test("overnight deadlines, day transitions and disabled queue", async t => {
   t.mock.method(globalThis,"fetch",async()=>{calls++;return Response.json({id:null})});
   const file=join(dataDir,"manual-xhs-next-poll.json");
   let time=Date.parse("2026-12-01T23:00:00+08:00");
-  for(const minutes of [1,2,4,8,15,30,30]){
+  for(const minutes of [1,2,4,8,15,15,15]){
     await q.pollWhenDue(time);
     assert.equal(JSON.parse(await readFile(file,"utf8")).delay,minutes*60000);
     time+=minutes*60000;
@@ -75,4 +75,19 @@ test("overnight deadlines, day transitions and disabled queue", async t => {
   try {process.env.AUSPEX_MANUAL_QUEUE_ENABLED="false";await q.pollWhenDue(time+86400000);}
   finally{if(old===undefined)delete process.env.AUSPEX_MANUAL_QUEUE_ENABLED;else process.env.AUSPEX_MANUAL_QUEUE_ENABLED=old;}
   assert.equal(calls,before);
+});
+
+test("CO02 verified marker survives ordinary health updates; restrictions still stop collection",async t=>{
+  const {confirmedAt,skipSlot}=await import("../src/company-slots.ts");
+  const {writeFile,utimes}=await import("node:fs/promises");
+  const dir=await mkdtemp(join(tmpdir(),"auspex-marker-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const time=(h:number)=>Date.parse("2026-12-11T"+h+":00:00+08:00");
+  const runs=[{startedAt:new Date(time(10)).toISOString(),error:"需要登录"}];
+  assert.ok(skipSlot(runs,time(15),confirmedAt(dir,time(15))));
+  const file=join(dir,"company-login-confirmed");
+  await writeFile(file,"");await utimes(file,time(11)/1000,time(11)/1000);
+  await writeFile(join(dir,"session-health.json"),"{}");
+  assert.equal(skipSlot(runs,time(15),confirmedAt(dir,time(15))),null);
+  assert.ok(skipSlot([{...runs[0],error:"安全验证"}],time(15),confirmedAt(dir,time(15))));
 });
