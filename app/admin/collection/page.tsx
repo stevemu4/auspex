@@ -1,4 +1,5 @@
-import { notFound, redirect } from "next/navigation";
+import { AccountAuth } from "../../archive-ui/account-auth";
+import { notFound } from "next/navigation";
 import { getCurrentUser } from "../../app-auth";
 import { archiveContext } from "../../../lib/archive/access";
 import { previewEnabled } from "../../../lib/archive/store";
@@ -11,7 +12,7 @@ export default async function CollectionPage({
   searchParams: Promise<{ view?: string }>;
 }) {
   const startReview = (await searchParams).view === "conflict";
-  if (!previewEnabled() && !(await getCurrentUser())) redirect("/login");
+  if (!previewEnabled() && !(await getCurrentUser())) return <AccountAuth />;
   const c = await archiveContext();
   if (!c.admin) notFound();
   return (

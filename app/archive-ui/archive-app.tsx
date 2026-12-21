@@ -1,4 +1,5 @@
 "use client";
+import { archiveSearchUrl, readSearch } from "../../lib/archive/search-state";
 import { PageLoading } from "./navigation-feedback";
 import { ActivityDetail } from "./activity-detail";
 import { activityDate, activityTimeKey } from "../../lib/archive/activity-view";
@@ -104,6 +105,7 @@ function ArchiveContent({
   const searchParams = useSearchParams();
   const path = usePathname(),
     router = useRouter();
+  const search = readSearch(searchParams);
   const [index, setIndex] = useState<Index>(
     initialIndex || {
       cases: [],
@@ -121,8 +123,8 @@ function ArchiveContent({
     [ingestOpen, setIngestOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [sort, setSort] = useState("date"),
-    [type, setType] = useState("全部"),
-    [query, setQuery] = useState(""),
+    [type, setType] = useState<string>(path === "/ask" ? search.type : "全部"),
+    [query, setQuery] = useState(path === "/ask" ? search.query : ""),
     [activeFacts, setActiveFacts] = useState<string[]>([]),
     [lightbox, setLightbox] = useState<Evidence | null>(null),
     [runIndex, setRunIndex] = useState(-1);
@@ -383,7 +385,7 @@ function ArchiveContent({
           <div className={s.openBody}>
             <div className={s.sheet}>
               <div className={s.stats}>
-                <span>茶饮</span>
+                <span>{brand.category || "类别待核"}</span>
                 <span>
                   <b>{rows.length}</b> 份案卷
                 </span>
@@ -857,7 +859,16 @@ function ArchiveContent({
   }
   function ask() {
     return (
-      <ArchiveSearch query={query} setQuery={setQuery} filtered={filtered} filters={filters()} />
+      <ArchiveSearch
+        type={type}
+        selected={index.preferences.compare}
+        select={select}
+        saving={savingSelection}
+        query={query}
+        setQuery={setQuery}
+        filtered={filtered}
+        filters={filters()}
+      />
     );
   }
   return (
@@ -869,6 +880,11 @@ function ArchiveContent({
         compareCount={index.preferences.compare.length}
       />
       <main className={s.main}>
+        {path.startsWith("/c/") && searchParams.get("from") === "ask" && (
+          <Link className={s.crumb} href={archiveSearchUrl(search.query, search.type)}>
+            ← 返回检索结果
+          </Link>
+        )}
         {error && (
           <div className={s.error} role="alert">
             {error}{" "}

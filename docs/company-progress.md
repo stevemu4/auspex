@@ -16,3 +16,4 @@
 - fix(archive): D02 resolve registered cabinet aliases across entry points　按登记名称和配置别名解析，歧义拒绝，不迁旧库。修正缺失机制与门槛的重放差异。归档、采集及类型检查通过。
 - fix(research): D09 propose source-backed facts and cap grades at persistence　新采集案仅按原文生成待核候选，工作台保留确认门槛和摘录。历史案不批量写入。
 - fix(admin): AR-08 measure company file contents in one query　停止展示推定百分比，仅统计 company_blob 正文长度。真实磁盘和备份容量需另取。
+- feat(archive): D11 restore search context and surface mobile comparison　条件随详情往返，可从命中行选卷。保留后台登录前路径及查询，保留权限检查。

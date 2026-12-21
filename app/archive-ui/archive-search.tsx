@@ -1,5 +1,6 @@
 "use client";
 import { inCalendarMonth } from "../../lib/archive/calendar-view";
+import { archiveSearchUrl } from "../../lib/archive/search-state";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
@@ -10,27 +11,28 @@ export function ArchiveSearch({
   setQuery,
   filtered,
   filters,
+  type,
+  selected,
+  select,
+  saving,
 }: {
   query: string;
   setQuery: (value: string) => void;
   filtered: CaseSummary[];
   filters: ReactNode;
+  type: string;
+  selected: string[];
+  select: (id: string) => void;
+  saving: boolean;
 }) {
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q && !query) setQuery(q);
-    // Hydrate query from URL once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const trimmed = query.trim();
-    if (trimmed) url.searchParams.set("q", trimmed);
-    else url.searchParams.delete("q");
-    window.history.replaceState(null, "", url.pathname + url.search);
-  }, [query]);
-
+    const next = archiveSearchUrl(query, type);
+    if (
+      window.location.pathname === "/ask" &&
+      next !== window.location.pathname + window.location.search
+    )
+      window.history.replaceState(null, "", next);
+  }, [query, type]);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hits = filtered.filter((c) => {
     const haystack = [
@@ -99,10 +101,21 @@ export function ArchiveSearch({
           </>
         )}
       </p>
+      <div className={s.selectionLine} role="status">
+        <span>
+          已选 {selected.length} / 3{" "}
+          {saving ? " · 正在保存…" : selected.length === 3 ? " · 已选满" : ""}
+        </span>
+        {selected.length > 0 && !saving && (
+          <Link prefetch={false} href="/compare">
+            查看对比 →
+          </Link>
+        )}
+      </div>
       <ul className={s.hits}>
         {hits.map((c) => (
           <li key={c.id}>
-            <Link href={"/c/" + c.id}>
+            <Link href={archiveSearchUrl(query, type, c.id)}>
               <time className={s.num}>{c.start || "日期待核"}</time>
               <span>{c.brandName}</span>
               <span>
@@ -110,6 +123,15 @@ export function ArchiveSearch({
                 {c.mechanic && <small className={s.muted}>　{c.mechanic}</small>}
               </span>
             </Link>
+            <button
+              type="button"
+              className={s.pickHit}
+              aria-pressed={selected.includes(c.id)}
+              disabled={!selected.includes(c.id) && selected.length >= 3}
+              onClick={() => select(c.id)}
+            >
+              {selected.includes(c.id) ? "已加入 ✓" : "加入对比"}
+            </button>
           </li>
         ))}
       </ul>

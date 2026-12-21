@@ -121,7 +121,7 @@ export function ActivityDetail({
     >
       <header className={s.hero}>
         <div className={s.kicker}>
-          <span>完整活动</span>
+          <span>活动档案</span>
           <span>{record.campaign?.category || record.type}</span>
         </div>
         <dl className={s.metadata}>

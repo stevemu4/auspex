@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { AccountAuth } from "../../../../archive-ui/account-auth";
+import { notFound } from "next/navigation";
 import { archivePageContext } from "../../../../archive-ui/server";
 import { ownsPrivateRooms } from "../../../../../lib/archive/private-rooms";
 import { readXhsHistory } from "../../../../../lib/archive/xhs-history";
@@ -46,7 +47,7 @@ function pageUrl(page: number, year: string, brand: string) {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const ctx = await archivePageContext();
-  if (!ctx) redirect("/login");
+  if (!ctx) return <AccountAuth />;
   if (!ctx.admin || !ownsPrivateRooms(ctx.user)) notFound();
   const query = await searchParams;
   const today = dayKey();

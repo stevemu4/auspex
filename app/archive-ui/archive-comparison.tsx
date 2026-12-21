@@ -31,6 +31,7 @@ export function CompareView({
   saving: boolean;
 }) {
   const [differencesRequested, setDiffOnly] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(12);
   const [copied, setCopied] = useState(false);
@@ -118,7 +119,22 @@ export function CompareView({
           </button>
         </p>
       )}
-      <section className={s.comparePicker} aria-labelledby="compare-select">
+      {rows.length >= 2 && (
+        <button
+          type="button"
+          aria-controls="comparison-options"
+          aria-expanded={expanded}
+          className={s.pickerToggle}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "收起选择区 ↑" : "调整对比案卷 ↓"}
+        </button>
+      )}
+      <section
+        id="comparison-options"
+        className={cn("comparePicker", rows.length >= 2 && !expanded ? "compactPicker" : "")}
+        aria-labelledby="compare-select"
+      >
         <div className={s.pickerHead}>
           <div>
             <h2 id="compare-select">选择案卷</h2>

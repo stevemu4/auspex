@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { AccountAuth } from "../../../archive-ui/account-auth";
+import { notFound } from "next/navigation";
 import { archivePageContext } from "../../../archive-ui/server";
 import { dayKey } from "../../../../lib/collection/config";
 import { baseArchiveStore } from "../../../../lib/archive/store";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "品牌官号看板 · AUSPEX" };
 export default async function Page() {
   const ctx = await archivePageContext();
-  if (!ctx) redirect("/login");
+  if (!ctx) return <AccountAuth />;
   if (!ctx.admin) notFound();
   const canViewHistory = ownsPrivateRooms(ctx.user);
   let board;

@@ -375,3 +375,10 @@ test("configured cabinet names converge in either order without fuzzy historical
     /AMBIGUOUS_BRAND/,
   );
 });
+test("search round trip preserves filters and never follows a supplied destination", async () => {
+  const { archiveSearchUrl, readSearch } = await import("../lib/archive/search-state.ts");
+  const href = archiveSearchUrl(" 林里 & 桂花 ", "新品", "sample");
+  const state = readSearch(new URL(href, "https://example.test").searchParams);
+  assert.deepEqual(state, { query: "林里 & 桂花", type: "新品" });
+  assert.equal(archiveSearchUrl("", "//untrusted"), "/ask");
+});
