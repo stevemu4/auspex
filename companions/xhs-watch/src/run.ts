@@ -1,3 +1,4 @@
+import {revisitSlots} from "./revisit-budget.ts";
 import {recordLikes,revisits,focusAccounts} from "./trend-store.ts";
 import {classifyVisible,saveAvatar} from "./trend-capture.ts";
 import { join } from 'node:path';
@@ -150,7 +151,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     }
     if(trendsOn && opts.scheduled && !summary.aborted){
       const allowed=new Set(cfg.accounts.map(a=>a.entityId));
-      const extra=Math.min(10,Math.max(0,Math.floor(store.dailyDetailLimit(cfg.maxDetailPerDay)/3)-30));
+      const extra=revisitSlots(store.dailyDetailLimit(cfg.maxDetailPerDay));
       // Re-read published links only for active accounts, within the daily reservation limit.
       const due=revisits(store.db,nowIso(),extra);
       const retry=store.db.prepare(`SELECT n.note_id,n.account,n.url,0 hour FROM comment_batches c JOIN notes n USING(note_id) WHERE c.state='pending' AND julianday(?)-julianday(c.at)>1.0/24 AND julianday(?)-julianday(n.first_seen_at)<7 ORDER BY c.at LIMIT ?`).all(nowIso(),nowIso(),extra) as typeof due;

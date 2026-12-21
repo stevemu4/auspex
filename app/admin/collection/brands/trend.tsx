@@ -1,3 +1,4 @@
+import { revisitStatus } from "../../../../companions/xhs-watch/src/revisit-budget";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Board, Note } from "../../../../lib/archive/xhs-board";
 import {
@@ -302,7 +303,7 @@ export function Trend({
                 key={v}
                 onClick={() => update({ scale: v })}
               >
-                {v === "raw" ? "绝对值" : "起点 = 100"}
+                {v === "raw" ? "原始读数" : "粉丝指数 / 每万粉点赞"}
               </button>
             ))}
           </div>
@@ -321,13 +322,19 @@ export function Trend({
           <div key={b} style={{ borderTopColor: colors[j] }}>
             <BrandMark name={b} avatars={board.avatars} />
             <strong>
-              {readings.get(b + selected) ?? "—"} <small>粉丝</small>
+              {absolute
+                ? (readings.get(b + selected) ?? "—")
+                : base[j] && fan(b, pos)
+                  ? ((100 * fan(b, pos)!.value) / base[j]!).toFixed(2)
+                  : "—"}{" "}
+              <small>{absolute ? "粉丝" : "粉丝指数"}</small>
             </strong>
             <small>
-              点赞日增{" "}
-              {likes.has(b + selected)
-                ? (likes.get(b + selected)!.approx ? "约 " : "") + likes.get(b + selected)!.change
-                : "—"}{" "}
+              {absolute ? "点赞日增" : "每万粉点赞日增"}{" "}
+              {like(b, pos) === null
+                ? "—"
+                : (likes.get(b + selected)?.approx ? "约 " : "") +
+                  like(b, pos)!.toFixed(absolute ? 0 : 2)}{" "}
               · 发帖 {posts.get(b + selected)?.length ?? 0} 篇
             </small>
             {before.has(b) && <small>窗口前读数 {before.get(b)}</small>}
@@ -590,7 +597,7 @@ export function Trend({
             </p>
           ))
         ) : (
-          <p>符合时间窗口的重点帖将在定时巡检时回采。</p>
+          <p>{revisitStatus(board.quota, board.opens)}</p>
         )}
       </details>
     </div>

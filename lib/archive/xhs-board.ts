@@ -301,8 +301,9 @@ function readSnapshot(
         ? Number(db.prepare("SELECT count FROM detail_opens WHERE day=?").get(end)?.count ?? 0)
         : null,
       quota: tables.has("xhs_quota")
-        ? Number(db.prepare("SELECT daily_limit AS n FROM xhs_quota WHERE id=1").get()?.n ?? 0) ||
-          null
+        ? ((db.prepare("SELECT daily_limit AS n FROM xhs_quota WHERE id=1").get()?.n as
+            | number
+            | undefined) ?? null)
         : null,
       notes,
       samples,

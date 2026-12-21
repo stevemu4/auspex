@@ -35,3 +35,14 @@ test("官号看板保留主页的原始精度、截断日与独立账号，兼�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+test("AR-09 board and collector share the existing cap, including zero and exhausted days", async () => {
+  const { revisitSlots, revisitStatus } = await import(
+    "../companions/xhs-watch/src/revisit-budget.ts"
+  );
+  assert.deepEqual([0, 80, 92, 93, 120].map(revisitSlots), [0, 0, 0, 1, 10]);
+  assert.match(revisitStatus(80, 0), /未分配/);
+  assert.match(revisitStatus(120, 120), /已用完/);
+  assert.match(revisitStatus(120, 119), / 1 篇/);
+  assert.match(revisitStatus(120, 0), / 10 篇/);
+  assert.match(revisitStatus(null, 0), /未知/);
+});

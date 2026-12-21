@@ -17,3 +17,4 @@
 - fix(research): D09 propose source-backed facts and cap grades at persistence　新采集案仅按原文生成待核候选，工作台保留确认门槛和摘录。历史案不批量写入。
 - fix(admin): AR-08 measure company file contents in one query　停止展示推定百分比，仅统计 company_blob 正文长度。真实磁盘和备份容量需另取。
 - feat(archive): D11 restore search context and surface mobile comparison　条件随详情往返，可从命中行选卷。保留后台登录前路径及查询，保留权限检查。
+- fix(trends): AR-09 UI-08 show actual scheduling limits and consistent units　不调总额及新帖预留，说明回采边界。趋势读数随指数与原值切换。
