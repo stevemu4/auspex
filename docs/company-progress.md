@@ -18,3 +18,4 @@
 - fix(admin): AR-08 measure company file contents in one query　停止展示推定百分比，仅统计 company_blob 正文长度。真实磁盘和备份容量需另取。
 - feat(archive): D11 restore search context and surface mobile comparison　条件随详情往返，可从命中行选卷。保留后台登录前路径及查询，保留权限检查。
 - fix(trends): AR-09 UI-08 show actual scheduling limits and consistent units　不调总额及新帖预留，说明回采边界。趋势读数随指数与原值切换。
+- fix(ui): D12 D13 guard stale imports and repair mobile feedback　修复异步竞态、普通预览工具、登录提示和重试入口，优化小屏信息、按钮对比度与待核标识。Mac 客户端另验。

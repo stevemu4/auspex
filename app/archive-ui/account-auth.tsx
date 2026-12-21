@@ -172,11 +172,10 @@ export function AccountAuth({ preview = false }: { preview?: boolean }) {
                   onChange={(e) => setInviteCode(e.target.value)}
                   disabled={preview || busy}
                 />
-                <p>
-                  请使用管理员提供的专属邀请链接或一次性邀请码。忘记密码时可联系管理员协助重置。
-                </p>
+                <p>请使用管理员提供的专属邀请链接或一次性邀请码。</p>
               </>
             )}
+            {!register && <p>忘记密码？请联系管理员协助重置。</p>}
             {error && (
               <p role="alert" className={s.authError}>
                 {error}

@@ -1,3 +1,4 @@
+import { RetryBoard } from "./retry-board";
 import Link from "next/link";
 import { AccountAuth } from "../../../archive-ui/account-auth";
 import { notFound } from "next/navigation";
@@ -28,6 +29,7 @@ export default async function Page() {
         {canViewHistory && <Link href="/admin/collection/brands/history">历史笔记与图片</Link>}
         <Link href="/admin/collection">返回自动采集</Link>
         <p>暂时无法读取公司巡检库。请检查采集目录后刷新。</p>
+        <RetryBoard />
       </main>
     );
   }

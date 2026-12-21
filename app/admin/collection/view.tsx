@@ -133,10 +133,12 @@ export default function CollectionView({
       if (request === sequence.current) setLoading(false);
     }
   }, [query]);
+  const latestLoad = useRef(load);
   const invalidate = useCallback(() => {
     sequence.current++;
   }, []);
   useEffect(() => {
+    latestLoad.current = load;
     const initial = setTimeout(() => void load(), 0);
     return () => {
       clearTimeout(initial);
@@ -154,7 +156,7 @@ export default function CollectionView({
         }),
         j = await r.json();
       if (!r.ok) throw Error(j.error || "操作未完成");
-      await load();
+      await latestLoad.current();
       return true;
     } catch (e) {
       setError((e as Error).message);

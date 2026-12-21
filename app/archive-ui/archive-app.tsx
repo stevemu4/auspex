@@ -7,7 +7,7 @@ import activityStyles from "./activity-detail.module.css";
 import { ImportedMaterial } from "./imported-material";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useSyncExternalStore, useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Brand, CaseRecord, CaseSummary, Evidence } from "../../lib/archive/domain";
 import { summary, caseTypes, hitRate, recentMonths } from "../../lib/archive/domain";
@@ -15,6 +15,7 @@ import s from "./archive.module.css";
 import { SiteHeader } from "./site-chrome";
 import dynamic from "next/dynamic";
 import { api } from "./archive-api";
+const subscribeHost = () => () => {};
 const CompareView = dynamic(() => import("./archive-comparison").then((m) => m.CompareView));
 const ArchiveSearch = dynamic(() => import("./archive-search").then((m) => m.ArchiveSearch));
 const IngestModal = dynamic(() => import("./ingest-modal").then((m) => m.IngestModal));
@@ -101,6 +102,11 @@ function ArchiveContent({
   initialLoadError?: string;
   initialCase?: CaseRecord | null;
 }) {
+  const imagePreview = useSyncExternalStore(
+    subscribeHost,
+    () => ["127.0.0.1:3294", "localhost:3294"].includes(window.location.host),
+    () => false,
+  );
   const canEdit = !!viewer.canEditArchive;
   const searchParams = useSearchParams();
   const path = usePathname(),
@@ -846,7 +852,7 @@ function ArchiveContent({
     return (
       <ArchiveCalendar
         privateRooms={viewer.privateRooms}
-        imageTools={preview && viewer.canEditArchive}
+        imageTools={preview && imagePreview && viewer.canEditArchive}
         insights={preview || index.model}
         preview={preview}
         cases={index.cases}

@@ -1,3 +1,4 @@
+import { RetryBoard } from "../retry-board";
 import Link from "next/link";
 import { AccountAuth } from "../../../../archive-ui/account-auth";
 import { notFound } from "next/navigation";
@@ -66,6 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           <Link href="/admin/collection/brands">返回品牌官号看板</Link>
           <h1>历史笔记与图片</h1>
           <p>暂时无法读取官号巡检库，请稍后刷新。</p>
+          <RetryBoard />
         </div>
       </main>
     );

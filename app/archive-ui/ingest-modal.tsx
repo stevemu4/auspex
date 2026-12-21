@@ -447,7 +447,7 @@ export function IngestModal({
                 创建新案卷
               </label>
             </div>
-            <p className={s.muted}>琥珀底色表示缺失或低把握，请重点复核；其余字段已由系统预填。</p>
+            <p className={s.muted}>标有「待核」的字段缺少信息或把握较低，请对照材料确认。</p>
             <div className={s.fields}>
               {labels
                 .filter(
@@ -459,7 +459,12 @@ export function IngestModal({
                 )
                 .map(([key, label]) => (
                   <label key={key}>
-                    {label}
+                    <span>
+                      {label}
+                      {draft.lowFields.includes(key) && (
+                        <small className={s.pendingField}>待核</small>
+                      )}
+                    </span>
                     <input
                       data-low={draft.lowFields.includes(key)}
                       type={["start", "end", "observedAt"].includes(key) ? "date" : "text"}

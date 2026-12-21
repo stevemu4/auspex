@@ -1251,3 +1251,32 @@
   align-self: center;
   color: var(--muted);
 }
+@media (max-width: 760px) {
+  .xb .daily-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xb .daily-grid button {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .xb .daily-grid .daily-icon {
+    display: none;
+  }
+  .xb .daily-grid button > small:last-of-type {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .xb .daily-grid button > small:first-of-type {
+    grid-row: 1;
+    padding-right: 24px;
+    flex-wrap: wrap;
+  }
+  .xb .daily-grid .trend-mark {
+    white-space: nowrap;
+  }
+  .xb .daily-grid strong {
+    overflow-wrap: anywhere;
+  }
+}

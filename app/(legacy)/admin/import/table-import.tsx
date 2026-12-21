@@ -11,14 +11,18 @@ export function TableImport() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  const fileVersion = useRef(0);
   async function load(file?: File) {
+    const version = ++fileVersion.current;
     setError("");
     setRows([]);
     setResults({});
     if (!file) return;
     try {
       if (file.size > 80_000_000) throw new Error("导入包超过 80 MB，请拆分批次。");
-      const data = JSON.parse(await file.text());
+      const text = await file.text();
+      if (version !== fileVersion.current) return;
+      const data = JSON.parse(text);
       if (
         data.schema !== "auspex-case-import-v1" ||
         !Array.isArray(data.cases) ||
@@ -44,6 +48,7 @@ export function TableImport() {
       }
       setRows(data.cases);
     } catch (e) {
+      if (version !== fileVersion.current) return;
       setError((e as Error).message);
     }
   }

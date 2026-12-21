@@ -165,7 +165,7 @@
   gap: 7px;
   padding: 8px 14px;
   background: var(--ink);
-  color: var(--sheet) !important;
+  color: var(--sheet);
   border: 1px solid var(--ink);
   border-radius: 3px;
   font-weight: 500;
@@ -816,7 +816,14 @@
   gap: 4px;
 }
 .fields input[data-low="true"] {
-  background: var(--signal-soft);
+  background: #fff3d6;
+  border-color: #bd812c;
+}
+.pendingField {
+  margin-left: 7px;
+  color: #814800;
+  font-size: 12px;
+  font-weight: 600;
 }
 .merge {
   margin: 18px 0;
@@ -1402,6 +1409,10 @@
     inset: auto 0 0 0;
     margin: auto 0 0 0;
     width: 100%;
+    max-width: 100%;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    padding-bottom: env(safe-area-inset-bottom);
     max-height: 92dvh;
     border-radius: 22px 22px 0 0;
     transform: translateY(28px);
@@ -1649,4 +1660,11 @@
     padding: 6px 9px;
     font-size: 13px;
   }
+}
+.root .btn:not(.ghost):enabled {
+  background: #075ea8;
+  color: #fff;
+}
+.root .btn:not(.ghost):enabled:hover {
+  background: #064d8a;
 }
