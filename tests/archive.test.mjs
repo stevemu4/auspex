@@ -289,3 +289,35 @@ test("QA-05 only linked edits require review and no previous verdict is erased",
   assert.equal(checkQuotes([reviewed], facts, [])[0].quoteChecks[0].origin, "fact");
   assert.equal(checkQuotes([reviewed], facts, evidence)[0].quoteChecks[0].origin, "material");
 });
+test("PRD-01 confirmed terms supersede stale fields and old versions stay immutable", async () => {
+  const s = new Memory(),
+    repo = new BlobCaseRepository(s, "u");
+  const original = await repo.save(
+    {
+      ...base(),
+      mechanic: "首日买一送一",
+      threshold: "满29元",
+      facts: [
+        { ...facts[0], key: "机制", value: "首日买一送一" },
+        { ...facts[0], id: "t", key: "门槛", value: "满29元" },
+      ],
+    },
+    0,
+    "old",
+  );
+  const current = await repo.save(
+    {
+      ...original,
+      facts: original.facts.map((f, i) => ({ ...f, value: i ? "满39元" : "第二杯半价" })),
+    },
+    1,
+    "new",
+  );
+  assert.equal(current.threshold, "满39元");
+  assert.equal((await repo.list())[0].mechanic, "第二杯半价");
+  assert.equal((await repo.get(original.id)).threshold, "满39元");
+  assert.equal(
+    (await s.get(repo.root + "cases/case-a/versions/0000000001.json")).threshold,
+    "满29元",
+  );
+});

@@ -74,7 +74,7 @@ export function CompareView({
   const visibleFields = diffOnly
     ? fields.filter(([, get]) => new Set(rows.map(get)).size > 1)
     : fields;
-  const markdown = `| 字段 | ${rows.map((c) => escape(c.title)).join(" | ")} |\n| --- | ${rows.map(() => "---").join(" | ")} |\n${visibleFields.map(([label, get]) => `| ${label} | ${rows.map((c) => escape(get(c))).join(" | ")} |`).join("\n")}`;
+  const markdown = `${rows.map((c) => `[${escape(c.title)} · v${c.version}](${typeof window === "undefined" ? "" : window.location.origin}/c/${encodeURIComponent(c.id)})`).join(" · ")}\n\n| 字段 | ${rows.map((c) => escape(c.title)).join(" | ")} |\n| --- | ${rows.map(() => "---").join(" | ")} |\n${visibleFields.map(([label, get]) => `| ${label} | ${rows.map((c) => escape(get(c))).join(" | ")} |`).join("\n")}`;
 
   async function copyTable() {
     try {

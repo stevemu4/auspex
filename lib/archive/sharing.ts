@@ -1,5 +1,6 @@
 import { inactiveBrand } from "../collection/config.ts";
 import { BlobCaseRepository, safeId, type ObjectStore } from "./repository.ts";
+import { projectActivity } from "./activity-view.ts";
 import { summary } from "./domain.ts";
 import type { Brand, CaseRecord, CaseSummary } from "./domain.ts";
 
@@ -151,12 +152,12 @@ export class SharedArchiveRepository extends BlobCaseRepository {
     const [catalog, preference] = await Promise.all([this.rawCatalog(), this.readPreference()]);
     const visible = this.visibleCases(catalog.cases);
     const preferences = this.visiblePreferences(preference, visible);
-    const selected = new Set(preferences.compare);
+    const selected = await Promise.all(preferences.compare.map((id) => this.readableCase(id)));
     return {
       options: visible.map(({ id, title, start, brandName }) => ({ id, title, start, brandName })),
-      cases: visible
-        .filter((row) => selected.has(row.id))
-        .map((row) => visiblePlanLinks(row, this.viewerId)),
+      cases: selected.flatMap((row) =>
+        row ? [visiblePlanLinks(summary(projectActivity(row)), this.viewerId)] : [],
+      ),
       preferences,
       brands: [],
     };

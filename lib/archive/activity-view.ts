@@ -122,11 +122,12 @@ export function activityContent(record: CaseRecord) {
     merch,
     materialNote,
     mechanic,
+    threshold: f("门槛", ["参与门槛", "购买门槛", "threshold"], record.threshold),
     timeline,
     channels,
     scope: scope.text === channels.text ? { ...scope, text: "" } : scope,
     elements: f("产品元素"),
-    partner: f("联名对象", [], record.ip?.name),
+    partner: f("联名对象", ["联名 IP", "ip"], record.ip?.name),
     visual: f("视觉表达"),
     dateBasis: f("日期依据", ["活动时间依据"]),
     unknown,
@@ -138,4 +139,27 @@ export function activityContent(record: CaseRecord) {
 }
 export function sourcePublication(e: Evidence) {
   return e.text?.match(/(?:发布时间|发布日期)[：:]\s*([^\n]+)/)?.[1]?.trim() || "";
+}
+
+/** One projection for versioned writes, index rebuilds and current comparisons.
+ * Never mutate the material, historical runs, or the caller's snapshot. */
+export function projectActivity(record: CaseRecord): CaseRecord {
+  const content = activityContent(record);
+
+  const split = (s: string) =>
+    s
+      .split(/[、,，]/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  const kind = activityField(record, "IP 类别", [], record.ip?.kind);
+  return {
+    ...record,
+    mechanic: content.mechanic.text || undefined,
+    threshold: content.threshold.text || undefined,
+    ...(content.partner.text
+      ? { ip: { name: content.partner.text, kind: kind.text || "其他" } }
+      : {}),
+    ...(content.merch.confirmed ? { merch: split(content.merch.text) } : {}),
+    ...(content.channels.confirmed ? { platforms: split(content.channels.text) } : {}),
+  };
 }

@@ -56,6 +56,8 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
       const f = c.facts.find((f) => f.id === body.factId);
       if (!f) throw new Error("NOT_FOUND");
       if (body.action === "delete") {
+        if (["机制", "mechanic", "营销机制"].includes(f.key)) delete c.mechanic;
+        if (["门槛", "购买门槛", "参与门槛", "threshold"].includes(f.key)) delete c.threshold;
         c.facts = c.facts.filter((x) => x.id !== f.id);
       } else if (body.action === "confirm") {
         f.confirmedBy = user.id;

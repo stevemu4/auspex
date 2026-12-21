@@ -215,7 +215,9 @@ export async function buildMonthWorkbook(
       a.slots.visual.length ? "" : "暂无主视觉或产品图；其他图片见明细",
       c.product.text || "产品信息待补",
       material,
-      c.mechanic.text || "参与规则待补",
+      [c.mechanic.text || "参与规则待补", c.threshold?.text && "门槛：" + c.threshold.text]
+        .filter(Boolean)
+        .join("\n"),
       c.results.text || "暂无可核实的公开效果数据",
       a.sources.length ? `来源 ${a.sources.length} 条（见单元格批注及图片明细）` : "公开来源待补",
       [...new Set(bounds)].join("\n") || "未列明其他待核项",

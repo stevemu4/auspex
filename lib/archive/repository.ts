@@ -1,5 +1,6 @@
 import { inactiveBrand } from "../collection/config.ts";
 import { createHash } from "node:crypto";
+import { projectActivity } from "./activity-view.ts";
 import { deriveStage, summary } from "./domain.ts";
 import type { Brand, CaseRecord, CaseSummary, IngestJob, Evidence } from "./domain.ts";
 
@@ -326,7 +327,7 @@ export class BlobCaseRepository implements CaseRepository {
     }
     if ((current?.version || 0) !== expectedVersion) throw new Error("VERSION_CONFLICT");
     const next = {
-      ...record,
+      ...projectActivity(record),
       version: expectedVersion + 1,
       requestId,
       stage: deriveStage(record),
@@ -365,7 +366,7 @@ export class BlobCaseRepository implements CaseRepository {
     if (latest)
       await this.store.put(
         this.root + `index/${id}/${String(latest.version).padStart(10, "0")}.json`,
-        summary(latest),
+        summary(projectActivity(latest)),
       );
     this.summaries = undefined;
     // Invalidate all brand buckets for this owner in case brandId changed across versions.

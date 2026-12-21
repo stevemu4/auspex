@@ -1,4 +1,5 @@
 "use client";
+import { inCalendarMonth } from "../../lib/archive/calendar-view";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
@@ -45,7 +46,9 @@ export function ArchiveSearch({
     ]
       .join(" ")
       .toLowerCase();
-    return words.every((w) => haystack.includes(w));
+    return words.every((w) =>
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(w) ? inCalendarMonth(c, w) : haystack.includes(w),
+    );
   });
   const quickSuggestions = [
     ...new Set([
