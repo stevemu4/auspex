@@ -1,6 +1,7 @@
 "use client";
 import { cabinetHistoryAvailable } from "./cabinet-history";
 import { LinkFeedback } from "./navigation-feedback";
+import { LayoutGrid, X, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -185,6 +186,15 @@ export function SiteHeader({
     ["/workbench", "分析方案"],
     ["/plans", "方案历史"],
   ];
+  const visible = navItems
+    .filter(([href]) => href !== brandBoardPath || viewer?.isAdmin)
+    .filter(
+      ([href]) =>
+        !["/merch", "/opportunities", "/uplift"].includes(href) ||
+        viewer?.privateRooms ||
+        currentProfile?.privateRooms,
+    );
+  const modules = useRef<HTMLDialogElement>(null);
   return (
     <>
       <dialog className={s.quick} ref={quick} aria-label="快速检索案卷">
@@ -206,51 +216,56 @@ export function SiteHeader({
       </dialog>
       <header className={s.header + " " + s.roomHeader}>
         <Link className={s.brand} href="/">
-          <span aria-hidden="true">⟁</span> AUSPEX
+          <svg
+            aria-hidden="true"
+            width="25"
+            height="25"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <rect x="2" y="2" width="20" height="20" rx="3" />
+            <path d="M12 2V22 M2 12H22" />
+            <circle cx="7" cy="7" r="2" stroke="none" fill="#8deac5" />
+          </svg>{" "}
+          AUSPEX
         </Link>
         <div className={s.navWrap} data-overflow={canScrollRight || undefined}>
           <nav ref={navRef} className={s.nav} aria-label="主导航">
-            {navItems
-              .filter(([href]) => href !== brandBoardPath || viewer?.isAdmin)
-              .filter(
-                ([href]) =>
-                  !["/merch", "/opportunities", "/uplift"].includes(href) ||
-                  viewer?.privateRooms ||
-                  currentProfile?.privateRooms,
-              )
-              .map(([href, label, badge]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  title={href === "/ask" ? "按 / 快速检索案卷" : undefined}
-                  aria-keyshortcuts={href === "/ask" ? "/" : undefined}
-                  prefetch={false}
-                  onNavigate={
-                    path === "/compare" && href === "/"
-                      ? (event) => {
-                          if (cabinetHistoryAvailable()) {
-                            event.preventDefault();
-                            router.back();
-                          }
+            {visible.map(([href, label, badge]) => (
+              <Link
+                key={href}
+                href={href}
+                title={href === "/ask" ? "按 / 快速检索案卷" : undefined}
+                aria-keyshortcuts={href === "/ask" ? "/" : undefined}
+                prefetch={false}
+                onNavigate={
+                  path === "/compare" && href === "/"
+                    ? (event) => {
+                        if (cabinetHistoryAvailable()) {
+                          event.preventDefault();
+                          router.back();
                         }
-                      : undefined
-                  }
-                  aria-current={active === href ? "page" : undefined}
-                >
-                  {label}
-                  {href === "/ask" && (
-                    <kbd className={s.key} aria-hidden="true">
-                      /
-                    </kbd>
-                  )}
-                  {badge !== undefined && (
-                    <span key={badge} className={s.badge} aria-label={`已选 ${badge} 份`}>
-                      {badge}
-                    </span>
-                  )}
-                  <LinkFeedback label={label} />
-                </Link>
-              ))}
+                      }
+                    : undefined
+                }
+                aria-current={active === href ? "page" : undefined}
+              >
+                {label}
+                {href === "/ask" && (
+                  <kbd className={s.key} aria-hidden="true">
+                    /
+                  </kbd>
+                )}
+                {badge !== undefined && (
+                  <span key={badge} className={s.badge} aria-label={`已选 ${badge} 份`}>
+                    {badge}
+                  </span>
+                )}
+                <LinkFeedback label={label} />
+              </Link>
+            ))}
           </nav>
           {canScrollRight && (
             <span className={s.navHint} aria-hidden="true">
@@ -259,6 +274,36 @@ export function SiteHeader({
           )}
         </div>
         <div className={s.headerActions}>
+          <button
+            className={s.modules}
+            aria-label="全部模块"
+            title="全部模块"
+            onClick={() => modules.current?.showModal()}
+          >
+            <LayoutGrid size={18} />
+          </button>
+          <dialog className={s.directory} ref={modules} aria-label="全部模块">
+            <div>
+              <strong>全部模块</strong>
+              <button onClick={() => modules.current?.close()} aria-label="关闭模块列表">
+                <X size={18} />
+              </button>
+            </div>
+            <nav>
+              {visible.map(([href, label]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active === href ? "page" : undefined}
+                  prefetch={false}
+                  onClick={() => modules.current?.close()}
+                >
+                  {label}
+                  <ArrowUpRight size={15} />
+                </Link>
+              ))}
+            </nav>
+          </dialog>
           {(viewer?.canEditArchive ?? viewer?.isAdmin) &&
             (onIngest ? (
               <button className={s.ingest} type="button" onClick={onIngest} title="投料 (快捷键 N)">

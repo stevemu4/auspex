@@ -519,3 +519,206 @@
     display: none;
   }
 }
+
+.header.roomHeader {
+  background: #152c2c;
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  gap: 18px;
+  padding: 0 clamp(16px, 2vw, 40px);
+}
+.header .brand {
+  font: 700 17px/1 system-ui;
+  letter-spacing: 0.065em;
+  color: #fff;
+}
+.header .nav a {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 10px;
+  color: #cfe0da;
+  border-radius: 7px;
+}
+.header .nav a:hover,
+.header .nav a[aria-current="page"],
+.header .nav a[aria-current="page"]:hover,
+.header .adminEntry:hover,
+.header .accountMenu[open] .accountTrigger,
+.header .accountTrigger:hover,
+.header .modules:hover {
+  background: #2c4946;
+  color: #fff;
+}
+.header .nav a[aria-current="page"] {
+  color: #a7f8d2;
+}
+.header .nav a[href="/workbench"]::before {
+  border-color: #49605f;
+}
+.header .nav .key {
+  background: transparent;
+  color: inherit;
+  border-color: #78928c;
+}
+.header .ingest,
+.header .badge {
+  background: #9befcb;
+  color: #123530;
+  border: 0;
+  font-weight: 600;
+}
+.header .ingest {
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.header .ingest:hover {
+  background: #c2f9df;
+  color: #16332d;
+}
+.header .accountTrigger {
+  color: white;
+}
+.header .adminEntry,
+.header .accountLogin {
+  border: 1px solid #45635e;
+  background: none;
+  color: white;
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+.header .avatar {
+  background: #31514b;
+  color: #baf3dc;
+  border-color: #537a70;
+}
+.header .accountPanel {
+  background: white;
+  color: var(--ui-ink);
+}
+.header .navHint {
+  color: #d7e9e0;
+}
+.header :is(a, button, summary):focus-visible {
+  outline: 2px solid #82efd0;
+  outline-offset: -2px;
+}
+.preview.previewRoom {
+  background: #e5eee9;
+  color: #405c57;
+  text-align: center;
+  padding: 3px 12px;
+  border-color: #dbe5e1;
+  letter-spacing: 0.03em;
+}
+.header .modules,
+.directory button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 7px;
+  color: inherit;
+}
+.header .modules {
+  display: none;
+}
+.directory {
+  width: min(460px, 94vw);
+  padding: 20px;
+  box-sizing: border-box;
+  color: var(--ui-ink);
+  background: white;
+  border: 0;
+  border-radius: 16px;
+}
+.directory::backdrop,
+.quick::backdrop {
+  background: #081e21a6;
+  backdrop-filter: blur(5px);
+}
+.directory div,
+.directory nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.directory div {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+.directory nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.directory nav a {
+  border: 1px solid var(--ui-line);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.directory nav a:hover,
+.directory nav a[aria-current] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
+}
+@media (max-width: 1500px) {
+  .header .nav a {
+    padding: 7px 8px;
+  }
+  .accountName {
+    display: none;
+  }
+  .header.roomHeader {
+    gap: 12px;
+  }
+  .headerActions {
+    gap: 7px;
+  }
+}
+@media (max-width: 1380px) {
+  .header .modules {
+    display: grid;
+  }
+}
+@media (max-width: 760px) {
+  .header.roomHeader {
+    padding: 9px 12px 6px;
+    gap: 6px;
+  }
+  .header .brand {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .header .adminEntry,
+  .header .ingest {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .headerActions {
+    gap: 4px;
+  }
+  .directory {
+    padding: 14px;
+  }
+  .directory nav a {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (max-width: 374px) {
+  .header .brand svg {
+    display: none;
+  }
+  .header .modules {
+    padding: 5px;
+  }
+  .header .brand {
+    font-size: 14px;
+  }
+}

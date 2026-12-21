@@ -207,3 +207,26 @@ body::before {
     }
   }
 }
+
+/* Shared workspace surfaces. Keep warning, danger and brand identities independent. */
+:root {
+  --ui-surface: #f5f7f5;
+  --ui-surface-elevated: #fff;
+  --ui-accent-strong: #006452;
+  --ui-accent: #007660;
+  --ui-accent-soft: #ddf3ea;
+  --ui-ink: #172e32;
+  --ui-muted: #536966;
+  --ui-line: #d8e1de;
+  --ui-rim: #dce5e1;
+  --ui-field: white;
+  --ui-bg-solid: #f3f6f4;
+  --ui-bg: linear-gradient(#f3f6f4, #f6f7f5);
+  --ui-glass: #fff;
+  --ui-edge: none;
+  --ui-shadow: 0 3px 12px #163c3110;
+}
+:where(button, a, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--ui-accent-strong);
+  outline-offset: 3px;
+}

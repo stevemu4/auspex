@@ -1691,3 +1691,40 @@
   resize: vertical;
   min-height: 90px;
 }
+
+.root,
+.root.cabinetTheme {
+  --ink: var(--ui-ink);
+  --ink2: #395652;
+  --muted: var(--ui-muted);
+  --steel: #f1f5f3;
+  --line: var(--ui-line);
+  --sheet: #fff;
+  background: var(--ui-bg);
+}
+.root > header :focus-visible {
+  outline: 2px solid #89eac3;
+  outline-offset: -2px;
+}
+.root .col,
+.root .sheet,
+.root .tableWrap,
+.root .hits {
+  backdrop-filter: none;
+  border: 1px solid var(--ui-line);
+  box-shadow: none;
+  border-radius: 12px;
+}
+.root .eyebrow {
+  color: var(--ui-accent-strong);
+  letter-spacing: 0.14em;
+  font: 600 11px/1.65 var(--ui-num);
+}
+.root .textbtn {
+  color: var(--ui-accent-strong);
+}
+.root input:not(:where([data-archive-room] *)),
+.root select:not(:where([data-archive-room] *)),
+.root textarea:not(:where([data-archive-room] *)) {
+  border-radius: 7px;
+}
