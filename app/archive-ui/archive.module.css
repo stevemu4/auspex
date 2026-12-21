@@ -2005,3 +2005,23 @@
     flex: none;
   }
 }
+.root a.btn:not(.ghost),
+.root button.btn:not(.ghost):enabled {
+  background: #006451;
+  color: white;
+}
+.root a.btn:not(.ghost):hover,
+.root button.btn:not(.ghost):enabled:hover {
+  background: #004d40;
+  color: white;
+}
+.root .btn:not(.ghost):focus-visible {
+  outline: 2px solid #006451;
+  outline-offset: 3px;
+}
+.root .tray button {
+  color: white;
+}
+.root .selectionLine button:focus-visible {
+  outline-color: white;
+}

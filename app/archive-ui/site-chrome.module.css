@@ -722,3 +722,17 @@
     font-size: 14px;
   }
 }
+.header .chevron {
+  color: #c6e8df;
+}
+@media (max-width: 760px) {
+  .header .navWrap[data-overflow] .nav {
+    padding-right: 21px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent calc(100% - 12px));
+  }
+  .header .navHint {
+    font-size: 20px;
+    right: 1px;
+    color: #b9e8d4;
+  }
+}

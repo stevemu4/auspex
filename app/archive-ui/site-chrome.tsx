@@ -144,6 +144,12 @@ export function SiteHeader({
     const sync = () => {
       setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
     };
+    const tab = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (tab && el.scrollWidth > el.clientWidth) {
+      const offset = tab.getBoundingClientRect().left - el.getBoundingClientRect().left;
+      if (offset < 0 || offset + tab.offsetWidth > el.clientWidth - 24)
+        el.scrollLeft += offset - (el.clientWidth - tab.offsetWidth) / 2;
+    }
     sync();
     el.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync, { passive: true });
@@ -151,7 +157,7 @@ export function SiteHeader({
       el.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
     };
-  }, [compareCount, viewer?.isAdmin, viewer?.privateRooms, currentProfile?.privateRooms]);
+  }, [active, compareCount, viewer?.isAdmin, viewer?.privateRooms, currentProfile?.privateRooms]);
 
   const closeMenu = () => {
     if (menu.current) menu.current.open = false;
@@ -269,7 +275,7 @@ export function SiteHeader({
           </nav>
           {canScrollRight && (
             <span className={s.navHint} aria-hidden="true">
-              滑动 ›
+              ›
             </span>
           )}
         </div>

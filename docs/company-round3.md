@@ -15,3 +15,5 @@
 - feat(board): add compact feed reading and resettable signal filters　官号看板卡片和紧凑列表共用排序、信号、原帖查看与口径。
 
 - feat(search): keep selected cases visible and removable across filters　检索工具合并关键词和类型；筛选结果外的已选案卷也能直接移出。
+
+- fix(ui): keep navigation readable and reject mismatched source snapshots　修复小屏滑动提示重叠、链接式按钮对比度；连续切换取消尚未发出的读取。材料与列表版本不一致时提示刷新。

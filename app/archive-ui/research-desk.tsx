@@ -176,7 +176,9 @@ export function ResearchDesk({
     if (id && mode !== "room") void cache.brand(id, false);
   }, [cache, id, mode]);
   useEffect(() => {
-    if (caseId && mode !== "room") void cache.record(caseId);
+    if (!caseId || mode === "room") return;
+    const timer = setTimeout(() => void cache.record(caseId), 90);
+    return () => clearTimeout(timer);
   }, [caseId, cache, mode]);
   useEffect(() => {
     const box = rail.current,
@@ -184,6 +186,8 @@ export function ResearchDesk({
     if (!box || !el) return;
     const r = el.getBoundingClientRect(),
       b = box.getBoundingClientRect();
+    if (mode === "list" && (r.top < b.top || r.bottom > b.bottom))
+      box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
     if (r.left < b.left || r.right > b.right)
       box.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
   }, [id, mode]);
@@ -417,7 +421,13 @@ export function ResearchDesk({
                     {item.threshold || "待核"}
                   </div>
                 </div>
-                {records[caseId] ? (
+                {records[caseId] &&
+                (records[caseId].version !== item.version || records[caseId].brandId !== id) ? (
+                  <p role="alert">
+                    案卷已变化，请
+                    <button onClick={() => window.location.reload()}>刷新后核对</button>。
+                  </p>
+                ) : records[caseId] ? (
                   <Proof record={records[caseId]} open={open} />
                 ) : errors[caseId] ? (
                   <button onClick={() => cache.record(caseId)}>材料读取失败，点击重试</button>

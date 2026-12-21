@@ -59,5 +59,11 @@ export function discussionText(
 export function excerpt(r: CaseRecord, index: number) {
   const e = r.evidence[index];
   const text = e?.text || e?.verbatim.join(" ") || "无文字节选，请回案卷查看原始附件。";
-  return Array.from(text).slice(0, 320).join("") + (Array.from(text).length > 320 ? "…" : "");
+  let result = "",
+    length = 0;
+  for (const char of text) {
+    if (length++ === 320) return result + "…";
+    result += char;
+  }
+  return result;
 }

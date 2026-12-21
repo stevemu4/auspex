@@ -26,7 +26,10 @@ export function ResearchNotes({ rows, saving }: { rows: CaseSummary[]; saving: b
       const records = await Promise.all(
         rows.map((r) => api<CaseRecord>("/api/archive/cases/" + encodeURIComponent(r.id))),
       );
-      if (discussionKey(records) !== discussionKey(rows)) {
+      if (
+        discussionKey(records) !== discussionKey(rows) ||
+        records.some((r) => r.evidence.some((e) => e.caseId !== r.id))
+      ) {
         setMessage("案卷版本有变化，请刷新对比台后再核对。");
         return;
       }
