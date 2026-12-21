@@ -1,6 +1,7 @@
 "use client";
 import { archiveSearchUrl, readSearch } from "../../lib/archive/search-state";
 import { PageLoading } from "./navigation-feedback";
+import { ResearchDesk } from "./research-desk";
 import { ActivityDetail } from "./activity-detail";
 import { activityDate, activityTimeKey } from "../../lib/archive/activity-view";
 import activityStyles from "./activity-detail.module.css";
@@ -421,7 +422,7 @@ function ArchiveContent({
     );
   }
   function cabinet() {
-    return (
+    const room = (
       <ImmersiveArchive
         preview={preview}
         canEdit={canEdit}
@@ -430,6 +431,20 @@ function ArchiveContent({
         caseCounts={caseCounts}
         onIngest={() => setIngestOpen(true)}
       />
+    );
+    if (!caseCounts || !index.brands.length) return room;
+    return (
+      <ResearchDesk
+        brands={index.brands}
+        counts={caseCounts}
+        selected={index.preferences.compare}
+        select={select}
+        saving={savingSelection}
+        scope={viewer.email || viewer.displayName}
+        open={setLightbox}
+      >
+        {room}
+      </ResearchDesk>
     );
   }
   function brandPage() {
