@@ -1,3 +1,4 @@
+import { brandFor } from "../collection/config.ts";
 export const categories = ["柠檬茶", "果茶", "奶茶", "咖啡", "其他"] as const;
 export const caseTypes = ["联名", "新品", "节点", "渠道"] as const;
 export type Category = (typeof categories)[number];
@@ -304,10 +305,27 @@ export function checkQuotes(
     };
   });
 }
-export function matching(d: Draft, rows: CaseSummary[], brands: Brand[]) {
-  const brand = brands.find((b) =>
-    [b.name, ...b.aliases].some((n) => normalize(n) === normalize(d.brand)),
+/** Never merge historical cabinets by similarity. An exact registry entry takes precedence. */
+export function resolveCabinet(name: string, brands: Brand[]) {
+  const exact = brands.filter((b) =>
+    [b.name, ...b.aliases].some((n) => normalize(n) === normalize(name)),
   );
+  const configured = brandFor(name);
+  const candidates = exact.length
+    ? exact
+    : configured
+      ? brands.filter((b) => [b.name, ...b.aliases].some((n) => brandFor(n)?.id === configured.id))
+      : [];
+  if (candidates.length > 1) throw Error("AMBIGUOUS_BRAND");
+  const known = candidates[0];
+  return {
+    known,
+    name: known?.name ?? configured?.name ?? name,
+    aliases: known?.aliases ?? configured?.aliases ?? [],
+  };
+}
+export function matching(d: Draft, rows: CaseSummary[], brands: Brand[]) {
+  const { known: brand } = resolveCabinet(d.brand, brands);
   return rows
     .filter(
       (c) =>

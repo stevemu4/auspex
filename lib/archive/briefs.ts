@@ -1,4 +1,4 @@
-import { categories, caseTypes, normalize } from "./domain.ts";
+import { categories, caseTypes, resolveCabinet, normalize } from "./domain.ts";
 import type { CaseRecord, Category, CaseType, Brand } from "./domain.ts";
 import { digest, safeId, BlobCaseRepository } from "./repository.ts";
 
@@ -143,18 +143,18 @@ export async function linkPlan(
   // Reuse the owner's existing brand, including aliases; do not split its cabinet.
   if (!c.version) {
     const brands = await repo.brands();
-    const known = brands.find((b) =>
-      [b.name, ...b.aliases].some((n) => normalize(n) === normalize(c!.brandName)),
-    );
+    const { known, name, aliases } = resolveCabinet(c.brandName, brands);
     if (known) {
       c.brandId = known.id;
       c.brandName = known.name;
       c.category = known.category;
     } else {
+      c.brandName = name;
+      c.brandId = "b-" + digest(normalize(name)).slice(0, 20);
       const b: Brand = {
         id: c.brandId,
         name: c.brandName,
-        aliases: [],
+        aliases,
         category: c.category,
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,

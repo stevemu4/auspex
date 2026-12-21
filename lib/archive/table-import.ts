@@ -3,6 +3,7 @@ import {
   categories,
   caseTypes,
   normalize,
+  resolveCabinet,
   validDate,
   type CaseRecord,
   type Category,
@@ -174,14 +175,13 @@ export async function importTableRow(
     }),
   );
   const now = new Date().toISOString();
-  let brand = (await repo.brands()).find((b) =>
-    [b.name, ...b.aliases].some((n) => normalize(n) === normalize(row.brand)),
-  );
+  const { known, name, aliases } = resolveCabinet(row.brand, await repo.brands());
+  let brand = known;
   if (!brand) {
     brand = {
-      id: "brand-" + digest(normalize(row.brand)).slice(0, 24),
-      name: row.brand,
-      aliases: [],
+      id: "b-" + digest(normalize(name)).slice(0, 20),
+      name,
+      aliases,
       category: row.category,
       createdAt: now,
       updatedAt: now,

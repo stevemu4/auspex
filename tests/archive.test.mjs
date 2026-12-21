@@ -362,3 +362,16 @@ test("BE-03 a fresh slot skips occupied writes and batches duplicate lookups", a
   assert.equal(writes, 80);
   assert.equal(reads, 81);
 });
+test("configured cabinet names converge in either order without fuzzy historical merges", async () => {
+  const { resolveCabinet } = await import("../lib/archive/domain.ts");
+  const first = resolveCabinet(" LINLEE ", []);
+  assert.equal(first.name, "林里");
+  assert.equal(resolveCabinet("林里", []).name, first.name);
+  const old = { name: "LINLEE", aliases: [], id: "legacy" };
+  assert.equal(resolveCabinet("林里", [old]).known, old);
+  assert.equal(resolveCabinet("竹林里", [old]).known, undefined);
+  assert.throws(
+    () => resolveCabinet("林里手打柠檬茶", [old, { ...old, name: "林里", id: "other" }]),
+    /AMBIGUOUS_BRAND/,
+  );
+});

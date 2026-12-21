@@ -1,3 +1,4 @@
+import { resolveCabinet } from "../archive/domain.ts";
 import { digest, type CaseRepository } from "../archive/repository.ts";
 import type {
   CaseRecord,
@@ -97,9 +98,7 @@ export async function importItem(
     p.events.some((e) => e.date && !validDate(e.date))
   )
     throw Error("INVALID_FIELDS");
-  const brand = (await repo.brands()).find((v) =>
-    [v.name, ...v.aliases].some((n) => brandFor(n)?.id === b.id),
-  );
+  const { known: brand } = resolveCabinet(b.name, await repo.brands());
   if (!brand) throw Error("INVALID_FIELDS");
   const verified = item.verification?.result?.activities || [];
   const excerpts = verified.length

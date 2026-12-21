@@ -154,8 +154,8 @@ export function projectActivity(record: CaseRecord): CaseRecord {
   const kind = activityField(record, "IP 类别", [], record.ip?.kind);
   return {
     ...record,
-    mechanic: content.mechanic.text || undefined,
-    threshold: content.threshold.text || undefined,
+    ...(content.mechanic.text ? { mechanic: content.mechanic.text } : {}),
+    ...(content.threshold.text ? { threshold: content.threshold.text } : {}),
     ...(content.partner.text
       ? { ip: { name: content.partner.text, kind: kind.text || "其他" } }
       : {}),

@@ -4,7 +4,7 @@ import { previewEnabled } from "./store";
 import type { BlobCaseRepository } from "./repository";
 import { digest, safeId } from "./repository";
 import type { Draft, IngestJob, CaseRecord, Evidence, Fact } from "./domain";
-import { matching, normalize, validateDraft } from "./domain";
+import { matching, resolveCabinet, normalize, validateDraft } from "./domain";
 import { extract, visionConfigured } from "./model";
 import { checkUrl, fetchPublicText } from "./safe-fetch";
 import { reserveQuota } from "./quota";
@@ -226,9 +226,7 @@ export async function commit(
   }
   if (current && current.version !== Number(body.version)) throw Error("VERSION_CONFLICT");
   const brands = await repo.brands();
-  const known = brands.find((b) =>
-    [b.name, ...b.aliases].some((n) => normalize(n) === normalize(d.brand)),
-  );
+  const { known, name, aliases } = resolveCabinet(d.brand, brands);
   if (
     current &&
     current.brandId !== known?.id &&
@@ -261,12 +259,12 @@ export async function commit(
       throw new Error("REQUEST_CONFLICT");
     }
   }
-  const brandId = known?.id || "b-" + digest(normalize(d.brand)).slice(0, 20);
+  const brandId = known?.id || "b-" + digest(normalize(name)).slice(0, 20);
   const now = new Date().toISOString();
   await repo.putBrand({
     id: brandId,
-    name: d.brand,
-    aliases: [],
+    name,
+    aliases,
     category: d.category,
     createdAt: now,
     updatedAt: now,
@@ -307,7 +305,7 @@ export async function commit(
     : {
         id: caseId,
         brandId,
-        brandName: known?.name || d.brand,
+        brandName: name,
         category: known?.category || d.category,
         type: d.type,
         title: d.title,
