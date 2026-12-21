@@ -136,3 +136,19 @@ test("concurrent submits cannot both start extraction and an expired claim can r
     await first;
     assert.equal(calls, 1);
   }));
+test("QA-01 completed jobs check content and actor before replay or billing", () =>
+  setup(async (repo) => {
+    let calls = 0;
+    globalThis.__ingestExtract = async () => {
+      calls++;
+      return { verbatim: [] };
+    };
+    const job = await ingest(repo, "owner", form());
+    assert.deepEqual(await ingest(repo, "owner", form()), job);
+    const image = form();
+    image.set("file", new File(["different"], "a.png", { type: "image/png" }));
+    for (const f of [image, form("改稿")])
+      await assert.rejects(ingest(repo, "owner", f), /INGEST_INPUT_CHANGED/);
+    await assert.rejects(ingest(repo, "owner", form(), "editor2"), /INGEST_INPUT_CHANGED/);
+    assert.equal(calls, 1);
+  }));

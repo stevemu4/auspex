@@ -17,22 +17,45 @@ export async function ingest(
   const id = safeId(String(form.get("requestId") || ""));
   return withIngestLock(repo.store, repo.root, id, async () => {
     const existing = await repo.job(id);
-    if (existing) return existing;
-    const text = String(form.get("text") || "").slice(0, 20000),
-      url = String(form.get("url") || "").slice(0, 2000);
+
+    const text = String(form.get("text") || ""),
+      url = String(form.get("url") || "");
     const file = form.get("file");
     if (!text && !url && !(file instanceof File && file.size)) throw new Error("INVALID_FIELDS");
+    if (text.length > 20000 || url.length > 2000) throw Error("INVALID_FIELDS");
     if (url) checkUrl(url);
     let bytes: Buffer | undefined;
-    let sha256 = digest(url + "\n" + text);
-    if (file instanceof File && file.size) {
+    if (file instanceof File && file.size > 4 * 1024 * 1024) throw Error("IMAGE_TOO_LARGE");
+    const raw = file instanceof File && file.size ? Buffer.from(await file.arrayBuffer()) : null;
+    const sha256 = raw ? digest(raw) : digest(url + "\n" + text);
+    type Checkpoint = {
+      fingerprint: string;
+      stage: "prepared" | "extracting" | "extracted";
+      material: string;
+      draft?: Draft;
+      mode?: "manual" | "model";
+      recoveryMessage?: string;
+    };
+    const attemptKey = repo.root + `ingest-attempts-v2/${id}.json`;
+    const fingerprint = digest(JSON.stringify([actorId, text, url, sha256]));
+    const prior = await repo.store.get<Checkpoint>(attemptKey);
+    if (prior && prior.fingerprint !== fingerprint) throw Error("INGEST_INPUT_CHANGED");
+    if (existing) {
+      if (
+        !prior &&
+        (existing.evidence.uploadedBy !== actorId ||
+          existing.evidence.sha256 !== sha256 ||
+          (existing.evidence.url || "") !== url ||
+          (raw && existing.evidence.text !== text))
+      )
+        throw Error("INGEST_INPUT_CHANGED");
+      return existing;
+    }
+    if (raw && file instanceof File) {
       if (!visionConfigured()) throw new Error("IMAGE_DISABLED");
-      if (file.size > 4 * 1024 * 1024) throw new Error("IMAGE_TOO_LARGE");
       if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
         throw new Error("INVALID_IMAGE");
-      const raw = Buffer.from(await file.arrayBuffer());
       assertSupportedRaster(raw);
-      sha256 = digest(raw);
       try {
         // Native image codecs must not block text ingestion or draft commits.
         // Load them only after image capability and format checks have passed.
@@ -102,18 +125,6 @@ export async function ingest(
       Number.isFinite(configured) ? Math.max(1, Math.min(1000, configured)) : 60,
     );
     if (!quota.allowed) throw new Error("QUOTA_EXCEEDED");
-    type Checkpoint = {
-      fingerprint: string;
-      stage: "prepared" | "extracting" | "extracted";
-      material: string;
-      draft?: Draft;
-      mode?: "manual" | "model";
-      recoveryMessage?: string;
-    };
-    const attemptKey = repo.root + `ingest-attempts-v2/${id}.json`;
-    const fingerprint = digest(JSON.stringify([actorId, text, url, sha256]));
-    const prior = await repo.store.get<Checkpoint>(attemptKey);
-    if (prior && prior.fingerprint !== fingerprint) throw Error("INGEST_INPUT_CHANGED");
     const legacy = !prior && (await repo.store.get(repo.root + `attempts/${id}.json`));
     const uncertain = prior?.stage === "extracting" || !!legacy;
     const recoveryMessage =

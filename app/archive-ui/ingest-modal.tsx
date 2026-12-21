@@ -14,6 +14,7 @@ const cn = (...names: string[]) =>
 const looksLikeUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
 
 export function IngestModal({
+  scope,
   vision,
   model,
   current,
@@ -21,6 +22,7 @@ export function IngestModal({
   onClose,
   onSaved,
 }: {
+  scope?: string;
   vision: boolean;
   model: boolean;
   current: CaseRecord | null;
@@ -31,8 +33,19 @@ export function IngestModal({
   const ref = useRef<HTMLDialogElement>(null);
   const closeTimer = useRef<number | null>(null);
   const resetTimer = useRef<number | null>(null);
-  const [text, setText] = useState("");
-  const [url, setUrl] = useState("");
+  const storageKey =
+    scope && !initialJobId ? "auspex:unsent:" + scope + ":" + (current?.id || "new") : null;
+  const [pending] = useState<{ text: string; url: string; id: string; image: boolean } | null>(
+    () => {
+      try {
+        return storageKey ? JSON.parse(sessionStorage.getItem(storageKey) || "null") : null;
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [text, setText] = useState(pending?.text || "");
+  const [url, setUrl] = useState(pending?.url || "");
   const [files, setFiles] = useState<File[]>([]);
   const [job, setJob] = useState<IngestJob | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -49,7 +62,26 @@ export function IngestModal({
     ...(current && current.id !== preferredCase?.id ? [current] : []),
     ...(job?.candidates.filter((c) => c.id !== preferredCase?.id && c.id !== current?.id) ?? []),
   ];
-  const requestId = useRef(crypto.randomUUID());
+  const requestId = useRef<string>(pending?.id || crypto.randomUUID());
+  const submitting = useRef(false);
+  function clearPending() {
+    try {
+      if (storageKey) sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+  useEffect(() => {
+    if (!storageKey || job) return;
+    try {
+      if (text || url || files.length)
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({ id: requestId.current, text, url, image: !!files.length }),
+        );
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      /* Closing still requires confirmation when storage is disabled. */
+    }
+  }, [storageKey, text, url, files, job, error]);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -109,7 +141,7 @@ export function IngestModal({
 
   function requestClose() {
     if (busy) return;
-    if (draft && !confirmClose) {
+    if ((draft || text || url || files.length) && !confirmClose) {
       setConfirmClose(true);
       setHint("草稿尚未入卷，再点一次关闭将放弃当前整理内容");
       if (closeTimer.current) window.clearTimeout(closeTimer.current);
@@ -119,6 +151,7 @@ export function IngestModal({
       }, 3200);
       return;
     }
+    clearPending();
     onClose();
   }
 
@@ -137,6 +170,7 @@ export function IngestModal({
   }
 
   async function advanceBatch(caseId: string) {
+    clearPending();
     if (files.length <= 1) {
       onSaved(caseId);
       return;
@@ -155,6 +189,8 @@ export function IngestModal({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     setHint("");
@@ -166,6 +202,10 @@ export function IngestModal({
       if (files[0]) form.set("file", files[0]);
       const r = await fetch("/api/ingest", { method: "POST", body: form });
       const data = await r.json();
+      if (data.code === "INGEST_INPUT_CHANGED") {
+        requestId.current = crypto.randomUUID();
+        throw Error("材料已变更，原任务已保留。再次提交将使用新编号。");
+      }
       if (!r.ok) throw new Error(data.error || "投料失败");
       if (data.duplicateCaseId) {
         await advanceBatch(data.duplicateCaseId);
@@ -187,6 +227,7 @@ export function IngestModal({
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -280,6 +321,9 @@ export function IngestModal({
         )}
         {!draft ? (
           <form className={s.form} onSubmit={submit}>
+            {pending?.image && !files.length && (
+              <p role="status">已恢复文字和链接，请重新选择原附件。</p>
+            )}
             <label>
               公开链接
               <input

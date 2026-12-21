@@ -871,6 +871,7 @@ function ArchiveContent({
 
       {canEdit && ingestOpen && (
         <IngestModal
+          scope={viewer.email || (preview ? "preview" : undefined)}
           initialJobId={resumeJobId}
           vision={index.vision}
           model={index.model}
