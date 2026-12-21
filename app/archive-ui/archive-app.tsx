@@ -247,16 +247,19 @@ function ArchiveContent({
       setSavingSelection(false);
     }
   };
+  const reverseId = useRef<string | null>(null);
   const change = async (action: string, body: Record<string, unknown>) => {
     if (!detail || !canEdit) return;
     const retryKey = `auspex-reverse-attempt:${viewer.email || viewer.displayName}:${detail.id}`;
     let requestId = crypto.randomUUID();
     if (action === "reverse") {
       try {
-        requestId = sessionStorage.getItem(retryKey) || requestId;
+        requestId = sessionStorage.getItem(retryKey) || reverseId.current || requestId;
+        reverseId.current = requestId;
         sessionStorage.setItem(retryKey, requestId);
       } catch {
-        /* In-memory request still supports the server save retries. */
+        requestId = reverseId.current ?? requestId;
+        reverseId.current = requestId;
       }
     }
     setBusy(true);
@@ -274,15 +277,19 @@ function ArchiveContent({
       }));
       if (action === "reverse") {
         try {
+          reverseId.current = null;
           sessionStorage.removeItem(retryKey);
         } catch {}
       }
     } catch (e) {
       if (
         action === "reverse" &&
-        (e as Error & { code?: string }).code === "REVERSE_ATTEMPT_FAILED"
+        ((e as Error & { code?: string }).code === "REVERSE_ATTEMPT_FAILED" ||
+          ((e as Error & { code?: string }).code === "REVERSE_RESULT_UNKNOWN" &&
+            window.confirm("费用与结果待核。结束本次重试？下次手动生成会使用新额度。")))
       ) {
         try {
+          reverseId.current = null;
           sessionStorage.removeItem(retryKey);
         } catch {}
       }

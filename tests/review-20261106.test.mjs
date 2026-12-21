@@ -285,3 +285,40 @@ test("daily session prune bounds work, advances cursor, and only deletes expired
   assert.deepEqual(await pruneExpiredSessions(store, now, 2), { checked: 1, removed: 1 });
   assert.equal((await store.list({ prefix: "sessions/" })).blobs.length, 2);
 });
+test("BE-04 result failure recovers output and receipt without charging twice", () =>
+  fixture(async (repo, snapshot) => {
+    const put = repo.store.put.bind(repo.store);
+    let charges = 0,
+      calls = 0;
+    const run = (id) =>
+      recoverableReverse(repo, snapshot, id, 1, {
+        model: "test",
+        charge: async () => {
+          charges++;
+          return { allowed: true };
+        },
+        refund: async () => assert.fail(),
+        generate: async () => {
+          calls++;
+          return [];
+        },
+      });
+    repo.store.put = async (k, v, only) => {
+      if (k.includes("/reverse-attempts/") && v.status === "result") throw Error("lost");
+      return put(k, v, only);
+    };
+    await assert.rejects(run("lost"), /lost/);
+    repo.store.put = put;
+    assert.equal((await run("lost")).runs[0].id, "lost");
+    assert.equal((await repo.store.get(repo.root + "reverse-attempts/lost.json")).status, "result");
+    assert.equal((await repo.store.get(repo.root + "receipts/lost.json")).version, 2);
+    assert.deepEqual([charges, calls], [1, 1]);
+    await repo.store.put(repo.root + "reverse-attempts/stale.json", {
+      status: "running",
+      caseId: snapshot.id,
+      inputVersion: 1,
+      startedAt: Date.now() - 86400000,
+    });
+    await assert.rejects(run("stale"), /REVERSE_RESULT_UNKNOWN/);
+    assert.deepEqual([charges, calls], [1, 1]);
+  }));

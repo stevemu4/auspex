@@ -88,7 +88,7 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
     if (p[2] === "reverse") {
       if (previewEnabled() || !process.env.RBB_KEY) throw new Error("MODEL_NOT_CONFIGURED");
       const result = await recoverableReverse(repo, c, requestId, Number(body.version), {
-        model: process.env.RBB_MODEL || "deepseek-flash",
+        model: process.env.RBB_MODEL?.trim() || "deepseek-v4-pro",
         generate: (record) => reverseCase(record, requestId, user.id),
         charge: () => consumeDailyQuota(user.id),
         refund: (quota) => refundDailyQuota(user.id, quota),

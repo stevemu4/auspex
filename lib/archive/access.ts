@@ -80,6 +80,10 @@ export function failure(e: unknown) {
     IMPORT_CONFLICT: [409, "相同编号已有不同版本，请先复核；原案卷未被覆盖"],
     NOT_FOUND: [404, "内容不存在"],
     VERSION_CONFLICT: [409, "记录已被其他操作修改，请刷新后重试"],
+    REVERSE_RESULT_UNKNOWN: [
+      409,
+      "上次反推结果无法恢复，费用待核。已停止重试，请核对用量后再决定是否重新生成。",
+    ],
     REVERSE_IN_PROGRESS: [409, "此反推请求已开始，请稍后使用同一请求重试保存"],
     REVERSE_ATTEMPT_FAILED: [409, "此反推请求已失败，请明确发起新请求；不会自动重复调用模型"],
     REVERSE_SAVE_PENDING: [
