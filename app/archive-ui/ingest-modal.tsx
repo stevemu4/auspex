@@ -239,8 +239,31 @@ export function IngestModal({
     setHint("");
     try {
       let version: number | undefined;
-      if (target !== "new")
-        version = (await api<CaseRecord>("/api/archive/cases/" + target)).version;
+      if (target !== "new") {
+        const saved = await api<CaseRecord>("/api/archive/cases/" + target);
+        version = saved.version;
+        const changes = [
+          ["联名 IP", saved.ip?.name, draft.ip],
+          ["IP 类别", saved.ip?.kind, draft.ipKind],
+          ["机制", saved.mechanic, draft.mechanic],
+          ["门槛", saved.threshold, draft.threshold],
+          ["周边", saved.merch.join("、"), draft.merch],
+          ["平台", saved.platforms.join("、"), draft.platforms],
+          ["达人", saved.kolNote, draft.kolNote],
+        ]
+          .filter(([, old, next]) => old && next && old !== next)
+          .map(([label, old, next]) => label + "：" + old + " → " + next);
+        if (
+          changes.length &&
+          !window.confirm(
+            "追加至「" +
+              saved.title +
+              "」？保留原字段，差异作为待确认事实入卷。取消可返回编辑。\n" +
+              changes.join("\n"),
+          )
+        )
+          return;
+      }
       const result = await api<{ caseId: string }>(`/api/ingest/${job.id}/commit`, {
         fields: draft,
         decision: target === "new" ? "new" : "merge",

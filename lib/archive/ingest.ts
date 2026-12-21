@@ -78,7 +78,10 @@ export async function ingest(
       }
     }
     const duplicate = await repo.store.get<{ caseId: string }>(repo.root + `dedup/${sha256}.json`);
-    if (duplicate && (await repo.readableCase(duplicate.caseId)))
+    if (
+      duplicate &&
+      (await repo.readableCase(duplicate.caseId))?.evidence.some((e) => e.sha256 === sha256)
+    )
       return { id, duplicateCaseId: duplicate.caseId };
     const now = new Date().toISOString();
     const evidence: Omit<Evidence, "caseId"> = {
@@ -215,11 +218,13 @@ export async function commit(
   if (merge && !current) throw new Error("NOT_FOUND");
 
   if (current?.evidence.some((e) => e.id === job.evidence.id)) {
+    await repo.reindex(caseId);
     job.status = "committed";
     job.caseId = caseId;
     await repo.putJob(job);
     return { caseId, evidenceId: job.evidence.id };
   }
+  if (current && current.version !== Number(body.version)) throw Error("VERSION_CONFLICT");
   const brands = await repo.brands();
   const known = brands.find((b) =>
     [b.name, ...b.aliases].some((n) => normalize(n) === normalize(d.brand)),
@@ -279,6 +284,8 @@ export async function commit(
     ["周边", d.merch],
     ["平台", d.platforms],
     ["达人", d.kolNote],
+    ["联名 IP", d.ip],
+    ["IP 类别", d.ip ? d.ipKind : ""],
   ];
   const facts: Fact[] = pairs
     .filter(([, v]) => v)
@@ -293,8 +300,9 @@ export async function commit(
   const c: CaseRecord = current
     ? {
         ...current,
+        ip: current.ip || (d.ip ? { name: d.ip, kind: d.ipKind || "其他" } : undefined),
         evidence: [...current.evidence.filter((e) => e.id !== evidence.id), evidence],
-        facts: [...current.facts.filter((f) => !f.id.startsWith(`f-${id}-`)), ...facts],
+        facts: [...current.facts, ...facts],
       }
     : {
         id: caseId,

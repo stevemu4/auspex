@@ -27,7 +27,7 @@ const compiled = await build({
     },
   ],
 });
-const { ingest } = await import(
+const { ingest, commit } = await import(
   "data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64")
 );
 class Memory {
@@ -151,4 +151,56 @@ test("QA-01 completed jobs check content and actor before replay or billing", ()
       await assert.rejects(ingest(repo, "owner", f), /INGEST_INPUT_CHANGED/);
     await assert.rejects(ingest(repo, "owner", form(), "editor2"), /INGEST_INPUT_CHANGED/);
     assert.equal(calls, 1);
+  }));
+test("QA-02 / BE-01,02 merge replay repairs directory and keeps both authors and proposals", () =>
+  setup(async (repo, store) => {
+    globalThis.__ingestExtract = async () => ({ verbatim: [] });
+    const fields = {
+      brand: "某茶",
+      title: "秋日",
+      type: "新品",
+      start: "2026-09-01",
+      observedAt: "2026-09-01",
+      dateBasis: "首见",
+      category: "其他",
+      source: "原文",
+    };
+    const submit = (id, text, actor = "owner") => {
+      const f = form(text);
+      f.set("requestId", id);
+      return ingest(repo, "owner", f, actor);
+    };
+    await submit("a", "新品");
+    const { caseId } = await commit(repo, "owner", "a", { decision: "new", fields });
+    const merge = (id, ip, version) =>
+      commit(repo, "owner", id, {
+        decision: "merge",
+        targetCaseId: caseId,
+        version,
+        fields: { ...fields, ip, ipKind: "动漫" },
+      });
+    await submit("b", "纸袋", "editor");
+    await submit("c", "杯套");
+    await merge("b", "甲", 1);
+    await assert.rejects(merge("c", "乙", 1), /VERSION_CONFLICT/);
+    assert.equal((await submit("d", "杯套")).duplicateCaseId, undefined);
+    const put = store.put.bind(store);
+    store.put = async (k, ...args) => {
+      if (k.includes("/index/")) throw Error("index unavailable");
+      return put(k, ...args);
+    };
+    await assert.rejects(merge("c", "乙", 2), /index unavailable/);
+    store.put = put;
+    await merge("c", "乙", 2);
+    await merge("c", "乙", 2);
+    const fresh = new BlobCaseRepository(store, "owner"),
+      saved = await fresh.get(caseId);
+    assert.equal((await fresh.list())[0].version, 3);
+    assert.equal(saved.ip.name, "甲");
+    assert.deepEqual(
+      saved.evidence.map((e) => e.text),
+      ["新品", "纸袋", "杯套"],
+    );
+    assert.equal(saved.evidence[1].uploadedBy, "editor");
+    assert.deepEqual(saved.facts.find((f) => f.value === "乙").evidenceIds, ["ev-c"]);
   }));
