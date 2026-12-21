@@ -1931,3 +1931,77 @@
     padding: 15px;
   }
 }
+.searchTools,
+.tray,
+.tray button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.searchTools > .filters:first-child {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.searchTools .filters input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+.searchTools .filters button {
+  white-space: nowrap;
+}
+.tray {
+  min-width: 0;
+  margin-right: auto;
+}
+.tray button {
+  max-width: 210px;
+  min-width: 0;
+  font-size: 12px;
+  border: 1px solid #51736d;
+  background: #274541;
+  color: white;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.tray span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brandDot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.selectionLine > span,
+.selectionLine a {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .selectionLine {
+    flex-wrap: wrap;
+  }
+  .tray:not(:empty) {
+    width: 100%;
+    order: 3;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .tray button {
+    flex: none;
+    max-width: 140px;
+  }
+  .root .tray button {
+    font-size: 12px;
+  }
+  .root .searchTools .filters input {
+    min-width: 0;
+  }
+  .searchTools > .filters:last-child {
+    flex: none;
+  }
+}

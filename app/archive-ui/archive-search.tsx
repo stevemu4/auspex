@@ -1,6 +1,7 @@
 "use client";
 import { inCalendarMonth } from "../../lib/archive/calendar-view";
 import { archiveSearchUrl } from "../../lib/archive/search-state";
+import { brandColor } from "../../lib/archive/brand-colors";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
@@ -9,6 +10,7 @@ import s from "./archive.module.css";
 export function ArchiveSearch({
   query,
   setQuery,
+  allCases,
   filtered,
   filters,
   type,
@@ -19,6 +21,7 @@ export function ArchiveSearch({
   query: string;
   setQuery: (value: string) => void;
   filtered: CaseSummary[];
+  allCases: CaseSummary[];
   filters: ReactNode;
   type: string;
   selected: string[];
@@ -67,19 +70,22 @@ export function ArchiveSearch({
       <div className={s.eyebrow}>SEARCH ARCHIVE</div>
       <h1>案卷检索</h1>
       <p className={s.muted}>输入品牌、IP、机制或月份（空格分隔多条件），即时检索已收录案卷。</p>
-      <div className={s.filters}>
-        <input
-          id="archive-search"
-          aria-label="搜索案卷"
-          placeholder="如：桂花 / 游戏 / 2026-09"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {query && (
-          <button type="button" className={s.textbtn} onClick={() => setQuery("")}>
-            清空
-          </button>
-        )}
+      <div className={s.searchTools}>
+        <div className={s.filters}>
+          <input
+            id="archive-search"
+            aria-label="搜索案卷"
+            placeholder="如：桂花 / 游戏 / 2026-09"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button type="button" className={s.textbtn} onClick={() => setQuery("")}>
+              清空
+            </button>
+          )}
+        </div>
+        {filters}
       </div>
       {!query && quickSuggestions.length > 0 && (
         <div className={s.filters} aria-label="快捷检索词">
@@ -90,7 +96,6 @@ export function ArchiveSearch({
           ))}
         </div>
       )}
-      {filters}
       <p className={`${s.muted} ${s.tabular}`}>
         {hits.length ? `找到 ${hits.length} 份案卷；点击查看原始依据。` : "没有符合条件的案卷。"}
         {!hits.length && query && (
@@ -107,6 +112,24 @@ export function ArchiveSearch({
           已选 {selected.length} / 3{" "}
           {saving ? " · 正在保存…" : selected.length === 3 ? " · 已选满" : ""}
         </span>
+        <div className={s.tray}>
+          {selected.map((id) => {
+            const row = allCases.find((c) => c.id === id);
+            return row ? (
+              <button
+                key={id}
+                title={row.brandName + " · " + row.title}
+                aria-label={"移出对比 " + row.brandName + " " + row.title}
+                onClick={() => select(id)}
+              >
+                <span>
+                  {row.brandName} · {row.title}
+                </span>{" "}
+                ×
+              </button>
+            ) : null;
+          })}
+        </div>
         {selected.length > 0 && !saving && (
           <Link prefetch={false} href="/compare">
             查看对比 →
@@ -118,7 +141,10 @@ export function ArchiveSearch({
           <li key={c.id}>
             <Link href={archiveSearchUrl(query, type, c.id)}>
               <time className={s.num}>{c.start || "日期待核"}</time>
-              <span>{c.brandName}</span>
+              <span>
+                <i className={s.brandDot} style={{ background: brandColor(c.brandName) }} />
+                {c.brandName}
+              </span>
               <span>
                 {c.title}
                 {c.mechanic && <small className={s.muted}>　{c.mechanic}</small>}

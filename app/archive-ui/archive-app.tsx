@@ -996,6 +996,7 @@ function ArchiveContent({
   function ask() {
     return (
       <ArchiveSearch
+        allCases={index.cases}
         type={type}
         selected={index.preferences.compare}
         select={select}

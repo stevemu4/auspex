@@ -13,3 +13,5 @@
 - feat(workbench): compact mobile project context and step navigation　移动端展示当前步骤，按需展开切换，保留案卷归属和来源更新警告。
 
 - feat(board): add compact feed reading and resettable signal filters　官号看板卡片和紧凑列表共用排序、信号、原帖查看与口径。
+
+- feat(search): keep selected cases visible and removable across filters　检索工具合并关键词和类型；筛选结果外的已选案卷也能直接移出。
