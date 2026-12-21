@@ -28,3 +28,4 @@
 - feat(brief): PRD-03 locate chapter keywords in the signed input snapshot　新生成章节以输入唯一匹配为线索，页面和导出共用定位。丢弃模型自报引用，未匹配显示待核。尚未核对案卷原件与独立权限。
 - fix(export): 02-T5 retain legacy campaign end dates and link authorized case titles　浏览器读回发现无阶段记录的跨月活动显示日期待核。补齐日期区间，标题链接仅指向当前站点的案卷。
 - fix(quota): BE-03 atomically reserve company slots with legacy replay　公司库按命名空间和门店外的归档用户日限额进行原子占位，保留历史与退款语义。36 项通过，PGlite 85 次申请验证上限，维护期开关覆盖。
+- fix(ingest): AR-10 claim comment batches durably before classification　双模块竞争、丢回执、持久化重试和不确定计费均通过。无结果的意图需人工对账，禁止自动重扣。

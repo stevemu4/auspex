@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       texts.some((t) => typeof t !== "string" || t.length > 40)
     )
       return new Response(null, { status: 400 });
+    if (!process.env.RBB_KEY?.trim()) throw Error("MODEL_NOT_CONFIGURED");
     const cleaned = texts.map(cleanComment);
     const rows = await commentResults(
       store,
