@@ -8,7 +8,6 @@ import {
 } from "../shared/account-guards";
 import { usageLedger, type UsageReservation } from "./usage-ledger";
 import { atomicBlobStore } from "../shared/atomic-blob-store";
-import { BLOB_CAPACITY_BYTES, contentLengthBytes } from "./storage-usage";
 
 export type StoredUser = {
   authVersion?: number;
@@ -61,7 +60,7 @@ export type StoredUsage = {
 export type StoredStorageUsage = {
   usedBytes: number;
   objectCount: number;
-  capacityBytes: number;
+  capacityBytes?: number; // Legacy snapshots only. No physical quota inferred.
   unavailableCount: number;
   calculatedAt: string;
 };
@@ -152,35 +151,9 @@ export async function refreshStoredStorageUsage() {
 }
 export async function getStoredStorageUsage(): Promise<StoredStorageUsage> {
   const store = getDataStore();
-  const { blobs } = await store.list({ consistency: "strong" });
-  let usedBytes = 0;
-  let unavailableCount = 0;
-  const concurrency = 8;
-
-  for (let index = 0; index < blobs.length; index += concurrency) {
-    const sizes = await Promise.all(
-      blobs.slice(index, index + concurrency).map(async ({ key }) => {
-        try {
-          const metadata = await store.getMetadata(key, {
-            consistency: "strong",
-          });
-          return contentLengthBytes(metadata?.headers);
-        } catch {
-          return null;
-        }
-      }),
-    );
-    sizes.forEach((size) => {
-      if (size === null) unavailableCount += 1;
-      else usedBytes += size;
-    });
-  }
-
   return {
-    usedBytes,
-    objectCount: blobs.length,
-    capacityBytes: BLOB_CAPACITY_BYTES,
-    unavailableCount,
+    ...(await store.contentUsage()),
+    unavailableCount: 0,
     calculatedAt: new Date().toISOString(),
   };
 }

@@ -5,7 +5,7 @@ import { InvitePanel } from "../../archive-ui/invite-panel";
 import { ArchiveAccessPanel } from "../../archive-ui/archive-access-panel";
 import Link from "next/link";
 import { ModelConsumptionCard } from "../../model-consumption-card";
-import { BLOB_CAPACITY_BYTES, formatStorageBytes, storageUsageState } from "../../storage-usage";
+import { formatStorageBytes } from "../../storage-usage";
 import styles from "./admin.module.css";
 import { SiteHeader } from "../../archive-ui/site-chrome";
 
@@ -75,12 +75,6 @@ export function AdminDashboard({
   const requestCount = rows.reduce((sum, row) => sum + row.requestCount, 0);
   const enabledCount = rows.filter((r) => !r.disabled).length;
   const disabledCount = rows.length - enabledCount;
-  const usedBytes = storageUsage?.usedBytes || 0;
-  const capacityBytes = storageUsage?.capacityBytes || BLOB_CAPACITY_BYTES;
-  const storageRatio = Math.min(usedBytes / capacityBytes, 1);
-  const storagePct = Math.round(storageRatio * 100);
-  const storageState = storageUsage ? storageUsageState(usedBytes, capacityBytes) : "unavailable";
-
   return (
     <main className={styles.page}>
       <SiteHeader viewer={{ ...viewer, isAdmin: true }} preview={preview} />
@@ -191,9 +185,9 @@ export function AdminDashboard({
                   <strong>{requestCount}</strong>
                   <small>每账号每日上限 {limit} 次</small>
                 </article>
-                <article className={styles.storageMetric} data-state={storageState}>
+                <article className={styles.storageMetric}>
                   <span className={styles.metricTop}>
-                    <span>云端存储</span>
+                    <span>文件内容量</span>
                     <span className={styles.storageAction}>
                       <StorageRefresh />
                     </span>
@@ -202,19 +196,15 @@ export function AdminDashboard({
                     <strong>
                       {storageUsage ? formatStorageBytes(storageUsage.usedBytes) : "暂不可用"}
                     </strong>
-                    {storageUsage && <span className={styles.storagePct}>{storagePct}%</span>}
                   </div>
-                  <span className={styles.storageTrack} aria-hidden="true">
-                    <i style={{ transform: `scaleX(${storageRatio})` }} />
-                  </span>
                   <small>
                     {storageUsage
-                      ? `上限 ${formatStorageBytes(capacityBytes)} · ${formatDate(storageUsage.calculatedAt)} 更新${
+                      ? `仅 company_blob · ${storageUsage.objectCount} 个对象，不含案卷表及图册，磁盘上限未知 · ${formatDate(storageUsage.calculatedAt)} 更新${
                           storageUsage.unavailableCount
                             ? ` · ${storageUsage.unavailableCount} 个待统计`
                             : ""
                         }`
-                      : "尚无容量统计"}
+                      : "尚无文件统计"}
                   </small>
                 </article>
               </section>

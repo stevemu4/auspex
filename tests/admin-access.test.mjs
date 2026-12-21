@@ -37,7 +37,11 @@ test("admin page exposes only operational account fields", async () => {
   assert.match(page, /getStoredStorageUsage/);
   assert.match(page, /getStoredProviderUsage/);
   assert.doesNotMatch(page, /getProviderStatusSnapshot/);
-  assert.match(page, /云端存储/);
+  assert.match(page, /文件内容量/);
+  assert.match(page, /磁盘上限未知/);
+  assert.doesNotMatch(page, /storagePct|BLOB_CAPACITY_BYTES/);
+  const blobAdapter = await readFile(new URL("../shared/company-blob.ts", import.meta.url), "utf8");
+  assert.match(blobAdapter, /sum\(octet_length\(body\)\)/i);
   assert.match(page, /模型消耗/);
   const card = await readFile(
     new URL("../app/model-consumption-card.tsx", import.meta.url),
@@ -49,6 +53,7 @@ test("admin page exposes only operational account fields", async () => {
   assert.doesNotMatch(page, /RBB_KEY/);
   assert.match(storage, /prefix: "users\/by-email\/"/);
   assert.match(storage, /consistency: "strong"/);
-  assert.match(storage, /getMetadata/);
+  assert.match(storage, /store.contentUsage/);
+  assert.doesNotMatch(storage, /getMetadata/);
   assert.doesNotMatch(storage, /getWithHeaders/);
 });

@@ -52,6 +52,12 @@ export function getStore(name: string) {
       );
       return { blobs: rows.map((r) => ({ key: String(r.key) })) };
     },
+    async contentUsage() {
+      const [row] = await companyDb().unsafe(
+        "SELECT count(*) AS objects, coalesce(sum(octet_length(body)),0) AS bytes FROM company_blob",
+      );
+      return { objectCount: Number(row.objects), usedBytes: Number(row.bytes) };
+    },
     async getMetadata(key: string, _options?: ReadOptions) {
       const [row] = await companyDb().unsafe(
         "SELECT octet_length(body) AS size, content_type FROM company_blob WHERE object_key=$1",
