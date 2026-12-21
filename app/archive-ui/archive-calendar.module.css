@@ -1639,3 +1639,108 @@
 }
 
 /* Local keyframes for CSS Modules scoping */
+.page {
+  --text: #172e32;
+  --muted: #526963;
+  --line: #d8e4de;
+}
+.page .calendar,
+.page .activityRow {
+  background: white;
+  border: 1px solid var(--ui-line);
+  box-shadow: none;
+  border-radius: 12px;
+}
+.page .viewSwitch {
+  background: #e8f0ed;
+  border-radius: 9px;
+}
+.page .monthNav .viewSwitch button[aria-pressed="true"],
+.page .brands button[aria-pressed="true"] {
+  background: #114b42;
+  color: #fff;
+  box-shadow: none;
+}
+.page .viewSwitch button {
+  white-space: nowrap;
+}
+.page[data-view="list"] .legend,
+.page[data-view="list"] .activityList > summary,
+.mobileTools {
+  display: none;
+}
+.page[data-view="list"] .activityList {
+  border: 0;
+  margin-top: 12px;
+}
+.page[data-view="list"] .activityCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(305px, 100%), 1fr));
+  gap: 12px;
+}
+.page[data-view="list"] .activityRow:is(:hover, :focus-visible) {
+  background: #f0fbf6;
+  border-color: var(--ui-accent);
+}
+.page .monthHeader h2 span {
+  color: var(--ui-accent-strong);
+}
+@media (max-width: 780px) {
+  .page.page {
+    padding-top: 0;
+  }
+  .mobileTools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+  }
+  .mobileTools strong {
+    font-size: 19px;
+  }
+  .mobileTools span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .page .mobileTools button {
+    background: #fff;
+    color: var(--ui-accent-strong);
+    font-size: 12px;
+    padding: 7px 10px;
+    border: 1px solid var(--ui-line);
+    border-radius: 8px;
+  }
+  .page[data-more="false"] :is(.toolbar, .header, .exportTool, .monthSummary, .scrollHint),
+  .page .header h1,
+  .page .header .eyebrow,
+  .page .monthHeader > div:first-child {
+    display: none;
+  }
+  .page .calendar {
+    padding: 10px;
+  }
+  .page .monthNav {
+    gap: 6px;
+  }
+  .page .monthHeader {
+    margin-bottom: 10px;
+  }
+  .page .monthNav .viewSwitch button {
+    font-size: 13px;
+    padding: 7px 5px;
+  }
+  .page .monthNav .today {
+    padding-inline: 6px;
+  }
+  .page .monthPicker select {
+    padding-inline: 5px;
+  }
+  .page .monthNav > button {
+    min-width: 26px;
+  }
+  .page .header {
+    gap: 5px;
+  }
+}

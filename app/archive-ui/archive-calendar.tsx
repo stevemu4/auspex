@@ -214,10 +214,11 @@ export function ArchiveCalendar({
     [choice, setChoice] = useState(params.get("case") || ""),
     [showReports, setShowReports] = useState(params.get("reports") === "1"),
     [undatedOnly, setUndatedOnly] = useState(params.get("undated") === "1"),
-    [view, setView] = useState<"month" | "rhythm">(
-      params.get("view") === "rhythm" ? "rhythm" : "month",
+    [view, setView] = useState<"month" | "rhythm" | "list">(
+      params.get("view") === "rhythm" ? "rhythm" : params.get("view") === "list" ? "list" : "month",
     ),
     [monthDir, setMonthDir] = useState<"next" | "prev" | "none">("none");
+  const [more, setMore] = useState(false);
   const panel = useRef<HTMLDialogElement>(null),
     dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const filtered = cases.filter(
@@ -294,7 +295,7 @@ export function ArchiveCalendar({
     if (selected) p.set("case", selected.id);
     if (showReports) p.set("reports", "1");
     if (undatedOnly) p.set("undated", "1");
-    if (view === "rhythm") p.set("view", "rhythm");
+    if (view !== "month") p.set("view", view);
     window.history.replaceState(null, "", `/calendar?${p}`);
   }, [month, day, brand, query, category, selected, showReports, undatedOnly, view]);
   function changeMonth(m: string) {
@@ -316,7 +317,7 @@ export function ArchiveCalendar({
     setMonthDir(m > month ? "next" : "prev");
     setMonth(m);
   }
-  function switchView(next: "month" | "rhythm") {
+  function switchView(next: "month" | "rhythm" | "list") {
     if (next === view) return;
     setMonthDir("none");
     setView(next);
@@ -348,7 +349,21 @@ export function ArchiveCalendar({
   const href = (c: CaseSummary) =>
     `/c/${encodeURIComponent(c.id)}?${new URLSearchParams({ from: "calendar", month, brand, q: query, day, type: category, case: c.id, reports: showReports ? "1" : "0", undated: undatedOnly ? "1" : "0", view })}`;
   return (
-    <section className={s.page} aria-label="竞品营销日历">
+    <section className={s.page} data-more={more} data-view={view} aria-label="竞品营销日历">
+      <div className={s.mobileTools}>
+        <strong>竞品日历</strong>
+        <span>
+          {month} · {monthly.length} 场
+        </span>
+        <button
+          aria-controls="calendar-options"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          {more ? "收起工具" : "筛选与导出"}
+          {!more && (brand || query || category) ? " · 已筛选" : ""}
+        </button>
+      </div>
       <header className={s.header}>
         <div>
           <p className={s.eyebrow}>CAMPAIGN CALENDAR</p>
@@ -387,7 +402,7 @@ export function ArchiveCalendar({
         </div>
       </header>
 
-      <div className={s.toolbar}>
+      <div className={s.toolbar} id="calendar-options">
         <div className={s.brands} aria-label="品牌筛选">
           <button
             aria-pressed={!brand}
@@ -481,6 +496,9 @@ export function ArchiveCalendar({
                 <button aria-pressed={view === "rhythm"} onClick={() => switchView("rhythm")}>
                   品牌节奏
                 </button>
+                <button aria-pressed={view === "list"} onClick={() => switchView("list")}>
+                  活动清单
+                </button>
               </div>
               <button aria-label="上个月" onClick={() => move(-1)}>
                 ‹
@@ -524,29 +542,31 @@ export function ArchiveCalendar({
               <button className={s.today} onClick={() => selectDay(today)}>
                 今天
               </button>
-              <MonthExportButton
-                compact
-                key={JSON.stringify([month, brand, query, category, showReports])}
-                cases={monthly}
-                scope={{
-                  month,
-                  brand,
-                  query,
-                  category,
-                  showReports,
-                  label: [
-                    brand ? brands.find((b) => b.id === brand)?.name : "全部品牌",
+              <div className={s.exportTool}>
+                <MonthExportButton
+                  compact
+                  key={JSON.stringify([month, brand, query, category, showReports])}
+                  cases={monthly}
+                  scope={{
+                    month,
+                    brand,
+                    query,
                     category,
-                    query && `搜索-${query}`,
-                  ]
-                    .filter(Boolean)
-                    .join("-"),
-                }}
-              />
+                    showReports,
+                    label: [
+                      brand ? brands.find((b) => b.id === brand)?.name : "全部品牌",
+                      category,
+                      query && `搜索-${query}`,
+                    ]
+                      .filter(Boolean)
+                      .join("-"),
+                  }}
+                />
+              </div>
             </div>
           </header>
           <div className={s.monthSummary}>
-            {view === "rhythm" && (
+            {view !== "month" && (
               <>
                 <strong>已收录 {monthly.length} 场活动</strong>
                 <span>{new Set(monthly.map((c) => c.brandId)).size} 个品牌</span>
@@ -578,36 +598,40 @@ export function ArchiveCalendar({
               </div>
             </details>
           </div>
-          <p className={s.scrollHint}>
-            {view === "month" ? "点击日期查看当天节点与进行中的活动" : "左右滑动查看整月 →"}
-          </p>
-          <div key={`${view}-${month}`} className={s.calendarStage} data-dir={monthDir}>
-            {view === "rhythm" ? (
-              <CampaignRhythm
-                cases={filtered}
-                month={month}
-                showReports={showReports}
-                today={today}
-                day={day}
-                selectedId={selected?.id}
-                onPick={setChoice}
-                onDay={selectDay}
-              />
-            ) : (
-              <CalendarNodes
-                cases={filtered}
-                month={month}
-                grid={grid}
-                day={day || (today.startsWith(month) ? today : month + "-01")}
-                today={today}
-                showReports={showReports}
-                onDay={selectDay}
-                onPick={setChoice}
-                keyboard={keyboard}
-                dayRefs={dayRefs}
-              />
-            )}
-          </div>
+          {view !== "list" && (
+            <>
+              <p className={s.scrollHint}>
+                {view === "month" ? "点击日期查看当天节点与进行中的活动" : "左右滑动查看整月 →"}
+              </p>
+              <div key={`${view}-${month}`} className={s.calendarStage} data-dir={monthDir}>
+                {view === "rhythm" ? (
+                  <CampaignRhythm
+                    cases={filtered}
+                    month={month}
+                    showReports={showReports}
+                    today={today}
+                    day={day}
+                    selectedId={selected?.id}
+                    onPick={setChoice}
+                    onDay={selectDay}
+                  />
+                ) : (
+                  <CalendarNodes
+                    cases={filtered}
+                    month={month}
+                    grid={grid}
+                    day={day || (today.startsWith(month) ? today : month + "-01")}
+                    today={today}
+                    showReports={showReports}
+                    onDay={selectDay}
+                    onPick={setChoice}
+                    keyboard={keyboard}
+                    dayRefs={dayRefs}
+                  />
+                )}
+              </div>
+            </>
+          )}
           <div className={s.calendarFooter}>
             <div className={s.legend}>
               <span>
@@ -644,7 +668,7 @@ export function ArchiveCalendar({
               </button>
             )}
           </div>
-          {partial.length > 0 && (
+          {view !== "list" && partial.length > 0 && (
             <section className={s.monthOnly} aria-label="仅知月份的活动">
               <header>
                 <h3>日期待核 · {partial.length} 场</h3>
@@ -672,8 +696,8 @@ export function ArchiveCalendar({
         </section>
         <details
           className={s.activityList}
-          key={`${month}-${day}-${undatedOnly}`}
-          open={undatedOnly}
+          key={`${month}-${day}-${undatedOnly}-${view}`}
+          open={view === "list" || undatedOnly}
           aria-label="活动列表"
         >
           <summary>
