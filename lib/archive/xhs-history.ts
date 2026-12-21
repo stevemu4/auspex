@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { constants, closeSync, fstatSync, openSync, readFileSync } from "node:fs";
+import { statSync, constants, closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -34,11 +34,18 @@ function isPhoto(value: unknown): value is Photo {
   );
 }
 
+let cachedIndex:
+  | { signature: string; byNote: Map<string, Photo[]>; keys: Set<string>; available: boolean }
+  | undefined;
 function mediaIndex(root: string) {
   const byNote = new Map<string, Photo[]>();
   const keys = new Set<string>();
   try {
-    const data = JSON.parse(readFileSync(join(root, "index.json"), "utf8"));
+    const path = join(root, "index.json");
+    const stat = statSync(path, { bigint: true });
+    const signature = [path, stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(":");
+    if (cachedIndex?.signature === signature) return cachedIndex;
+    const data = JSON.parse(readFileSync(path, "utf8"));
     if (!data.byNote || typeof data.byNote !== "object" || Array.isArray(data.byNote))
       throw Error();
     for (const [id, items] of Object.entries(data.byNote)) {
@@ -56,7 +63,8 @@ function mediaIndex(root: string) {
         photos.sort((left, right) => left.position - right.position),
       );
     }
-    return { available: true, byNote, keys };
+    cachedIndex = { signature, available: true, byNote, keys };
+    return cachedIndex;
   } catch {
     return { available: false, byNote: new Map<string, Photo[]>(), keys: new Set<string>() };
   }
@@ -133,7 +141,7 @@ export function readXhsHistory(
     const notes = rows.map((row) => ({
       ...row,
       url: noteId.test(row.id) ? "https://www.xiaohongshu.com/explore/" + row.id : null,
-      photos: index.byNote.get(row.id) || [],
+      photos: structuredClone(index.byNote.get(row.id) || []),
     }));
     return { notes, brands, year, brand, page, pages, total, mediaAvailable: index.available };
   } finally {

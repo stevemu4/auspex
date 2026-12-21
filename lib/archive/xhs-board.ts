@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 
@@ -103,7 +104,30 @@ export function topicFor(title: string, tags: string[]) {
   }
   return "其他选题";
 }
+let previousBoard: { signature: string; expires: number; board: Board } | undefined;
+function signatureOf(file: string, day: string) {
+  return [
+    day,
+    file,
+    ...[file, file + "-wal", file + "-journal"].map((name) => {
+      const ns = statSync(name, { bigint: true, throwIfNoEntry: false });
+      return ns ? [ns.dev, ns.ino, ns.size, ns.ctimeNs, ns.mtimeNs].join(":") : "missing";
+    }),
+  ].join("/");
+}
 export function readBrandBoard(
+  end: string,
+  file = resolve(process.cwd(), "../jobs/xhs/data/xhs.db"),
+): Board {
+  const signature = signatureOf(file, end);
+  if (previousBoard?.signature === signature && Date.now() < previousBoard.expires)
+    return { ...previousBoard.board };
+  const board = readSnapshot(end, file);
+  if (signature === signatureOf(file, end))
+    previousBoard = { signature, expires: Date.now() + 180000, board };
+  return { ...board };
+}
+function readSnapshot(
   end: string,
   file = resolve(process.cwd(), "../jobs/xhs/data/xhs.db"),
 ): Board {

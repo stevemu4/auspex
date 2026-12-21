@@ -344,3 +344,21 @@ test("PRD-05 repeated single source cannot justify highest confidence", async ()
   assert.equal(grade("b"), 1);
   assert.equal(gradeNewInference([{ ...row, factIds: [] }], facts, evidence)[0].tier, 3);
 });
+test("BE-03 a fresh slot skips occupied writes and batches duplicate lookups", async () => {
+  const store = new Memory();
+  let writes = 0,
+    reads = 0;
+  const put = store.put.bind(store);
+  store.put = (...args) => {
+    writes++;
+    return put(...args);
+  };
+  store.getMany = async (keys) => {
+    reads++;
+    return keys.map((k) => store.data.get(k));
+  };
+  for (let i = 0; i < 80; i++) assert.ok((await reserveQuota(store, "q", "r" + i, 80)).allowed);
+  assert.ok((await reserveQuota(store, "q", "r5", 80)).allowed);
+  assert.equal(writes, 80);
+  assert.equal(reads, 81);
+});

@@ -63,6 +63,9 @@ function releaseRpc() {
 
 /** Archive/task JSON and v2 private snapshots use SQL; images, accounts and legacy snapshots remain Blob-backed. */
 export class CloudbaseObjectStore implements ObjectStore {
+  get companyNamespace() {
+    return this.config.company ? this.config.namespace : undefined;
+  }
   readonly cacheNamespace: string;
   readonly completeListings = true;
   private readonly endpoint: string;

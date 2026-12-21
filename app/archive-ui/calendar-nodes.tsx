@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { useMemo, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
 import {
   campaignEvents,
@@ -42,30 +42,57 @@ export function CalendarNodes({
 }) {
   const [hover, setHover] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const days = grid.filter((d) => d.startsWith(month));
-  const moments = campaignMoments(cases, showReports);
-  const segments = weekSegments(cases, days, showReports);
-  const rows = [...new Map(segments.map((n) => [n.item.id, n.item])).values()].sort((a, b) => {
-    const first = (c: CaseSummary) =>
-      campaignEvents(c)
-        .filter((e) => (showReports || e.kind !== "报道") && e.date)
-        .map((e) => e.date!)
-        .sort()[0] || "";
-    return first(a).localeCompare(first(b)) || a.id.localeCompare(b.id);
-  });
-  const monthly = cases.filter((c) => campaignInMonth(c, month, showReports));
-  const monthNodes = moments.filter(
-    (m) => m.date.startsWith(month) && !m.isEnd && m.kind !== "报道",
-  );
-  const counts = monthNodes.reduce<Record<string, number>>(
-    (acc, m) => ((acc[m.kind] = (acc[m.kind] || 0) + 1), acc),
-    {},
-  );
-  const picked = moments.filter((m) => m.date === day),
-    starts = picked.filter((m) => !m.isEnd),
-    ends = picked.filter((m) => m.isEnd);
-  const running = runningCampaigns(cases, day, showReports);
-  const ongoing = running.filter((r) => !picked.some((m) => m.case.id === r.item.id));
+  const {
+    days,
+    moments,
+    segments,
+    rows,
+    monthly,
+    monthNodes,
+    counts,
+    starts,
+    ends,
+    running,
+    ongoing,
+  } = useMemo(() => {
+    const days = grid.filter((d) => d.startsWith(month));
+    const moments = campaignMoments(cases, showReports);
+    const segments = weekSegments(cases, days, showReports);
+    const rows = [...new Map(segments.map((n) => [n.item.id, n.item])).values()].sort((a, b) => {
+      const first = (c: CaseSummary) =>
+        campaignEvents(c)
+          .filter((e) => (showReports || e.kind !== "报道") && e.date)
+          .map((e) => e.date!)
+          .sort()[0] || "";
+      return first(a).localeCompare(first(b)) || a.id.localeCompare(b.id);
+    });
+    const monthly = cases.filter((c) => campaignInMonth(c, month, showReports));
+    const monthNodes = moments.filter(
+      (m) => m.date.startsWith(month) && !m.isEnd && m.kind !== "报道",
+    );
+    const counts = monthNodes.reduce<Record<string, number>>(
+      (acc, m) => ((acc[m.kind] = (acc[m.kind] || 0) + 1), acc),
+      {},
+    );
+    const picked = moments.filter((m) => m.date === day),
+      starts = picked.filter((m) => !m.isEnd),
+      ends = picked.filter((m) => m.isEnd);
+    const running = runningCampaigns(cases, day, showReports);
+    const ongoing = running.filter((r) => !picked.some((m) => m.case.id === r.item.id));
+    return {
+      days,
+      moments,
+      segments,
+      rows,
+      monthly,
+      monthNodes,
+      counts,
+      starts,
+      ends,
+      running,
+      ongoing,
+    };
+  }, [cases, grid, showReports, month, day]);
   const hoverItem = cases.find((c) => c.id === hover);
   const active = (c: CaseSummary) => ({
     onMouseEnter: () => setHover(c.id),

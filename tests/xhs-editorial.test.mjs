@@ -200,3 +200,29 @@ test("FE-04 PRD-06 Monday expires confirmations and a pending second brand canno
   assert.equal(pitch({ ...other, status: "failed" }).eligible, false);
   assert.equal(pitch(other).eligible, true);
 });
+test("AR-02 hot media index is invalidated on replacement and removal", async () => {
+  const { readApprovedHistoryPhoto } = await import("../lib/archive/xhs-history.ts");
+  const { writeFileSync, mkdirSync, unlinkSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const root = mkdtempSync(join(tmpdir(), "media-index-"));
+  try {
+    const key = createHash("sha256").update("fixture").digest("hex") + ".png",
+      path = join(root, "index.json");
+    mkdirSync(join(root, "files"));
+    writeFileSync(join(root, "files", key), "fixture");
+    writeFileSync(
+      path,
+      JSON.stringify({
+        byNote: { ["a".repeat(24)]: [{ key, position: 1, width: 1, height: 1, kind: "preview" }] },
+      }),
+    );
+    assert.ok(readApprovedHistoryPhoto(key, root));
+    assert.ok(readApprovedHistoryPhoto(key, root));
+    writeFileSync(path, '{"byNote":{}}');
+    assert.equal(readApprovedHistoryPhoto(key, root), null);
+    unlinkSync(path);
+    assert.equal(readApprovedHistoryPhoto(key, root), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

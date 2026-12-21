@@ -14,6 +14,7 @@ export function maintenanceStore(
   env: Record<string, string | undefined> = process.env,
 ): ObjectStore {
   return {
+    companyNamespace: base.companyNamespace,
     cacheNamespace: base.cacheNamespace,
     completeListings: base.completeListings,
     get: (k) => base.get(k),

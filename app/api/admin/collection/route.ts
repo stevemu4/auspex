@@ -1,5 +1,5 @@
-import { pageItems, executionLabel } from "../../../../lib/collection/pagination";
-import { collectionCounts } from "../../../../lib/collection/counts";
+import { executionLabel } from "../../../../lib/collection/pagination";
+import { collectionPage } from "../../../../lib/collection/company-page";
 import { resumedSourceRetries } from "../../../../lib/collection/resume";
 import { spendSnapshot, spendEnabled, saveSpendSettings } from "../../../../shared/spend-budget";
 import { archiveContext, sameOrigin, json, failure } from "../../../../lib/archive/access";
@@ -23,20 +23,15 @@ export async function GET(request: Request) {
     const c = await archiveContext();
     if (!c.admin) throw Error("FORBIDDEN");
     const s = new CollectionStore(c.store, c.ownerId);
-    const [settings, list, runs, items, heartbeat, archive] = await Promise.all([
+    const params = new URL(request.url).searchParams;
+    const [settings, list, runs, paged, heartbeat, archive] = await Promise.all([
       s.settings(),
       sources(s),
       s.list<Run>("runs"),
-      s.list<NewsItem>("items"),
+      collectionPage(s, params.get("view") || "automatic", Number(params.get("page") || 1)),
       c.store.get<{ at: string; dsConfigured?: boolean }>(s.root + "heartbeat.json"),
       c.repo.list(),
     ]);
-    const params = new URL(request.url).searchParams;
-    const paged = pageItems(
-      items,
-      params.get("view") || "automatic",
-      Number(params.get("page") || 1),
-    );
     const lease = await s.read<{ purpose?: string; until: number }>("lease");
     const latest = runs.slice().sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
     const xhsAccounts = await effectiveXhsAccounts(c.store, c.ownerId);
@@ -47,8 +42,7 @@ export async function GET(request: Request) {
       today: dayKey(),
       spend,
       settings,
-      counts: collectionCounts(items),
-      totalItems: items.length,
+
       sources: list.map((v) =>
         v.kind === "external" && xhsAccounts[v.brand]
           ? { ...v, enabled: true, profileId: xhsAccounts[v.brand].profileId }

@@ -6,13 +6,19 @@ export async function reserveQuota(
   limit: number,
 ) {
   const rows = await store.list(root + "/slots/");
-  for (const key of rows) {
-    const v = await store.get<{ requestId: string }>(key);
-    if (v?.requestId === requestId) return { allowed: true, requestId };
-  }
+  const occupied = new Set(rows);
+  if (store.getMany) {
+    const reservations = await store.getMany<{ requestId: string }>(rows);
+    if (reservations.some((r) => r?.requestId === requestId)) return { allowed: true, requestId };
+  } else
+    for (const key of rows) {
+      if ((await store.get<{ requestId: string }>(key))?.requestId === requestId)
+        return { allowed: true, requestId };
+    }
   const refunds = (await store.list(root + "/refunds/")).length;
   for (let i = 0; i < limit + refunds; i++) {
     const key = `${root}/slots/${String(i).padStart(5, "0")}.json`;
+    if (occupied.has(key)) continue;
     try {
       await store.put(key, { requestId }, true);
       return { allowed: true, requestId };

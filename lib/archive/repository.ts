@@ -7,6 +7,7 @@ import type { Brand, CaseRecord, CaseSummary, IngestJob, Evidence } from "./doma
 export type DirectoryRow = Pick<CaseSummary, "id" | "brandId" | "brandName"> & { key: string };
 
 export interface ObjectStore {
+  readonly companyNamespace?: string;
   directoryRows?(prefix: string): Promise<DirectoryRow[]>;
   brandCases?(prefix: string, brandId: string): Promise<CaseSummary[]>;
   latest?<T>(prefix: string): Promise<T | null>;
