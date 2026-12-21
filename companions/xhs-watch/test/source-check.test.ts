@@ -46,11 +46,11 @@ test("CO07 held legacy outbox, author drift and replaced body invalidate proof",
     store.saveNote({ ...note, body: "changed" });
     assert.equal(count(), 0);
     assert.equal(store.toPush().length, 1);
-    assert.deepEqual({ ...windowCounts(store.db, "2026-12-13T02:00:00Z") }, { due: 1, missed: 1 });
+    assert.deepEqual(windowCounts(store.db, "2026-12-13T02:00:00Z"), { due: 1, missed: 1 });
     store.db
       .prepare("INSERT INTO note_snapshots VALUES(?,?,?,?,?,?)")
       .run(note.noteId, 72, "2026-12-13T02:00:00Z", 0, 0, 0);
-    assert.deepEqual({ ...windowCounts(store.db, "2026-12-13T03:00:00Z") }, { due: 0, missed: 1 });
+    assert.deepEqual(windowCounts(store.db, "2026-12-13T03:00:00Z"), { due: 0, missed: 1 });
   } finally {
     store.close();
   }

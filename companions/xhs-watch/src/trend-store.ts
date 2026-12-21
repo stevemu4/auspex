@@ -80,7 +80,7 @@ export function termCounts(texts: string[]) {
 }
 // Count windows, not posts. No cause inferred when a historical snapshot is absent.
 export function windowCounts(db: DatabaseSync, at: string) {
-  return db
+  const row = db
     .prepare(
       `WITH slots(hour) AS (VALUES(24),(72)), targets AS (
  SELECT n.note_id,slots.hour,round((julianday(?)-julianday(n.published_at))*24,6)-slots.hour AS elapsed
@@ -90,4 +90,5 @@ export function windowCounts(db: DatabaseSync, at: string) {
  WHERE NOT EXISTS(SELECT 1 FROM note_snapshots s WHERE s.note_id=t.note_id AND s.hour=t.hour AND julianday(s.at)<=julianday(?))`,
     )
     .get(at, at, at, at) as { due: number; missed: number };
+  return { ...row };
 }
