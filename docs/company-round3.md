@@ -11,3 +11,5 @@
 - feat(research): jump between sources and interpretations and filter pending facts　详情目录按现有字段生成。研究页按所见、所推、所验给出数量、跳转与待核筛选。
 
 - feat(workbench): compact mobile project context and step navigation　移动端展示当前步骤，按需展开切换，保留案卷归属和来源更新警告。
+
+- feat(board): add compact feed reading and resettable signal filters　官号看板卡片和紧凑列表共用排序、信号、原帖查看与口径。

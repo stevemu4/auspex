@@ -58,6 +58,7 @@ export function Patrol({
   sort: string;
   sortBy: (v: string) => void;
 }) {
+  const [compact, setCompact] = useState(false);
   const [filter, setFilter] = useState("");
 
   const [limit, setLimit] = useState(12);
@@ -201,14 +202,31 @@ export function Patrol({
             动态 <small>{feed.length}</small>
             {newCount > 0 && <small>{newCount} 篇新收录 · 已高亮</small>}
           </h2>
-          <select aria-label="动态排序" value={sort} onChange={(e) => sortBy(e.target.value)}>
-            <option value="latest">按时间</option>
-            <option value="comments">评论优先</option>
-            <option value="collects">收藏优先</option>
-            <option value="relative">互动倍数优先</option>
-          </select>
+          <div className="feed-actions">
+            <button type="button" aria-pressed={compact} onClick={() => setCompact(!compact)}>
+              {compact ? "卡片视图" : "紧凑列表"}
+            </button>
+            {(filter || tile) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter("");
+                  changeTile("");
+                  setLimit(12);
+                }}
+              >
+                清除动态筛选
+              </button>
+            )}
+            <select aria-label="动态排序" value={sort} onChange={(e) => sortBy(e.target.value)}>
+              <option value="latest">按时间</option>
+              <option value="comments">评论优先</option>
+              <option value="collects">收藏优先</option>
+              <option value="relative">互动倍数优先</option>
+            </select>
+          </div>
         </div>
-        <div className="patrol-wall">
+        <div className="patrol-wall" data-compact={compact}>
           {feed.slice(0, limit).map((n) => (
             <button
               className={"patrol-card" + (added.has(n.id) ? " is-new" : "")}
