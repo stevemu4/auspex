@@ -5,6 +5,7 @@ export async function reserveQuota(
   requestId: string,
   limit: number,
 ) {
+  if (store.quotaSlot) return { allowed: await store.quotaSlot(root, requestId, limit), requestId };
   const rows = await store.list(root + "/slots/");
   const occupied = new Set(rows);
   if (store.getMany) {
@@ -31,6 +32,10 @@ export async function reserveQuota(
   return { allowed: false, requestId };
 }
 export async function refundQuota(store: ObjectStore, root: string, requestId: string) {
+  if (store.quotaSlot) {
+    await store.quotaSlot(root, requestId, 0, true);
+    return;
+  }
   const slots = await store.list(root + "/slots/");
   let found = false;
   for (const key of slots) {

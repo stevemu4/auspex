@@ -14,6 +14,12 @@ export function maintenanceStore(
   env: Record<string, string | undefined> = process.env,
 ): ObjectStore {
   return {
+    quotaSlot: base.quotaSlot
+      ? async (...args) => {
+          assertArchiveWritable(env);
+          return base.quotaSlot!(...args);
+        }
+      : undefined,
     companyNamespace: base.companyNamespace,
     cacheNamespace: base.cacheNamespace,
     completeListings: base.completeListings,

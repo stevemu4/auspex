@@ -8,6 +8,7 @@ export type DirectoryRow = Pick<CaseSummary, "id" | "brandId" | "brandName"> & {
 
 export interface ObjectStore {
   readonly companyNamespace?: string;
+  quotaSlot?(root: string, requestId: string, limit: number, refund?: boolean): Promise<boolean>;
   directoryRows?(prefix: string): Promise<DirectoryRow[]>;
   brandCases?(prefix: string, brandId: string): Promise<CaseSummary[]>;
   latest?<T>(prefix: string): Promise<T | null>;

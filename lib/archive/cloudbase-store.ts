@@ -1,3 +1,4 @@
+import { companyQuota } from "./company-quota.ts";
 import { companyDb } from "../../shared/company-postgres.ts";
 import { counted } from "./telemetry.ts";
 import { dnsFallbackFetch } from "../../shared/dns-fetch.ts";
@@ -65,6 +66,9 @@ function releaseRpc() {
 export class CloudbaseObjectStore implements ObjectStore {
   get companyNamespace() {
     return this.config.company ? this.config.namespace : undefined;
+  }
+  get quotaSlot() {
+    return this.config.company ? companyQuota.bind(null, this.config.namespace) : undefined;
   }
   readonly cacheNamespace: string;
   readonly completeListings = true;
