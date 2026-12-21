@@ -129,7 +129,7 @@ export const NOTE_FN = String.raw`function (window, document, noteId) {
       timeMs: unref(n.time) ?? null, lastUpdateMs: unref(n.lastUpdateTime) ?? null, dateText, ipLocation: str(n.ipLocation),
       tags: (unref(n.tagList) || []).map((t) => str((unref(t) || {}).name)).filter(Boolean),
       images, likes: str(ii.likedCount) || null, collects: str(ii.collectedCount) || null, comments: str(ii.commentCount) || null,
-      author: str(user.nickname) || str(user.nickName), type: str(n.type),
+      authorId: str(user.userId) || str(user.user_id), author: str(user.nickname) || str(user.nickName), type: str(n.type),
     };
   }
   const imgs = [...document.querySelectorAll('.note-slider img, .swiper-slide img, .media-container img')].map((i) => i.currentSrc || i.src).filter(Boolean);
@@ -138,14 +138,14 @@ export const NOTE_FN = String.raw`function (window, document, noteId) {
     tags: [...document.querySelectorAll('#detail-desc a.tag, #detail-desc a[href*="search_result"]')].map((a) => a.textContent.replace(/^#/, '').trim()).filter(Boolean),
     images: [...new Set(imgs)],
     likes: text('.engage-bar .like-wrapper .count') || null, collects: text('.engage-bar .collect-wrapper .count') || null, comments: text('.engage-bar .chat-wrapper .count') || null,
-    author: text('.author-wrapper .username'), type: '',
+    authorId: (document.querySelector('.author-wrapper a[href*="/user/profile/"]')?.getAttribute('href')||'').split('/user/profile/')[1]?.split(/[?#/]/)[0]||'', author: text('.author-wrapper .username'), type: '',
   };
 }`;
 
 export interface ProfileResult { profileId: string; followersRaw: string | null; hasState: boolean; loggedIn: boolean | null; notes: { noteId: string; title: string; sticky: boolean; likes: string | null; href: string | null; source: 'state' | 'dom' }[] }
 export interface NoteResult {
   source: 'state' | 'dom'; title: string; desc: string; timeMs: unknown; lastUpdateMs: unknown; dateText: string; ipLocation: string;
-  tags: string[]; images: string[]; likes: string | null; collects: string | null; comments: string | null; author: string; type: string;
+  tags: string[]; images: string[]; likes: string | null; collects: string | null; comments: string | null; authorId?:string; author: string; type: string;
 }
 export type Guard = 'ok' | 'login' | 'blocked';
 

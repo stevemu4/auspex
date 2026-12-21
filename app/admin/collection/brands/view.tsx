@@ -26,7 +26,7 @@ import {
   freshness,
   signals,
 } from "../../../../lib/archive/xhs-metrics";
-import { assets, type Asset } from "../../../../lib/archive/xhs-pitches";
+import { pitchWeek, assets, type Asset } from "../../../../lib/archive/xhs-pitches";
 import { DailyBrief, PatrolStatus } from "./briefing";
 import { noteStyle } from "./note-style";
 import { Trend } from "./trend";
@@ -462,24 +462,26 @@ export default function BoardView({
   const basis = params.get("basis") === "seen" ? "seen" : "published";
   const [limit, setLimit] = useState(8);
   const emptyFilters = { sig: "", q: "", date: "", note: "" };
-  const confirmed = (params.get("assets") || "")
+  const week = pitchWeek(board.end);
+  const assetKey = "auspex-brand-assets:" + week;
+  const confirmed = (params.get("assetWeek") === week ? params.get("assets") || "" : "")
     .split(",")
     .filter((k): k is Asset => Object.hasOwn(assets, k));
   useEffect(() => {
-    if (!new URLSearchParams(location.search).has("assets")) {
+    if (new URLSearchParams(location.search).get("assetWeek") !== week) {
       try {
-        const saved = localStorage.getItem("auspex-brand-assets");
+        const saved = localStorage.getItem(assetKey);
         if (saved) {
-          updateBoardLocation({ assets: saved });
+          updateBoardLocation({ assets: saved, assetWeek: week });
         }
       } catch {}
     }
-  }, []);
+  }, [week, assetKey]);
   const saveAssets = (keys: Asset[]) => {
     const value = keys.join(",") || "none";
-    update({ assets: value });
+    update({ assets: value, assetWeek: week });
     try {
-      localStorage.setItem("auspex-brand-assets", value);
+      localStorage.setItem(assetKey, value);
     } catch {}
   };
   const go = (next: Room) => {

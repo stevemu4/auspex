@@ -76,7 +76,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
       const res = await openAndWait<ProfileResult>(page, acc.profileUrl, async () => {
         const r = await readProfile(page);
         if (r.profileId === profileId && r.followersRaw) lastCount = r.followersRaw;
-        return r.notes.length ? r : null;
+        return r.notes.length && (!trendsOn || r.profileId===profileId) ? r : null;
       }, 30_000, opts.profileDwellMs);
       if (res.guard !== 'ok') { await stop(res.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', page, acc.entityId); break; }
       if (lastCount) persist?.recordFollowers(profileId, acc.entityId, acc.brand, nowIso(), lastCount);
@@ -122,6 +122,12 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
           if (r.guard !== 'ok') { await stop(r.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', tab, `${acc.entityId}-note`); break; }
           if (!r.value) { const dir = trendsOn ? "未保存页面内容" : await snapshot(cfg, tab, `${acc.entityId}-${card.noteId}`); console.log(`  笔记 ${card.noteId} 没读到内容，已存快照 ${dir}`); continue; }
           const n = r.value;
+          if(trendsOn && n.authorId!==profileId){
+            // Do not create a branded record or send uncertain material for analysis.
+            summary.error ||= "笔记作者待核";
+            console.log("作者与目标账号未核实，暂不接收",card.noteId);
+            continue;
+          }
           const pub = fromTimestamp(n.timeMs) ?? parsePublished(n.dateText);
           const old = pub ? Date.now() - Date.parse(pub.iso) > lookbackMs : card.sticky;
           const rec: NoteRecord = {
@@ -161,6 +167,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
           if(r.guard!=="ok"){await stop(r.guard==="login"?"需要登录":"遇到安全验证或访问受限",tab,row.account);break}
           if(!r.value)continue;
           const n=r.value;
+          if(!cfg.accounts.some(a=>a.entityId===row.account && new URL(a.profileUrl).pathname.split("/")[3]===n.authorId))continue;
           if(row.hour)store.db.prepare("INSERT OR IGNORE INTO note_snapshots VALUES(?,?,?,?,?,?)").run(row.note_id,row.hour,nowIso(),parseCount(n.likes),parseCount(n.collects),parseCount(n.comments));
           await classifyVisible(tab,store.db,cfg,row.note_id,row.account).catch(()=>{});
         }finally{await tab.close().catch(()=>{})}

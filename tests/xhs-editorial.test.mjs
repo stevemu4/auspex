@@ -190,3 +190,13 @@ test("粉丝精度范围按一致显示规则估计，保留下限和混合精�
   assert.deepEqual(precisionChange("81.2万", "812,400"), { delta: 400, low: -599, high: 900 });
   assert.equal(precisionChange("12万+", "13万"), null);
 });
+test("FE-04 PRD-06 Monday expires confirmations and a pending second brand cannot promote a pitch", async () => {
+  const { pitchWeek } = await import("../lib/archive/xhs-pitches.ts");
+  assert.equal(pitchWeek("2026-12-13"), "2026-12-07");
+  assert.equal(pitchWeek("2026-12-14"), "2026-12-14");
+  const other = { ...reference, id: "other", brand: "测试品牌" };
+  const pitch = (n) => buildPitches([reference, n], end, ["merch", "store"], new Map()).cards[0];
+  assert.equal(pitch({ ...other, published: null }).eligible, false);
+  assert.equal(pitch({ ...other, status: "failed" }).eligible, false);
+  assert.equal(pitch(other).eligible, true);
+});

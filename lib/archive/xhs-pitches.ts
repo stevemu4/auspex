@@ -1,6 +1,11 @@
 import type { Note } from "./xhs-board.ts";
 import { ageDays, captureHours, freshness, signals } from "./xhs-metrics.ts";
 
+export function pitchWeek(day: string) {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
 export const assets = {
   merch: "已确认周边和领取规则",
   store: "门店可拍",
@@ -150,7 +155,11 @@ export function buildPitches(
           .map((p) => p.n),
       ];
       const distinct = [...new Map(refs.map((ref) => [ref.id, ref])).values()];
-      const count = new Set(distinct.map((ref) => ref.brand)).size;
+      const count = new Set(
+        distinct
+          .filter((ref) => !freshness(ref, end).includes("待核") && ref.status === "ok")
+          .map((ref) => ref.brand),
+      ).size;
       const signal =
         (scores.get(n.id) ?? 0) >= 1.5
           ? "互动高于同品牌可比样本"
@@ -185,6 +194,7 @@ export function buildPitches(
         (n.photos ? "，原帖 " + n.photos + " 图" : "");
       const eligible =
         !missing.length &&
+        n.status === "ok" &&
         !freshness(n, end).includes("待核") &&
         (count >= 2 || (scores.get(n.id) ?? 0) >= 1.5);
       return {
