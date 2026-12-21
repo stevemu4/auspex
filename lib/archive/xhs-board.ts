@@ -1,3 +1,4 @@
+import { windowCounts } from "../../companions/xhs-watch/src/trend-store.ts";
 import { statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
@@ -53,6 +54,8 @@ export function sameCheck(run: Run | null, receipt: CheckReceipt | null) {
   );
 }
 export type Board = {
+  windows?: { due: number; missed: number };
+  sourcePending?: number;
   receipt?: CheckReceipt;
   scheduled: Run | null;
   latestOther: Run | null;
@@ -276,6 +279,18 @@ function readSnapshot(
     return {
       end,
       asOf: Math.min(Date.now(), until - 1),
+      windows: tables.has("note_snapshots")
+        ? windowCounts(db, new Date(Math.min(Date.now(), until - 1)).toISOString())
+        : undefined,
+      sourcePending: tables.has("note_sources")
+        ? Number(
+            db
+              .prepare(
+                "SELECT count(*) n FROM notes n LEFT JOIN note_sources s ON s.note_id=n.note_id AND s.account=n.account WHERE n.push_status IN ('pending','failed') AND s.profile IS NULL",
+              )
+              .get()?.n,
+          )
+        : undefined,
       todayRuns,
       unreadBrands,
       guardCount,

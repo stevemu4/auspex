@@ -1,3 +1,4 @@
+import {profile} from "./source-check.ts";
 import type {Account} from './config.ts';
 import type {NoteRecord} from './store.ts';
 import {parseCount} from './time.ts';
@@ -12,12 +13,13 @@ export function noteCapture(row:SearchRow,fields:{field:string;value:string}[],a
  if(n.author!==row.author||!n.content?.trim())throw Error('INCOMPLETE_NOTE');
  const id=new URL(row.url).pathname.split('/').at(-1)!;
  if(n.note_id&&n.note_id!==id)throw Error('AUTHOR_MISMATCH');
- if(n.author_url&&new URL(n.author_url).pathname.replace(/\/$/,'')!==new URL(a.profileUrl).pathname.replace(/\/$/,''))throw Error('AUTHOR_MISMATCH');
+ const verifiedProfile=profile(n.author_url);
+ if(n.author_url&&(!verifiedProfile||verifiedProfile!==profile(a.profileUrl)))throw Error('AUTHOR_MISMATCH');
  const publication=publicationEvidence(n.published_at_explicit||'',n.published_raw||'',now);
  let images:string[]=[];try{const raw=JSON.parse(n.images||'[]');if(Array.isArray(raw))images=[...new Set(raw.filter((u:unknown)=>{try{const url=new URL(String(u));return typeof u==='string'&&u.length<=2000&&['https:','http:'].includes(url.protocol)&&url.hostname.endsWith('.xhscdn.com')&&!url.username&&!url.password&&!url.port;}catch{return false;}}))].slice(0,9) as string[];}catch{}
  // OpenCLI search's published_at is inferred from the ObjectID, not visible publication evidence.
  // Never promote it into a verified publication or activity date.
- return {noteId:id,account:a.entityId,brand:a.brand,url:'https://www.xiaohongshu.com/explore/'+id,title:n.title||row.title,body:n.content,tags:(n.tags||'').split(',').map(t=>t.trim()).filter(Boolean),images,publishedRaw:publication.raw,publishedAt:publication.at,precision:publication.precision,likes:parseCount(n.likes),collects:parseCount(n.collects),comments:parseCount(n.comments),firstSeenAt:now,pushedAt:null,pushStatus:'pending'};
+ return {...(verifiedProfile?{verifiedProfile}:{}),noteId:id,account:a.entityId,brand:a.brand,url:'https://www.xiaohongshu.com/explore/'+id,title:n.title||row.title,body:n.content,tags:(n.tags||'').split(',').map(t=>t.trim()).filter(Boolean),images,publishedRaw:publication.raw,publishedAt:publication.at,precision:publication.precision,likes:parseCount(n.likes),collects:parseCount(n.collects),comments:parseCount(n.comments),firstSeenAt:now,pushedAt:null,pushStatus:'pending'};
 }
 
 /** Only page publication metadata or a visible unambiguous calendar date counts as evidence. */

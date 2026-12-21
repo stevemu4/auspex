@@ -589,6 +589,15 @@ export function Trend({
       )}
       <details className="xb-panel">
         <summary>重点笔记 24 / 72 小时回采 · {shots.length} 条</summary>
+        <p>{revisitStatus(board.quota, board.opens)}</p>
+        {board.windows && (
+          <p>
+            全看板近 7 天 · 窗内待采 {board.windows.due} 次 · 已过窗未记录 {board.windows.missed} 次
+          </p>
+        )}
+        {!!board.sourcePending && (
+          <p>全看板有 {board.sourcePending} 条待推笔记缺少作者凭据，已暂停补推，需人工核对。</p>
+        )}
         {shots.length ? (
           shots.map((s) => (
             <p key={s.id + s.hour}>
@@ -597,7 +606,7 @@ export function Trend({
             </p>
           ))
         ) : (
-          <p>{revisitStatus(board.quota, board.opens)}</p>
+          <p>所选范围暂无回采记录。</p>
         )}
       </details>
     </div>

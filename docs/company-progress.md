@@ -34,3 +34,4 @@
 - fix(workbench): FE-01 FE-02 FE-08 FE-10 UX-05 reject stale history and replay stable creation intents　延迟回执和任务执行测试通过。创建请求跨时间点复用原始证据，恢复证据不符需主动放弃。异常历史响应不再写成空数组。
 - feat(research): PRD-02 PRD-04 PRD-07 suggest sourced facts and count case verdicts　历史案编辑者按需提取，保留原事实并要求确认。区分填写和依据，按本案历次有效判断去重，满五条出数。
 - feat(workbench): PRD-03 link exact confirmed excerpts within the readable case　章节及导出按当前可读版本核对事实、来源和原文。改写、跨案、缺证、未确认时只展示生成输入。
+- fix(xhs): CO07 AR-09 recheck queued sources and report missed windows　巡检子项目类型检查及 43 项回归通过，后台 29 项通过。新增来源凭据表和过期保护触发器，旧记录保留待核。未改每日限额。

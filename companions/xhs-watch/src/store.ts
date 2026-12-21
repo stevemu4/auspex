@@ -1,3 +1,4 @@
+import {initSources} from "./source-check.ts";
 import {initTrends} from "./trend-store.ts";
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -6,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 export type PushStatus = 'pending' | 'ok' | 'failed' | 'skipped_old' | 'skipped_baseline' | 'skipped_paused';
 
 export interface NoteRecord {
+  verifiedProfile?:string;
   noteId: string;
   account: string;
   brand: string;
@@ -67,7 +69,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS xhs_quota(id INTEGER PRIMARY KEY CHECK(id=1), daily_limit INTEGER NOT NULL CHECK(daily_limit>=0));
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
-    initTrends(this.db);
+    initTrends(this.db);initSources(this.db);
     if (initialDailyLimit !== undefined) {
       if (!Number.isSafeInteger(initialDailyLimit) || initialDailyLimit < 0) throw Error('INVALID_DAILY_LIMIT');
       this.db.prepare('INSERT OR IGNORE INTO xhs_quota(id, daily_limit) VALUES (1, ?)').run(initialDailyLimit);
@@ -88,6 +90,8 @@ export class Store {
     return !!this.db.prepare('SELECT 1 FROM notes WHERE account = ? LIMIT 1').get(account);
   }
   saveNote(n: NoteRecord) {
+    this.db.exec('SAVEPOINT save_note');
+    try{
     this.db.prepare(`INSERT INTO notes(note_id, account, brand, url, title, body, tags, images, published_raw, published_at, precision, likes, collects, comments, first_seen_at, pushed_at, push_status)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(note_id) DO UPDATE SET title=excluded.title, body=excluded.body, tags=excluded.tags, images=excluded.images,
@@ -95,6 +99,9 @@ export class Store {
         likes=excluded.likes, collects=excluded.collects, comments=excluded.comments`)
       .run(n.noteId, n.account, n.brand, n.url, n.title, n.body, JSON.stringify(n.tags), JSON.stringify(n.images), n.publishedRaw,
         n.publishedAt, n.precision, n.likes, n.collects, n.comments, n.firstSeenAt, n.pushedAt, n.pushStatus);
+    if(n.verifiedProfile)this.db.prepare("INSERT OR REPLACE INTO note_sources VALUES(?,?,?)").run(n.noteId,n.account,n.verifiedProfile);
+    this.db.exec("RELEASE save_note");
+    }catch(error){this.db.exec("ROLLBACK TO save_note; RELEASE save_note");throw error}
   }
   /** 只记「见过」，不打开详情（首次巡检的老笔记、超出每日上限前的置顶等）。 */
   markSeen(noteId: string, account: string, brand: string, url: string, title: string, status: PushStatus, now: string) {

@@ -1,3 +1,4 @@
+import {verifiedBatch} from "./source-check.ts";
 import { ManualQueue, collectorDisabled } from "./manual-queue.ts";
 import { execFile } from "node:child_process";
 import { cliFailureCode } from "./opencli-errors.ts";
@@ -107,20 +108,7 @@ async function main() {
     let result: Awaited<ReturnType<typeof collectCycle>> | undefined,
       error: string | null = null;
     try {
-      result = await collectCycle({
-        store,
-        capture: !deliveryOnly,
-        maxDetails: Math.min(cfg.maxDetailPerDay, 26),
-        cli,
-        log: (value) => console.log(JSON.stringify(value)),
-        push: (notes) =>
-          pushNotes(notes, {
-            target: "auspex",
-            url: cfg.ingestUrl,
-            token: cfg.ingestToken,
-            log: () => {},
-          }),
-        loadAccounts: async () => {
+      const allowed=async()=>{
           const response = await fetch(cfg.ingestUrl + "/accounts", {
             redirect: "error",
             headers: { Authorization: "Bearer " + cfg.ingestToken },
@@ -128,6 +116,23 @@ async function main() {
           });
           if (!response.ok) throw Error("ACCOUNT_ALLOWLIST_UNAVAILABLE");
           const data = await response.json();
+          return data.accounts;
+      };
+      result = await collectCycle({
+        requireProfile:true,
+        store,
+        capture: !deliveryOnly,
+        maxDetails: Math.min(cfg.maxDetailPerDay, 26),
+        cli,
+        log: (value) => console.log(JSON.stringify(value)),
+        push: async (notes) => {const verified=verifiedBatch(store.db,notes,await allowed()); if(!verified.length)return [];return pushNotes(verified, {
+            target: "auspex",
+            url: cfg.ingestUrl,
+            token: cfg.ingestToken,
+            log: () => {},
+          })},
+        loadAccounts: async () => {
+          const data={accounts:await allowed()};
           return data.accounts.filter(
             (a: { entityId: string }) =>
               !only || only.split(",").includes(a.entityId),

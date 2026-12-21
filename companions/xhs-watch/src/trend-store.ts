@@ -78,3 +78,16 @@ export function termCounts(texts: string[]) {
     .map((term) => ({ term, count: texts.filter((t) => t.includes(term)).length }))
     .filter((t) => t.count > 0);
 }
+// Count windows, not posts. No cause inferred when a historical snapshot is absent.
+export function windowCounts(db: DatabaseSync, at: string) {
+  return db
+    .prepare(
+      `WITH slots(hour) AS (VALUES(24),(72)), targets AS (
+ SELECT n.note_id,slots.hour,round((julianday(?)-julianday(n.published_at))*24,6)-slots.hour AS elapsed
+ FROM notes n CROSS JOIN slots WHERE account IN ('linlee','ningji','heytea','chagee') AND body<>'' AND push_status NOT LIKE 'skipped_%' AND precision IN ('minute','exact')
+ AND julianday(published_at)>=julianday(?)-7 AND julianday(first_seen_at)<=julianday(?))
+ SELECT count(*) FILTER(WHERE elapsed>=0 AND elapsed<24) AS due,count(*) FILTER(WHERE elapsed>=24) AS missed FROM targets t
+ WHERE NOT EXISTS(SELECT 1 FROM note_snapshots s WHERE s.note_id=t.note_id AND s.hour=t.hour AND julianday(s.at)<=julianday(?))`,
+    )
+    .get(at, at, at, at) as { due: number; missed: number };
+}

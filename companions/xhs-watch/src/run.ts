@@ -8,6 +8,7 @@ import { loadConfig, type Account, type Config } from './config.ts';
 import { openAndWait, openBrowser, waitForSession, readNote, readProfile, snapshot } from './browser.ts';
 import { cleanDesc, type ProfileResult } from './extract/inpage.ts';
 import { notify } from './notify.ts';
+import { verifiedBatch } from "./source-check.ts";
 import { pushNotes } from './push.ts';
 import { writeReport } from './report.ts';
 import { Store, type NoteRecord } from './store.ts';
@@ -28,6 +29,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
 
   // dry 模式用内存库：不把笔记记成「已见」，以免之后正式运行时漏推
   const store = new Store(opts.dry ? ':memory:' : join(cfg.dataDir, 'xhs.db'));
+  const company=cfg.ingestUrl==="http://127.0.0.1:39763/api/ingest/xhs";
   const persist = opts.dry ? null : store;
   const runId = store.startRun(mode, nowIso());
   const summary: RunSummary = { mode, accountsOk: 0, accountsFailed: 0, newNotes: [], pushed: 0, error: null, aborted: false, detailsLimited: false };
@@ -64,7 +66,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     if(session!=='authenticated')await stop(session==='login-required'?'需要登录':session==='blocked'?'遇到安全验证或访问受限':'页面尚未能确认登录状态',page,'home');
 
     let opened = 0;
-    const trendsOn=!!persist && cfg.ingestUrl==="http://127.0.0.1:39763/api/ingest/xhs";
+    const trendsOn=!!persist && company;
     const freshLimit=opts.detailLimit??Infinity;
     const lookbackMs = cfg.lookbackDays * 86400_000;
     const shuffled = [...accounts].sort(() => Math.random() - 0.5);
@@ -123,7 +125,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
           if (r.guard !== 'ok') { await stop(r.guard === 'login' ? '需要登录' : '遇到安全验证或访问受限', tab, `${acc.entityId}-note`); break; }
           if (!r.value) { const dir = trendsOn ? "未保存页面内容" : await snapshot(cfg, tab, `${acc.entityId}-${card.noteId}`); console.log(`  笔记 ${card.noteId} 没读到内容，已存快照 ${dir}`); continue; }
           const n = r.value;
-          if(trendsOn && n.authorId!==profileId){
+          if(trendsOn && (!profileId||n.authorId!==profileId)){
             // Do not create a branded record or send uncertain material for analysis.
             summary.error ||= "笔记作者待核";
             console.log("作者与目标账号未核实，暂不接收",card.noteId);
@@ -138,7 +140,7 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
             likes: parseCount(n.likes), collects: parseCount(n.collects), comments: parseCount(n.comments),
             firstSeenAt: nowIso(), pushedAt: null, pushStatus: old ? 'skipped_old' : 'pending',
           };
-          store.saveNote(rec);
+          store.saveNote(trendsOn?{...rec,verifiedProfile:profileId}:rec);
           if(trendsOn && !old && focusAccounts.includes(acc.entityId))await classifyVisible(tab,store.db,cfg,rec.noteId,acc.entityId).catch(()=>{});
           if (!old) summary.newNotes.push(rec);
           console.log(`  ${old ? '（太旧，不推）' : '新'} ${rec.title}  ${rec.publishedAt ?? rec.publishedRaw}`);
@@ -183,7 +185,9 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
 
   // 2. 推送（含之前失败待补推的）
   if (!opts.dry && cfg.ingestUrl && cfg.ingestToken) {
-    const pending = store.toPush();
+    const all=store.toPush();
+    const pending=company?verifiedBatch(store.db,all,cfg.accounts):all;
+    if(all.length!==pending.length)summary.error ||= "笔记作者待核";
     if (pending.length) {
       const results = await pushNotes(pending, { target: cfg.ingestTarget, url: cfg.ingestUrl, token: cfg.ingestToken, timeScale: cfg.timeScale, log: console.log });
       for (const r of results) store.setPushResult(r.noteId, r.status, r.status === 'ok' ? nowIso() : null);
