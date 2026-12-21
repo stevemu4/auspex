@@ -23,6 +23,7 @@ test("deep probe caches recent checks and retries expired checks", async () => {
     const first = await deepCheck(store, probe, 1000);
     assert.equal(first.ok, !failing);
     const next = await deepCheck(store, probe, 2000);
+    assert.equal(next.ageMs, 1000);
     assert.equal(next.cached, true);
     assert.equal(calls, 1);
     assert.ok(!JSON.stringify(next).includes("private"));

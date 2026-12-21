@@ -1,4 +1,5 @@
 import { archiveContext, json, failure } from "../../../../lib/archive/access";
+import { archiveStore } from "../../../../lib/archive/store";
 import { cloudbaseConfig } from "../../../../lib/archive/cloudbase-store";
 import { request as httpsRequest } from "node:https";
 export const runtime = "nodejs";
@@ -12,7 +13,19 @@ export async function GET(request: Request) {
   try {
     const c = await archiveContext();
     if (!c.admin) throw Error("FORBIDDEN");
-    const cfg = cloudbaseConfig()!;
+    const cfg = cloudbaseConfig();
+    if (!cfg) throw Error("DATABASE_UNAVAILABLE");
+    if (cfg.company) {
+      const at = Date.now();
+      await archiveStore().get("collection-v1/health/probe.json");
+      const signing = process.env.RBB_AGENT_SECRET?.trim();
+      return json({
+        backend: "company-postgres",
+        checkedAt: new Date().toISOString(),
+        results: [{ status: 200, ms: Date.now() - at }],
+        dedicatedSigningSecret: !!signing && signing !== process.env.RBB_KEY?.trim(),
+      });
+    }
     const url = `https://${cfg.envId}.api.tcloudbasegateway.com/v1/rdb/rest/rpc/auspex_objects_v1`,
       body = JSON.stringify({
         p_operation: "list",

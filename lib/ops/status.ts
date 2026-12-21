@@ -45,7 +45,7 @@ export async function deepCheck(
     now - Date.parse(old.at) <
       (old.code === "CHECK_IN_PROGRESS" ? 120000 : fresh ? 30000 : old.ok ? 86400000 : 900000)
   )
-    return { ...old, cached: true };
+    return { ...old, cached: true, ageMs: now - Date.parse(old.at) };
   // An in-progress marker is fail-closed after a crash; never returns healthy without a probe.
   await blob.put(key, { at: new Date(now).toISOString(), ok: false, code: "CHECK_IN_PROGRESS" });
   let result;
@@ -63,7 +63,7 @@ export async function deepCheck(
     };
   }
   await blob.put(key, result);
-  return { ...result, cached: false };
+  return { ...result, cached: false, ageMs: 0 };
 }
 
 export function credentialExpiries(env: Record<string, string | undefined> = process.env) {

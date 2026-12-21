@@ -71,12 +71,15 @@ export class CloudbaseObjectStore implements ObjectStore {
   private readonly endpoint: string;
   private readonly fallback: ObjectStore;
   private readonly config: CloudbaseConfig;
+  private readonly connection: typeof companyDb;
   private readonly transport: typeof fetch;
   constructor(
     fallback: ObjectStore,
     config: CloudbaseConfig,
     transport: typeof fetch = dnsFallbackFetch(),
+    connection: typeof companyDb = companyDb,
   ) {
+    this.connection = connection;
     this.fallback = fallback;
     this.config = config;
     this.transport = transport;
@@ -107,7 +110,7 @@ export class CloudbaseObjectStore implements ObjectStore {
     if (this.config.company) {
       try {
         const [row] = await counted("rpc", operation, key, () =>
-          companyDb().unsafe("SELECT public.auspex_objects_v1($1,$2,$3,$4,$5,$6) AS result", [
+          this.connection().unsafe("SELECT public.auspex_objects_v1($1,$2,$3,$4,$5,$6) AS result", [
             operation,
             this.config.namespace,
             key,
@@ -212,12 +215,14 @@ export class CloudbaseObjectStore implements ObjectStore {
     await acquireRpc();
     try {
       if (this.config.company) {
-        const db = companyDb();
+        const db = this.connection();
         if (operation === "getMany") {
           const keys = url.searchParams.get("object_key")!.slice(4, -1).split(",");
-          return (await db.unsafe(
-            "SELECT object_key,payload FROM public.auspex_objects WHERE namespace=$1 AND object_key=ANY($2::text[])",
-            [this.config.namespace, db.array(keys)],
+          return (await counted("rpc", operation, key, () =>
+            db.unsafe(
+              "SELECT object_key,payload FROM public.auspex_objects WHERE namespace=$1 AND object_key=ANY($2::text[])",
+              [this.config.namespace, db.array(keys)],
+            ),
           )) as unknown as T[];
         }
         if (operation === "directory") {
@@ -225,11 +230,13 @@ export class CloudbaseObjectStore implements ObjectStore {
             .getAll("object_key")
             .find((part) => part.startsWith("gt."))!
             .slice(3);
-          return (await db.unsafe(
-            `SELECT object_key,payload->>'brandId' AS "brandId",payload->>'brandName' AS "brandName"
+          return (await counted("rpc", operation, key, () =>
+            db.unsafe(
+              `SELECT object_key,payload->>'brandId' AS "brandId",payload->>'brandName' AS "brandName"
             FROM public.auspex_objects WHERE namespace=$1 AND starts_with(object_key,$2) AND object_key COLLATE "C">$3
             ORDER BY object_key COLLATE "C" LIMIT 500`,
-            [this.config.namespace, key, cursor],
+              [this.config.namespace, key, cursor],
+            ),
           )) as unknown as T[];
         }
         throw Error("UNSUPPORTED_COMPANY_QUERY");
@@ -376,6 +383,8 @@ export class CloudbaseObjectStore implements ObjectStore {
         )
           throw Error("DATABASE_RESPONSE_INVALID");
         rows.forEach((row) => output.set(row.object_key, row.payload));
+        // A direct company SQL query is complete. Only the REST gateway can truncate a page.
+        if (this.config.company) return;
         await Promise.all(
           chunk
             .filter((key) => !output.has(key))

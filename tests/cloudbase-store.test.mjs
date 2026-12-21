@@ -145,3 +145,33 @@ test("archive reads share bounded gateway concurrency and release slots on failu
   assert.deepEqual(await a.get("archive-v1/u/after"), {});
   assert.equal(active, 0);
 });
+test("company getMany counts both SQL batches for 41 keys without calling the gateway", async () => {
+  const { storeTelemetrySnapshot, resetStoreTelemetry } = await import(
+    "../lib/archive/telemetry.ts"
+  );
+  const { CloudbaseObjectStore } = await import("../lib/archive/cloudbase-store.ts");
+  resetStoreTelemetry();
+  const batches = [];
+  const db = {
+    array: (a) => a,
+    unsafe: async (_sql, params) => {
+      batches.push(params[1].length);
+      return [];
+    },
+  };
+  const store = new CloudbaseObjectStore(
+    {},
+    { company: true, envId: "fixture", apiKey: "", namespace: "fixture" },
+    () => assert.fail("no external request"),
+    () => db,
+  );
+  const result = await store.getMany(
+    Array.from({ length: 41 }, (_, i) => "collection-v1/test/items/" + i),
+  );
+  assert.equal(result.length, 41);
+  assert.deepEqual(batches, [40, 1]);
+  assert.equal(
+    Object.values(storeTelemetrySnapshot().operations).reduce((sum, t) => sum + t.calls, 0),
+    2,
+  );
+});
