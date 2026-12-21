@@ -457,3 +457,65 @@
 }
 
 /* Local keyframes for CSS Modules scoping */
+.key {
+  font: 12px monospace;
+  border: 1px solid currentColor;
+  opacity: 0.72;
+  padding: 0 4px;
+  border-radius: 4px;
+  margin-left: 6px;
+}
+.quick {
+  border: 1px solid #d5dad6;
+  padding: clamp(18px, 4vw, 32px);
+  width: min(480px, 92vw);
+  color: #182a26;
+  background: #fff;
+  border-radius: 16px;
+  margin: auto;
+  box-shadow: 0 16px 70px #112c2933;
+}
+.quick::backdrop {
+  background: #10272570;
+  backdrop-filter: blur(4px);
+}
+.quick form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 8px;
+}
+.quick input {
+  color: inherit;
+  background: #f6f7f5;
+  border: 1px solid #aeb9b5;
+  font: inherit;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 8px;
+}
+.quick label {
+  font-size: 20px;
+  font-weight: 650;
+}
+.quick button {
+  background: transparent;
+  color: inherit;
+  padding: 12px 16px;
+  cursor: pointer;
+  border: none;
+}
+.quick button[type="submit"] {
+  background: #184e42;
+  color: white;
+  border-radius: 8px;
+}
+.quick small {
+  grid-column: 1/-1;
+  color: #58665f;
+}
+@media (max-width: 760px) {
+  .key {
+    display: none;
+  }
+}

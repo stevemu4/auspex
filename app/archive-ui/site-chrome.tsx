@@ -65,6 +65,37 @@ export function SiteHeader({
   const path = usePathname();
   const router = useRouter();
   const search = useSearchParams();
+  const quick = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.key !== "/" ||
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing ||
+        e.repeat ||
+        document.querySelector("dialog[open],[aria-modal=true]")
+      )
+        return;
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest("input,textarea,select,[role=textbox]"))
+      )
+        return;
+      e.preventDefault();
+      const input = document.querySelector<HTMLInputElement>("#archive-search");
+      if (input) {
+        input.focus();
+        return;
+      }
+      quick.current?.showModal();
+      quick.current?.querySelector("input")?.focus();
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
   const inBrandBoard = path === brandBoardPath || path.startsWith(brandBoardPath + "/");
   const active = path.includes("/workbench")
     ? "/workbench"
@@ -144,18 +175,35 @@ export function SiteHeader({
   }
   const navItems: [string, string, number?][] = [
     ["/", "档案柜"],
+    ["/ask", "检索案卷"],
     ["/calendar", "竞品日历"],
     ["/compare", "对比台", compareCount || undefined],
     [brandBoardPath, "品牌官号看板"],
     ["/merch", "周边策划室"],
     ["/opportunities", "机会情报台"],
     ["/uplift", "门店增量台"],
-    ["/ask", "检索案卷"],
     ["/workbench", "分析方案"],
     ["/plans", "方案历史"],
   ];
   return (
     <>
+      <dialog className={s.quick} ref={quick} aria-label="快速检索案卷">
+        <form action="/ask" method="get">
+          <label htmlFor="quick-archive">检索案卷</label>
+          <button type="button" onClick={() => quick.current?.close()} aria-label="关闭检索">
+            关闭
+          </button>
+          <input
+            id="quick-archive"
+            name="q"
+            maxLength={200}
+            placeholder="品牌、活动、IP 或月份"
+            required
+          />
+          <button type="submit">检索</button>
+          <small>用空格组合多个条件，按 Esc 关闭</small>
+        </form>
+      </dialog>
       <header className={s.header + " " + s.roomHeader}>
         <Link className={s.brand} href="/">
           <span aria-hidden="true">⟁</span> AUSPEX
@@ -174,6 +222,8 @@ export function SiteHeader({
                 <Link
                   key={href}
                   href={href}
+                  title={href === "/ask" ? "按 / 快速检索案卷" : undefined}
+                  aria-keyshortcuts={href === "/ask" ? "/" : undefined}
                   prefetch={false}
                   onNavigate={
                     path === "/compare" && href === "/"
@@ -188,6 +238,11 @@ export function SiteHeader({
                   aria-current={active === href ? "page" : undefined}
                 >
                   {label}
+                  {href === "/ask" && (
+                    <kbd className={s.key} aria-hidden="true">
+                      /
+                    </kbd>
+                  )}
                   {badge !== undefined && (
                     <span key={badge} className={s.badge} aria-label={`已选 ${badge} 份`}>
                       {badge}

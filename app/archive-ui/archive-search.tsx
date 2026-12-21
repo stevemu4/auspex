@@ -69,6 +69,7 @@ export function ArchiveSearch({
       <p className={s.muted}>输入品牌、IP、机制或月份（空格分隔多条件），即时检索已收录案卷。</p>
       <div className={s.filters}>
         <input
+          id="archive-search"
           aria-label="搜索案卷"
           placeholder="如：桂花 / 游戏 / 2026-09"
           value={query}

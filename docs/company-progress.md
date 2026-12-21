@@ -36,3 +36,4 @@
 - feat(workbench): PRD-03 link exact confirmed excerpts within the readable case　章节及导出按当前可读版本核对事实、来源和原文。改写、跨案、缺证、未确认时只展示生成输入。
 - fix(xhs): CO07 AR-09 recheck queued sources and report missed windows　巡检子项目类型检查及 43 项回归通过，后台 29 项通过。新增来源凭据表和过期保护触发器，旧记录保留待核。未改每日限额。
 - feat(admin): AR-08 measure configured data volume separately from object bytes　真实本地文件系统、未配置、拒读和异常读数测试。AUSPEX_DATA_MOUNT 需管理员指定数据卷路径，未推定生产上限。
+- feat(nav): UX-08 offer quick archive search from the main navigation　主导航前移检索，按 / 直接输入，保留编辑区和弹窗内快捷键。
