@@ -1,6 +1,6 @@
 import { archiveContext, json, failure } from "../../../../lib/archive/access";
 import { SharedArchiveRepository, readSharingPolicy } from "../../../../lib/archive/sharing";
-import { storageHealth } from "../../../../lib/archive/storage-health";
+import { companyHealth, storageHealth } from "../../../../lib/archive/storage-health";
 import { CloudbaseObjectStore, cloudbaseConfig } from "../../../../lib/archive/cloudbase-store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,6 +9,21 @@ export async function GET(request: Request) {
     const c = await archiveContext();
     if (!c.admin) throw Error("FORBIDDEN");
     if (new URL(request.url).searchParams.get("probe") === "cloudbase") {
+      // Old admin clients still request this URL after the company cutover.
+      if (process.env.AUSPEX_DATABASE_BACKEND === "company-postgres") {
+        try {
+          return json({
+            probe: "company-postgres",
+            reachable: true,
+            ...(await companyHealth(c.store)),
+          });
+        } catch {
+          return json(
+            { probe: "company-postgres", reachable: false, code: "DATABASE_PROBE_FAILED" },
+            502,
+          );
+        }
+      }
       try {
         const cfg = cloudbaseConfig({ ...process.env, AUSPEX_DATABASE_BACKEND: "cloudbase" });
         if (!cfg) throw Error("DATABASE_CONFIG_INCOMPLETE");

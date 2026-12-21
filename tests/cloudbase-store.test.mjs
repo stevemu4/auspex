@@ -175,3 +175,34 @@ test("company getMany counts both SQL batches for 41 keys without calling the ga
     2,
   );
 });
+test("AR-11 company health uses the local read path, safe booleans and no gateway fallback", async () => {
+  const { companyHealth } = await import("../lib/archive/storage-health.ts");
+  let attempts = 0;
+  const env = { RBB_KEY: "synthetic", RBB_AGENT_SECRET: "separate" };
+  const read = async (key) => {
+    attempts++;
+    assert.equal(key, "collection-v1/health/probe.json");
+    return null;
+  };
+  const response = await companyHealth({ get: read }, env);
+  assert.equal(response.dedicatedSigningSecret, true);
+  assert.doesNotMatch(JSON.stringify(response), /synthetic|separate/);
+  assert.equal(
+    (await companyHealth({ get: read }, { ...env, RBB_AGENT_SECRET: "synthetic" }))
+      .dedicatedSigningSecret,
+    false,
+  );
+  await assert.rejects(
+    companyHealth(
+      {
+        get: async () => {
+          attempts++;
+          throw Error("LOCAL_UNAVAILABLE");
+        },
+      },
+      env,
+    ),
+    /LOCAL_UNAVAILABLE/,
+  );
+  assert.equal(attempts, 3);
+});

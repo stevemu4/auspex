@@ -32,3 +32,18 @@ export function storageHealth(
       !!env.AUSPEX_CLOUDBASE_NAMESPACE,
   };
 }
+
+export async function companyHealth(
+  store: { get: (key: string) => Promise<unknown> },
+  env: Record<string, string | undefined> = process.env,
+) {
+  const at = Date.now();
+  await store.get("collection-v1/health/probe.json");
+  const signing = env.RBB_AGENT_SECRET?.trim();
+  return {
+    backend: "company-postgres",
+    checkedAt: new Date().toISOString(),
+    results: [{ status: 200, ms: Date.now() - at }],
+    dedicatedSigningSecret: !!signing && signing !== env.RBB_KEY?.trim(),
+  };
+}
