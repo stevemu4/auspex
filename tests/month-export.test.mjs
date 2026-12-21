@@ -130,3 +130,23 @@ test("cancellation aborts the export, empty selection cannot create a misleading
   );
   await assert.rejects(() => buildMonthWorkbook([], scope, async () => null), /没有可导出/);
 });
+test("02-T5 legacy date intervals survive a cross-month Excel round trip", async () => {
+  const source = {
+    ...make("legacy", {}),
+    campaign: undefined,
+    start: "2026-09-29",
+    end: "2026-10-03",
+  };
+  const { workbook } = await buildMonthWorkbook(
+    selectMonthCases([source], scope),
+    scope,
+    async () => null,
+  );
+  const copy = new ExcelJS.Workbook();
+  await copy.xlsx.load(await workbook.xlsx.writeBuffer());
+  assert.match(copy.getWorksheet("案例总览").getCell("B6").text, /2026-09-29 至 2026-10-03/);
+  assert.equal(
+    copy.getWorksheet("活动阶段").getCell("D6").value.toISOString().slice(0, 10),
+    "2026-10-03",
+  );
+});

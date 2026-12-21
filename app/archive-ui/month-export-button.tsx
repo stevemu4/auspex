@@ -115,6 +115,14 @@ export function MonthExportButton({
         abort.signal,
       );
       // Convert app-relative source links into URLs for the downloaded, offline workbook.
+      const overview = result.workbook.getWorksheet("案例总览")!;
+      fresh.forEach((record, index) => {
+        const title = overview.getRow(index + 6).getCell(3);
+        title.value = {
+          text: title.text,
+          hyperlink: new URL("/c/" + encodeURIComponent(record.id), window.location.origin).href,
+        };
+      });
       const gallery = result.workbook.getWorksheet("图片明细")!;
       gallery.eachRow((r, n) => {
         const c = r.getCell(7);

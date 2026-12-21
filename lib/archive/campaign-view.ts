@@ -14,6 +14,7 @@ export function campaignEvents(c: CaseSummary): CampaignEvent[] {
       label: "原记录，待整理",
       kind: "传播",
       date: exactDate(c.start) ? c.start : undefined,
+      end: exactDate(c.start) && exactDate(c.end) && c.end >= c.start ? c.end : undefined,
       month: calendarMonth(c) || undefined,
       status: "unverified",
       note: "尚未区分日期性质，不能据此认定首售。",
