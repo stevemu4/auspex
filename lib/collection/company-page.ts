@@ -4,55 +4,132 @@ import { collectionCounts } from "./counts.ts";
 import { pageItems } from "./pagination.ts";
 import type { CollectionStore, NewsItem } from "./state.ts";
 
-// Keep summaries and the page in one MVCC snapshot. Only selected payloads cross the socket.
-export const pageSql = `WITH classified AS MATERIALIZED (
- SELECT h.object_key, v."capturedAt" AS captured, v."id" AS id,
- CASE WHEN v."imageState"='delegated' THEN NULL
- WHEN v."status"='queued' THEN 'automatic'
- WHEN v."status" IN ('review','error') THEN
- CASE WHEN v.verification->>'state' IN ('conflict','waiting')
- THEN v.verification->>'state' ELSE 'automatic' END
- ELSE v."status" END AS bucket
- FROM public.auspex_object_heads h JOIN public.auspex_objects o USING(namespace,object_key)
- CROSS JOIN LATERAL json_to_record(o.payload) AS v("capturedAt" text,id text,"imageState" text,status text,verification json)
- WHERE h.namespace=$1 AND h.head_key COLLATE "C">=$2 AND h.head_key COLLATE "C"<$2 || chr(127)
- AND substring(h.head_key from length($2)+1) ~ '^[^/]+/$'
-), filtered AS (
- SELECT * FROM classified WHERE bucket IS NOT NULL AND ($3 IN ('all','sources') OR bucket=$3)
-), stats AS (
- SELECT count(*)::int AS n,
- count(*) FILTER(WHERE bucket='automatic')::int AS automatic,
- count(*) FILTER(WHERE bucket='waiting')::int AS waiting,
- count(*) FILTER(WHERE bucket='conflict')::int AS conflict,
- count(*) FILTER(WHERE bucket='imported')::int AS imported,
- (SELECT count(*)::int FROM filtered) AS total FROM classified
-), selected AS (
- SELECT * FROM filtered ORDER BY captured DESC,id COLLATE "C"
- LIMIT 50 OFFSET (SELECT least($4::bigint-1,greatest(0,(total-1)/50))*50 FROM stats)
-)
-SELECT stats.*,COALESCE((SELECT json_agg(o.payload ORDER BY s.captured DESC,s.id COLLATE "C")
- FROM selected s JOIN public.auspex_objects o ON o.namespace=$1 AND o.object_key=s.object_key),'[]'::json) AS items FROM stats`;
-
-type Result = { n: number; total: number; items: NewsItem[] } & ReturnType<typeof collectionCounts>;
-export function pageResult(result: Result, view: string, requested: number) {
-  const { items, n, total, ...counts } = result;
-  const pages = Math.max(1, Math.ceil(total / 50));
+type Query = (sql: string, args: string[]) => Promise<Record<string, unknown>[]>;
+type Meta = Pick<NewsItem, "id" | "capturedAt" | "status" | "imageState"> & {
+  object_key: string;
+  verification?: Pick<NonNullable<NewsItem["verification"]>, "state">;
+};
+type Snapshot = {
+  manifest: string;
+  index: Map<string, Meta>;
+  items: Meta[];
+  counts: ReturnType<typeof collectionCounts>;
+};
+const namespace = "company_stage";
+const execute: Query = async (sql, args) => companyDb().unsafe(sql, args);
+const heads = `SELECT string_agg(object_key,chr(10) ORDER BY head_key COLLATE "C") AS manifest
+ FROM public.auspex_object_heads WHERE namespace=$1 AND head_key COLLATE "C">=$2 AND head_key COLLATE "C"<$2 || chr(127)`;
+const fromKeys = ` FROM json_array_elements_text($2::text::json) k
+ JOIN public.auspex_objects o ON o.namespace=$1 AND o.object_key=k.value`;
+const metadata =
+  `SELECT o.object_key,v.id,v."capturedAt",v.status,v."imageState",v.verification->>'state' AS state` +
+  fromKeys +
+  ` CROSS JOIN LATERAL json_to_record(o.payload) AS v(id text,"capturedAt" text,status text,"imageState" text,verification json)`;
+// One authoritative head snapshot per read. Immutable versions can be loaded later.
+// Cache only projections, never the material body, across up to three owner scopes.
+export function companyReader(query: Query) {
+  const cache = new Map<string, Snapshot>();
+  async function snapshot(prefix: string) {
+    const [row] = await counted("rpc", "collectionHeads", prefix, () =>
+      query(heads, [namespace, prefix]),
+    );
+    if (!row || (row.manifest !== null && typeof row.manifest !== "string"))
+      throw Error("DATABASE_RESPONSE_INVALID");
+    const manifest = row.manifest ?? "";
+    const prev = cache.get(prefix);
+    if (prev?.manifest === manifest) return prev;
+    const keys = manifest ? manifest.split("\n") : [];
+    if (
+      keys.some(
+        (k) => !k.startsWith(prefix) || !/^[-\w]+\/\d{10}\.json$/.test(k.slice(prefix.length)),
+      )
+    )
+      throw Error("DATABASE_RESPONSE_INVALID");
+    const added = keys.filter((k) => !prev?.index.has(k));
+    const index = new Map<string, Meta>();
+    if (added.length) {
+      const rows = await counted("rpc", "collectionMetadata", prefix, () =>
+        query(metadata, [namespace, JSON.stringify(added)]),
+      );
+      for (const r of rows) {
+        const { state, ...other } = r;
+        if (
+          typeof r.object_key !== "string" ||
+          typeof r.id !== "string" ||
+          typeof r.capturedAt !== "string" ||
+          typeof r.status !== "string"
+        )
+          throw Error("DATABASE_RESPONSE_INVALID");
+        index.set(r.object_key, { ...other, verification: state ? { state } : undefined } as Meta);
+      }
+    }
+    const items = keys.map((k) => {
+      const item = prev?.index.get(k) ?? index.get(k);
+      if (!item) throw Error("DATABASE_RESPONSE_INVALID");
+      index.set(k, item);
+      return item;
+    });
+    const result = { manifest, index, items, counts: collectionCounts(items) };
+    cache.delete(prefix);
+    if (items.length <= 50000) {
+      if (cache.size >= 3) cache.delete(cache.keys().next().value!);
+      cache.set(prefix, result);
+    }
+    return result;
+  }
+  async function load(prefix: string, items: Meta[], op: string) {
+    if (!items.length) return [];
+    const rows = await counted("rpc", op, prefix, () =>
+      query("SELECT o.object_key,o.payload" + fromKeys, [
+        namespace,
+        JSON.stringify(items.map((i) => i.object_key)),
+      ]),
+    );
+    const data = new Map(rows.map((r) => [r.object_key, r.payload as NewsItem]));
+    return items.map((m) => {
+      const n = data.get(m.object_key);
+      if (!n || n.id !== m.id) throw Error("DATABASE_RESPONSE_INVALID");
+      return n;
+    });
+  }
   return {
-    items,
-    totalItems: n,
-    counts,
-    pagination: { page: Math.min(pages, requested), pageSize: 50, pages, total, view },
+    async page(prefix: string, view: string, page: number) {
+      const s = await snapshot(prefix);
+      const part = pageItems(s.items, view, page);
+      return {
+        ...part,
+        items: await load(prefix, part.items, "collectionPage"),
+        counts: { ...s.counts },
+        totalItems: s.items.length,
+      };
+    },
+    async candidates(prefix: string, hasIncoming: boolean) {
+      const { items } = await snapshot(prefix);
+      // Closed sources can supply a review by URL, title or case. Retain them for open reviews.
+      const needContext =
+        hasIncoming || items.some((n) => n.status === "review" || n.status === "error");
+      const selected = needContext
+        ? items
+        : items.filter(
+            (n) =>
+              n.status === "queued" ||
+              n.status === "industry" ||
+              n.imageState === "pending" ||
+              ["queued", "applying", "conflict"].includes(n.verification?.state || ""),
+          );
+      return load(prefix, selected, "collectorCandidates");
+    },
   };
+}
+const reader = companyReader(execute);
+export async function collectionCandidates(s: CollectionStore, hasIncoming: boolean) {
+  return s.store.companyNamespace === namespace
+    ? reader.candidates(s.root + "items/", hasIncoming)
+    : s.list<NewsItem>("items");
 }
 export async function collectionPage(s: CollectionStore, view: string, page: number) {
   pageItems([], view, page);
-  if (s.store.companyNamespace === "company_stage") {
-    const key = s.root + "items/";
-    const [result] = await counted("rpc", "collectionPage", key, () =>
-      companyDb().unsafe<Result[]>(pageSql, ["company_stage", key, view, page]),
-    );
-    return pageResult(result, view, page);
-  }
+  if (s.store.companyNamespace === namespace) return reader.page(s.root + "items/", view, page);
   const items = await s.list<NewsItem>("items");
   return {
     ...pageItems(items, view, page),

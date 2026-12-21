@@ -1,4 +1,4 @@
-import type { NewsItem } from "./state.ts";
+import type { Summary } from "./review-status.ts";
 import { reviewGroup } from "./review-status.ts";
 export const views = [
   "automatic",
@@ -9,7 +9,12 @@ export const views = [
   "all",
   "sources",
 ] as const;
-export function pageItems(items: NewsItem[], view = "automatic", requested = 1, pageSize = 50) {
+export function pageItems<T extends Summary>(
+  items: T[],
+  view = "automatic",
+  requested = 1,
+  pageSize = 50,
+) {
   if (
     !views.includes(view as (typeof views)[number]) ||
     !Number.isSafeInteger(requested) ||

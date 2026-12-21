@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { pageSql, pageResult } from "../lib/collection/company-page.ts";
+import { companyReader } from "../lib/collection/company-page.ts";
 import { pageItems, views } from "../lib/collection/pagination.ts";
 import { collectionCounts } from "../lib/collection/counts.ts";
 test("AR-04 SQL matches every view, delegated exclusions, owner scope and page clamp", async () => {
@@ -15,7 +15,7 @@ test("AR-04 SQL matches every view, delegated exclusions, owner scope and page c
       id: i.toString(16).padStart(6, "0"),
       capturedAt: "2026-03-01",
       status: ["review", "error", "queued", "excluded", "imported", "industry", "review"][i % 7],
-      verification: { state: ["waiting", "conflict", "applying"][i % 3] },
+      verification: i === 4 ? null : { state: ["waiting", "conflict", "applying"][i % 3] },
       imageState: i % 10 ? "" : "delegated",
     }));
     await db.query(
@@ -25,15 +25,34 @@ test("AR-04 SQL matches every view, delegated exclusions, owner scope and page c
     await db.exec(
       "insert into auspex_objects values ('company_stage','collection-v1/other/items/a/0000000001.json','{}');insert into auspex_object_heads select namespace,left(object_key,-15),object_key from auspex_objects",
     );
+    const reader = companyReader(async (sql, args) => (await db.query(sql, args)).rows);
     for (const view of views)
       for (const page of [1, 2, 100]) {
-        const res = await db.query(pageSql, ["company_stage", prefix, view, page]);
-        assert.deepEqual(pageResult(res.rows[0], view, page), {
+        assert.deepEqual(await reader.page(prefix, view, page), {
           ...pageItems(items, view, page),
           totalItems: items.length,
           counts: collectionCounts(items),
         });
       }
+    assert.equal((await reader.candidates(prefix, false)).length, 220);
+    await db.exec(
+      "delete from auspex_object_heads where head_key like 'collection-v1/me/%' and head_key not like '%/000004/'",
+    );
+    assert.equal((await reader.candidates(prefix, false)).length, 0);
+    assert.equal((await reader.candidates(prefix, true)).length, 1);
+    const item = { ...items[4], status: "queued", verification: null };
+    const key = prefix + item.id + "/0000000002.json";
+    await db.query("insert into auspex_objects values ('company_stage',$1,$2::json)", [
+      key,
+      JSON.stringify(item),
+    ]);
+    await db.query("update auspex_object_heads set object_key=$1 where head_key=$2", [
+      key,
+      prefix + item.id + "/",
+    ]);
+    assert.deepEqual((await reader.page(prefix, "automatic", 1)).items, [item]);
+    await db.query("delete from auspex_objects where object_key=$1", [key]);
+    await assert.rejects(reader.page(prefix, "automatic", 1), /INVALID/);
   } finally {
     await db.close();
   }

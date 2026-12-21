@@ -12,7 +12,7 @@ const routes = new Set([
   "health-ping",
 ]);
 type Kind = "rpc" | "rest" | "blob";
-const empty = () => ({ calls: 0, retries: 0, errors: 0, ms: 0 });
+const empty = () => ({ calls: 0, rows: 0, retries: 0, errors: 0, ms: 0 });
 type Counts = ReturnType<typeof empty>;
 function frame(route: string) {
   return {
@@ -94,6 +94,8 @@ const known = new Set([
   "evidence",
   "quotaReserve",
   "quotaRefund",
+  "collectionHeads",
+  "collectionMetadata",
   "collectionPage",
   "collectorCandidates",
   "getMany",
@@ -109,9 +111,11 @@ export async function counted<T>(
   retry = false,
 ) {
   const started = performance.now();
-  let failed = false;
+  let failed = false,
+    rows = 0;
   try {
     const value = await fn();
+    rows = Array.isArray(value) ? value.length : 0;
     failed = value instanceof Response && !value.ok;
     return value;
   } catch (e) {
@@ -123,6 +127,7 @@ export async function counted<T>(
     const add = (map: Record<string, Counts>) => {
       const c = (map[op] ??= empty());
       c.calls++;
+      c.rows += rows;
       c.ms += ms;
       c.retries += Number(retry);
       c.errors += Number(failed);

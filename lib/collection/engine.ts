@@ -1,5 +1,6 @@
 import type { ProviderLedgerStore } from "../../shared/provider-metering.ts";
 import { spendEnabled, requireSpendRoom } from "../../shared/spend-budget.ts";
+import { collectionCandidates } from "./company-page.ts";
 import { evidenceQueue } from "./review-evidence.ts";
 import { prioritizeRecent } from "./queue.ts";
 import { CollectionStore, canonical, type Run, type NewsItem, type SourceStatus } from "./state.ts";
@@ -201,9 +202,12 @@ export async function tick(
       await save();
     }
     // Push captures stay in the existing immutable draft store; import them into the news inbox once.
-    const inbox = await state.list<NewsItem>("items"),
-      received = new Map(inbox.map((n, i) => [n.id, i]));
     const xhs = await Promise.all((await repo.pendingJobs()).map((j) => repo.job(j.id)));
+    const inbox = await collectionCandidates(
+        state,
+        xhs.some((j) => !!j?.evidence.xhs && j.status === "ready"),
+      ),
+      received = new Map(inbox.map((n, i) => [n.id, i]));
     for (const j of xhs) {
       if (!j?.evidence.xhs || j.status !== "ready") continue;
       const n = j.evidence.xhs!,

@@ -30,3 +30,4 @@
 - fix(quota): BE-03 atomically reserve company slots with legacy replay　公司库按命名空间和门店外的归档用户日限额进行原子占位，保留历史与退款语义。36 项通过，PGlite 85 次申请验证上限，维护期开关覆盖。
 - fix(ingest): AR-10 claim comment batches durably before classification　双模块竞争、丢回执、持久化重试和不确定计费均通过。无结果的意图需人工对账，禁止自动重扣。
 - fix(plans): BE-12 BE-13 share model selection and require separate company signing　模拟签发、验票、模型管道通过。上线前双方须配置独立签名并待旧票过期，未操作线上密钥。
+- perf(collection): AR-04 AR-11 reuse verified projections and bound payload reads　62 项测试覆盖全部分区、增删与缺页。每次核对不可变版本清单，开放复核或有来稿保留全文上下文。记录各查询返回行数。
