@@ -1,5 +1,6 @@
 "use client";
 
+import { historyQueue } from "./workbench/pending-history";
 import dynamic from "next/dynamic";
 import { useGenerationState } from "./workbench/use-generation-state";
 import { EmptyState, LoadingState } from "./workbench/task-state";
@@ -431,10 +432,10 @@ export function ReverseBriefApp({
   };
 }) {
   const router = useRouter();
-  const scope = caseContext
-    ? `${viewer.id}.case.${caseContext.id}`
-    : initialEntry
-      ? `${viewer.id}.history.${initialEntry.id}`
+  const scope = initialEntry
+    ? `${viewer.id}.history.${initialEntry.id}`
+    : caseContext
+      ? `${viewer.id}.case.${caseContext.id}`
       : viewer.id;
   const accountEntryKey = `rbb.entry.v1.${scope}`;
   const accountSourceKey = `rbb.source.v1.${scope}`;
@@ -451,6 +452,19 @@ export function ReverseBriefApp({
   const accountResultKey = `rbb.lastResult.v3.${scope}`;
   const accountHistoryKey = `rbb.history.v2.${viewer.id}`;
   const accountPendingKey = `rbb.history.pending.v2.${viewer.id}`;
+  const [offlineEntry, setOfflineEntry] = useState<HistoryEntry | null>(null);
+  const queue = () => historyQueue(window.localStorage, accountPendingKey);
+  function acceptHistory(cloud: HistoryEntry[], sent: HistoryEntry[], deleted?: string) {
+    const received = new Set(cloud.map((e) => e.id));
+    const acknowledged = new Set(sent.filter((e) => received.has(e.id)).map((e) => e.id));
+    if (deleted) acknowledged.add(deleted);
+    queue().acknowledge(acknowledged);
+    const rest = queue().list();
+    const merged = uniqueHistory([...cloud, ...rest]);
+    setHistory(merged);
+    saveStored(accountHistoryKey, merged);
+    setHistorySync(rest.length ? "failed" : "synced");
+  }
   const accountMigratedKey = `rbb.history.cloudMigrated.v2.${viewer.id}`;
   const accountResearchKey = `rbb.research.v1.${scope}`;
   const accountResearchIdentityKey = `rbb.researchIdentity.v1.${scope}`;
@@ -558,7 +572,7 @@ export function ReverseBriefApp({
       project: string;
     } | null>(accountResearchIdentityKey, null);
     const storedForm = initialEntry
-      ? readStored<FormState | null>(accountFormKey, null) || initialEntry.form
+      ? initialEntry.form
       : caseContext
         ? (!caseContext.refresh && readStored<FormState | null>(accountFormKey, null)) ||
           caseContext.form
@@ -620,6 +634,7 @@ export function ReverseBriefApp({
     const localHistory = uniqueHistory([
       ...(Array.isArray(storedHistory) ? storedHistory : []),
       ...(Array.isArray(legacyHistory) ? legacyHistory : []),
+      ...queue().list(),
     ]);
     setHistory(localHistory);
     if (
@@ -699,6 +714,10 @@ export function ReverseBriefApp({
       FIELDS.some((field) => form[field.key]?.trim())
     ) {
       projectSwitchSnapshotRef.current = { ...form };
+      saveStored(accountFormKey + ".previousIdentity", {
+        brand: form.brand,
+        project: form.project,
+      });
     }
     const next = { ...form, [key]: value };
     setForm(next);
@@ -871,7 +890,7 @@ export function ReverseBriefApp({
 
   async function syncHistory(localHistory = history) {
     setHistorySync("syncing");
-    const pending = readStored<HistoryEntry[]>(accountPendingKey, []);
+    const pending = queue().list();
     const hasMigrated = window.localStorage.getItem(accountMigratedKey) === "1";
     const toUpload = uniqueHistory(hasMigrated ? pending : [...localHistory, ...pending]);
 
@@ -879,12 +898,9 @@ export function ReverseBriefApp({
       const cloudHistory = toUpload.length
         ? await requestCloudHistory("POST", { entries: toUpload })
         : await requestCloudHistory("GET");
-      setHistory(cloudHistory);
-      saveStored(accountHistoryKey, cloudHistory);
-      saveStored(accountPendingKey, []);
+      acceptHistory(cloudHistory, toUpload);
       window.localStorage.setItem(accountMigratedKey, "1");
       window.localStorage.setItem(LEGACY_HISTORY_CLAIMED_KEY, "1");
-      setHistorySync("synced");
     } catch {
       setHistorySync("failed");
     }
@@ -909,20 +925,22 @@ export function ReverseBriefApp({
     saveStored(accountEntryKey, entry);
     setArchiveLink(null);
     const optimistic = uniqueHistory([entry, ...history]);
-    const pending = uniqueHistory([entry, ...readStored<HistoryEntry[]>(accountPendingKey, [])]);
+    const pending = uniqueHistory([entry, ...queue().list()]);
     setHistory(optimistic);
     setHistorySync("syncing");
     saveStored(accountHistoryKey, optimistic);
-    saveStored(accountPendingKey, pending);
+    try {
+      queue().put(entry);
+    } catch {
+      setArchiveStatus("本机待传存储不可用，请在离开前导出方案。");
+    }
 
     try {
       const cloudHistory = await requestCloudHistory("POST", { entries: pending });
-      setHistory(cloudHistory);
-      saveStored(accountHistoryKey, cloudHistory);
-      saveStored(accountPendingKey, []);
+      acceptHistory(cloudHistory, pending);
+      if (!cloudHistory.some((e) => e.id === entry.id)) throw Error("HISTORY_NOT_ACKNOWLEDGED");
       window.localStorage.setItem(accountMigratedKey, "1");
-      setHistorySync("synced");
-      if (caseContext && viewer.canEditArchive) await attachCurrentPlan(entry);
+      if (caseContext && viewer.canEditArchive) await attachCurrentPlan(entry, true);
     } catch {
       setHistorySync("failed");
       if (caseContext)
@@ -934,11 +952,11 @@ export function ReverseBriefApp({
     }
   }
 
-  async function attachCurrentPlan(entry: HistoryEntry) {
+  async function attachCurrentPlan(entry: HistoryEntry, uploaded = false) {
     if (!caseContext || !viewer.canEditArchive) return;
     setArchiveStatus("正在保存到案卷…");
     try {
-      await requestCloudHistory("POST", { entries: [entry] });
+      if (!uploaded) await requestCloudHistory("POST", { entries: [entry] });
       const linked = await savePlanToCase(entry.id, caseContext.id, sourceFingerprint);
       setArchiveLink(linked);
       setArchiveStatus("方案已保存到本案卷，原证据与输入快照一并保留。");
@@ -959,6 +977,15 @@ export function ReverseBriefApp({
   }
 
   function openHistoryEntry(entry: HistoryEntry) {
+    if (
+      historySync === "failed" ||
+      queue()
+        .list()
+        .some((e) => e.id === entry.id)
+    ) {
+      setOfflineEntry(entry);
+      return;
+    }
     router.push(`/workbench?entry=${encodeURIComponent(entry.id)}`);
   }
 
@@ -970,16 +997,10 @@ export function ReverseBriefApp({
     setHistory(optimistic);
     setHistorySync("syncing");
     saveStored(accountHistoryKey, optimistic);
-    saveStored(
-      accountPendingKey,
-      readStored<HistoryEntry[]>(accountPendingKey, []).filter((item) => item.id !== entry.id),
-    );
 
     try {
       const cloudHistory = await requestCloudHistory("DELETE", { id: entry.id });
-      setHistory(cloudHistory);
-      saveStored(accountHistoryKey, cloudHistory);
-      setHistorySync("synced");
+      acceptHistory(cloudHistory, [], entry.id);
     } catch {
       setHistory(previous);
       saveStored(accountHistoryKey, previous);
@@ -1088,6 +1109,26 @@ export function ReverseBriefApp({
 
   async function analyze() {
     if (!canRun) return;
+    const previous =
+      projectSwitchSnapshotRef.current ||
+      readStored<FormState | null>(accountFormKey + ".previousIdentity", null);
+    if (
+      (unboundEvidenceRef.current ||
+        (previous &&
+          (previous.brand.trim() !== form.brand.trim() ||
+            previous.project.trim() !== form.project.trim()))) &&
+      FIELDS.some((f) => form[f.key]?.trim())
+    ) {
+      if (
+        !window.confirm(
+          "品牌或项目已变更，表单可能仍有上一项目的证据。已逐条核对并确认用于当前项目？",
+        )
+      )
+        return;
+      projectSwitchSnapshotRef.current = null;
+      unboundEvidenceRef.current = false;
+      saveStored(accountFormKey + ".previousIdentity", null);
+    }
     planAbortRef.current?.abort();
     const controller = new AbortController();
     planAbortRef.current = controller;
@@ -1605,11 +1646,31 @@ export function ReverseBriefApp({
               </button>
               <span>账号保存上限5MB；超限会提示，原记录保留。</span>
             </div>
+            {offlineEntry && (
+              <article className="history-item">
+                <button onClick={() => setOfflineEntry(null)}>关闭本机副本</button>
+                <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                  {buildBriefMarkdown(offlineEntry.result, {
+                    fallbackBrand: offlineEntry.brand,
+                    generatedAt: new Date(offlineEntry.createdAt),
+                  })}
+                </pre>
+              </article>
+            )}
             <div className="history-list">
               {history.length === 0 && (
                 <div className="history-empty">
                   <span>{historySync === "syncing" ? "··" : "00"}</span>
-                  <h3>{historySync === "syncing" ? "正在读取云端记录" : "还没有历史记录"}</h3>
+                  <h3>
+                    {historySync === "failed"
+                      ? "暂时无法读取云端记录"
+                      : historySync === "syncing"
+                        ? "正在读取云端记录"
+                        : "还没有历史记录"}
+                  </h3>
+                  {historySync === "failed" && (
+                    <button onClick={() => void syncHistory()}>重试同步</button>
+                  )}
                   <p>
                     {historySync === "syncing"
                       ? "登录账号下的方案会出现在这里。"
