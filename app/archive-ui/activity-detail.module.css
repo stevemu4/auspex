@@ -526,3 +526,44 @@
 }
 
 /* === Dark mode & tactile consistency === */
+.detail.detail {
+  --muted: #526963;
+  --line: #d5e0dc;
+  color: var(--ui-ink);
+}
+.detail .hero {
+  padding: 24px clamp(15px, 3vw, 36px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.detail .kicker {
+  margin-bottom: 15px;
+  color: var(--ui-accent-strong);
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 15px 0;
+}
+.jump a {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.jump a:last-child,
+.jump a:hover {
+  background: #e2f5eb;
+  color: var(--ui-accent-strong);
+}
+.detail h2 {
+  scroll-margin: 135px;
+}
+.detail .source[open] {
+  background: #edf8f1;
+  border-radius: 8px;
+  padding-inline: 12px;
+}

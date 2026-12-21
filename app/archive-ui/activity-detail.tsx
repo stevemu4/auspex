@@ -150,6 +150,19 @@ export function ActivityDetail({
           </div>
         )}
       </header>
+      <nav aria-label="案卷目录" className={s.jump}>
+        {[content.theme, content.product, content.elements, content.partner].some(
+          (v) => v.text,
+        ) && <a href={"#" + prefix + "-product"}>主题与产品</a>}
+        {(content.images.length > 0 ||
+          [content.packaging, content.merch, content.materialNote, content.visual].some(
+            (v) => v.text,
+          )) && <a href={"#" + prefix + "-materials"}>杯材与周边</a>}
+        {[content.mechanic, content.channels, content.scope, content.timeline].some(
+          (v) => v.text,
+        ) && <a href={"#" + prefix + "-mechanism"}>玩法与传播</a>}
+        <a href={"#" + prefix + "-sources"}>日期与来源 ↓</a>
+      </nav>
       {record.campaign?.reviewNote && <p>{record.campaign.reviewNote}</p>}
       {missing.length > 0 && (
         <p className={s.missing}>待补：{missing.join("、")}。已有资料见下方。</p>

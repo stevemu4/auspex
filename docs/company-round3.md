@@ -7,3 +7,5 @@
 - feat(compare): prioritize differences and create source-linked discussion notes　收起已选候选池，支持按案卷版本核对材料、标注反例及下载摘录。只在内存保留当前组笔记。
 
 - feat(calendar): add linkable agenda and compact mobile controls　日历、节奏与活动清单共用月份筛选。清单入口保留到链接，移动端收起高级筛选及导出。
+
+- feat(research): jump between sources and interpretations and filter pending facts　详情目录按现有字段生成。研究页按所见、所推、所验给出数量、跳转与待核筛选。

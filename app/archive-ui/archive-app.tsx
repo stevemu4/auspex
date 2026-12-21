@@ -372,6 +372,7 @@ function ArchiveContent({
   const brand = index.brands.find((b) => b.id === path.split("/")[2]);
   const monthKeys = recentMonths();
   const filtered = index.cases.filter((c) => type === "全部" || c.type === type);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const run = detail?.runs[runIndex < 0 ? detail.runs.length - 1 : runIndex];
   function cards(rows: CaseSummary[]) {
     return (
@@ -661,8 +662,20 @@ function ArchiveContent({
             </div>
           )}
         </section>
+        <nav className={s.jumps} aria-label="研究分栏">
+          <a href="#observed">
+            所见 <b>{detail.facts.length}</b> 条事实
+          </a>
+          <a href="#inferred">
+            所推 <b>{run?.inferences.length || 0}</b> 条推断
+          </a>
+          <a href="#verified">
+            所验 <b>{run?.inferences.filter((i) => i.verdict && !i.needsReview).length || 0}</b>{" "}
+            条已回验
+          </a>
+        </nav>
         <div className={s.cols}>
-          <section className={s.col}>
+          <section id="observed" className={s.col}>
             <h2>
               所见 <small>可追溯的事实</small>
             </h2>
@@ -675,77 +688,92 @@ function ArchiveContent({
                 从原文补充待确认事实（{suggestions(detail).length}）
               </button>
             )}
-            {detail.facts.map((f) => (
-              <article
-                id={"fact-" + f.id}
-                key={f.id}
-                className={s.fact}
-                data-lit={activeFacts.includes(f.id)}
+            <div className={s.factControls}>
+              <button
+                disabled={!!editor}
+                aria-pressed={unconfirmed}
+                onClick={() => setUnconfirmed(!unconfirmed)}
               >
-                <div className={s.factHead}>
-                  <span>{f.key}</span>
-                  <span className={!f.confirmedBy ? s.pending : undefined}>
-                    {f.confirmedBy ? "已确认" : "待确认"}
-                  </span>
-                </div>
-                <p>{f.value}</p>
-                <div className={s.muted}>
-                  {f.evidenceIds.map((id) => {
-                    const e = detail.evidence.find((x) => x.id === id);
-                    return e ? (
-                      <button className={s.textbtn} key={id} onClick={() => setLightbox(e)}>
-                        {e.source} · {e.observedAt}
-                      </button>
-                    ) : null;
-                  })}
-                </div>
-                {editPanel(f.id, "facts", f.evidenceIds)}
-                {canEdit && (
-                  <div className={s.factActions}>
-                    {!f.confirmedBy && (
-                      <button
-                        disabled={busy || !!editor}
-                        className={cn("btn", "ghost", "small")}
-                        onClick={() => change("facts", { action: "confirm", factId: f.id })}
-                      >
-                        确认事实
-                      </button>
-                    )}
-                    <button
-                      className={s.textbtn}
-                      disabled={busy || !!editor}
-                      onClick={() =>
-                        setEditor({
-                          action: "facts",
-                          id: f.id,
-                          text: f.value,
-                          version: detail.version,
-                        })
-                      }
-                    >
-                      编辑
-                    </button>
-                    <button
-                      className={s.textbtn}
-                      disabled={busy || !!editor}
-                      onClick={() => {
-                        const affected = detail.runs
-                          .flatMap((r) => r.inferences)
-                          .filter((i) => i.factIds.includes(f.id));
-                        if (
-                          confirm(
-                            `删除这条事实？${affected.length ? `将影响 ${affected.length} 条推断，相关依据会重新校验。` : "未被推断引用。"}`,
-                          )
-                        )
-                          change("facts", { action: "delete", factId: f.id });
-                      }}
-                    >
-                      删除
-                    </button>
+                {unconfirmed ? "显示全部事实" : "只看待核"} ·{" "}
+                {detail.facts.filter((f) => !f.confirmedBy).length}
+              </button>
+            </div>
+            {unconfirmed && detail.facts.every((f) => f.confirmedBy) && (
+              <p role="status">暂无待核事实。</p>
+            )}
+            {detail.facts
+              .filter((f) => !unconfirmed || !f.confirmedBy)
+              .map((f) => (
+                <article
+                  id={"fact-" + f.id}
+                  key={f.id}
+                  className={s.fact}
+                  data-lit={activeFacts.includes(f.id)}
+                >
+                  <div className={s.factHead}>
+                    <span>{f.key}</span>
+                    <span className={!f.confirmedBy ? s.pending : undefined}>
+                      {f.confirmedBy ? "已确认" : "待确认"}
+                    </span>
                   </div>
-                )}
-              </article>
-            ))}
+                  <p>{f.value}</p>
+                  <div className={s.muted}>
+                    {f.evidenceIds.map((id) => {
+                      const e = detail.evidence.find((x) => x.id === id);
+                      return e ? (
+                        <button className={s.textbtn} key={id} onClick={() => setLightbox(e)}>
+                          {e.source} · {e.observedAt}
+                        </button>
+                      ) : null;
+                    })}
+                  </div>
+                  {editPanel(f.id, "facts", f.evidenceIds)}
+                  {canEdit && (
+                    <div className={s.factActions}>
+                      {!f.confirmedBy && (
+                        <button
+                          disabled={busy || !!editor}
+                          className={cn("btn", "ghost", "small")}
+                          onClick={() => change("facts", { action: "confirm", factId: f.id })}
+                        >
+                          确认事实
+                        </button>
+                      )}
+                      <button
+                        className={s.textbtn}
+                        disabled={busy || !!editor}
+                        onClick={() =>
+                          setEditor({
+                            action: "facts",
+                            id: f.id,
+                            text: f.value,
+                            version: detail.version,
+                          })
+                        }
+                      >
+                        编辑
+                      </button>
+                      <button
+                        className={s.textbtn}
+                        disabled={busy || !!editor}
+                        onClick={() => {
+                          const affected = detail.runs
+                            .flatMap((r) => r.inferences)
+                            .filter((i) => i.factIds.includes(f.id));
+                          if (
+                            confirm(
+                              `删除这条事实？${affected.length ? `将影响 ${affected.length} 条推断，相关依据会重新校验。` : "未被推断引用。"}`,
+                            )
+                          )
+                            change("facts", { action: "delete", factId: f.id });
+                        }}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
             {!detail.facts.length && <p className={s.muted}>暂未整理出事实。</p>}
             <div className={s.actions}>
               {detail.evidence.map((e) => (
@@ -760,7 +788,7 @@ function ArchiveContent({
               ))}
             </div>
           </section>
-          <section className={s.col}>
+          <section id="inferred" className={s.col}>
             <h2>
               所推 <small>有依据，也有边界</small>
             </h2>
@@ -900,7 +928,7 @@ function ArchiveContent({
               继续分析完整方案 →
             </Link>
           </section>
-          <section className={s.col}>
+          <section id="verified" className={s.col}>
             <h2>
               所验 <small>事后回来核对</small>
             </h2>
