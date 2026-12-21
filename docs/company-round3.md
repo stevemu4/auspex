@@ -9,3 +9,5 @@
 - feat(calendar): add linkable agenda and compact mobile controls　日历、节奏与活动清单共用月份筛选。清单入口保留到链接，移动端收起高级筛选及导出。
 
 - feat(research): jump between sources and interpretations and filter pending facts　详情目录按现有字段生成。研究页按所见、所推、所验给出数量、跳转与待核筛选。
+
+- feat(workbench): compact mobile project context and step navigation　移动端展示当前步骤，按需展开切换，保留案卷归属和来源更新警告。

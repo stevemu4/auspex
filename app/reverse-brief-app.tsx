@@ -525,6 +525,7 @@ export function ReverseBriefApp({
     },
     [],
   );
+  const [showSteps, setShowSteps] = useState(false);
   const [activeGroupIndex, setActiveGroupIndex] = useState(0);
   const [workspaceMode, setWorkspaceMode] = useState<"evidence" | "brief">("evidence");
   const [researchStatus, setResearchStatus] = useState<"idle" | "loading" | "done" | "error">(
@@ -1791,7 +1792,24 @@ export function ReverseBriefApp({
                   <p>收集公开动作，重建背后的决策逻辑。</p>
                 </div>
 
-                <nav className="evidence-stepper" aria-label="证据类别">
+                <button
+                  type="button"
+                  className="step-summary"
+                  aria-expanded={showSteps}
+                  aria-controls="group-list"
+                  onClick={() => setShowSteps(!showSteps)}
+                >
+                  <span>
+                    第 {activeGroupIndex + 1} / {EVIDENCE_GROUPS.length} 步　{activeGroup.title}
+                  </span>
+                  <span>{showSteps ? "收起 ↑" : "切换步骤 ↓"}</span>
+                </button>
+                <nav
+                  id="group-list"
+                  data-open={showSteps}
+                  className="evidence-stepper"
+                  aria-label="证据类别"
+                >
                   {EVIDENCE_GROUPS.map((group, index) => {
                     const groupFilled = group.fields.filter((field) =>
                       form[field.key]?.trim(),
@@ -1801,7 +1819,10 @@ export function ReverseBriefApp({
                         type="button"
                         key={group.id}
                         className={index === activeGroupIndex ? "active" : ""}
-                        onClick={() => setActiveGroupIndex(index)}
+                        onClick={() => {
+                          setActiveGroupIndex(index);
+                          setShowSteps(false);
+                        }}
                         aria-current={index === activeGroupIndex ? "step" : undefined}
                       >
                         <span>{group.n}</span>

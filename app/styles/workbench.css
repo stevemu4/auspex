@@ -4572,3 +4572,84 @@ textarea:focus-visible {
     transform: none;
   }
 }
+
+.integrated-workbench .step-summary {
+  display: none;
+}
+.integrated-workbench .evidence-editor,
+.integrated-workbench .readiness-panel,
+.integrated-workbench .brief-workspace .output-pane {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  box-shadow: none;
+  border-radius: 14px;
+}
+.integrated-workbench .evidence-stepper button.active {
+  background: #e3f4ea;
+  border-color: #a6cbbc;
+}
+.integrated-workbench .evidence-stepper button.active > span:first-child {
+  background: #006451;
+  color: white;
+}
+.integrated-workbench .editor-header {
+  border-bottom: 1px solid var(--ui-line);
+  padding-bottom: 16px;
+}
+.integrated-workbench .workbench-context strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .integrated-workbench .workbench-context {
+    gap: 5px;
+    padding: 10px 16px 0;
+  }
+  .integrated-workbench .workbench-context strong {
+    font-size: 16px;
+    margin-top: 3px;
+  }
+  .integrated-workbench .workbench-context p {
+    margin: 4px 0;
+  }
+  .integrated-workbench .workbench-context-actions {
+    gap: 6px;
+  }
+  .integrated-workbench .evidence-studio {
+    padding-top: 8px;
+    gap: 12px;
+  }
+  .integrated-workbench .flow-rail .flow-intro,
+  .integrated-workbench .flow-rail #group-list[data-open="false"] {
+    display: none;
+  }
+  .integrated-workbench .flow-rail {
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+  .integrated-workbench .step-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #153e37;
+    color: white;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    width: 100%;
+    cursor: pointer;
+  }
+  .integrated-workbench .editor-header .eyebrow {
+    display: none;
+  }
+  .integrated-workbench .editor-header {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .integrated-workbench .flow-rail #group-list[data-open="true"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
