@@ -1,3 +1,4 @@
+import { linkSectionInputs } from "../../shared/section-references.ts";
 import { BRIEF_CORE_PROMPT, BRIEF_SYSTEM_PROMPT } from "../../shared/brief-prompt.ts";
 import { hashPlanInput, verifyPlanAgentTicket } from "../../shared/agent-ticket.ts";
 import { fetchMeteredJson, type ProviderLedgerStore } from "../../shared/provider-metering.ts";
@@ -398,7 +399,7 @@ ${strategy}
 ## 内部检查点：执行与审计
 ${activation}
 
-现在把三个内部检查点组装成最终方案。检查点只是推导草稿，不是新的外部证据；如与原始证据冲突，以原始证据和时间锚点为准。`;
+每章 evidence 优先逐字摘录输入中可唯一定位的短语。现在把三个内部检查点组装成最终方案。检查点只是推导草稿，不是新的外部证据；如与原始证据冲突，以原始证据和时间锚点为准。`;
 }
 
 function phase(
@@ -605,6 +606,8 @@ export async function onRequest(context: AgentContext) {
           if (!Array.isArray(parsedFinal.sections)) {
             throw new Error("FINAL_SECTIONS_MISSING");
           }
+          linkSectionInputs(parsedFinal.sections, userMessage);
+          final = JSON.stringify(parsedFinal);
           await saveCheckpoint(context, conversationId, {
             stage: "final",
             content: final,

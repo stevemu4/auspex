@@ -12,6 +12,7 @@ export type PlanSection = {
   content?: string;
   reasoning?: string[];
   evidence?: string[];
+  inputReferences?: import("../../shared/section-references.ts").SectionReference[];
   unknowns?: string[];
 };
 

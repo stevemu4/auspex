@@ -1,4 +1,5 @@
 "use client";
+import { referenceLines } from "../../shared/section-references";
 import { useState, useRef, useEffect } from "react";
 import { CONFIDENCE_LABEL, type BriefResult, type Confidence } from "./types";
 function tierClass(confidence?: Confidence) {
@@ -330,10 +331,21 @@ export function ResultView({
                         ))}
                       </div>
                     )}
+                    <details>
+                      <summary>
+                        回看生成时输入 ·{" "}
+                        {chapter.inputReferences?.length ? "关键词定位，需核原件" : "依据待核"}
+                      </summary>
+                      {referenceLines(chapter.inputReferences).map((text, index) => (
+                        <p style={{ overflowWrap: "anywhere" }} key={index}>
+                          {text}
+                        </p>
+                      ))}
+                    </details>
                     <div className="section-meta">
                       {!!chapter.evidence?.length && (
                         <div className="evidence-tags">
-                          <span className="evidence-label">依据</span>
+                          <span className="evidence-label">依据关键词</span>
                           {chapter.evidence.map((item, itemIndex) => (
                             <span className="evidence-tag" key={`${item}-${itemIndex}`}>
                               {item}

@@ -118,3 +118,25 @@ test("builds rich HTML for Feishu paste and printable PDF output", () => {
 test("creates safe document filenames", () => {
   assert.equal(sanitizeDocumentFilename("世界杯/黄皮：项目?."), "世界杯-黄皮-项目");
 });
+test("PRD-03 links unique input phrases only, discards untrusted source claims, keeps the old snapshot", async () => {
+  const { linkSectionInputs } = await import("../shared/section-references.ts");
+  const sections = [
+    {
+      title: "策略",
+      evidence: ["双杯赠挂件", "桂花茶", "并不存在"],
+      inputReferences: [{ line: 9, quote: "伪造" }],
+    },
+  ];
+  linkSectionInputs(
+    sections,
+    "【项目名称】活动\n[事实 f1] 机制：桂花茶双杯赠挂件\n来源：e1 · 门店 · 观察于 2026-09-01\n桂花茶上新",
+  );
+  assert.deepEqual(
+    sections[0].inputReferences.map((r) => r.factId),
+    ["f1"],
+  );
+  const md = buildBriefMarkdown({ ...brief, sections });
+  assert.match(md, /输入第 2 行.*f1.*e1.*2026-09-01/);
+  assert.doesNotMatch(md, /伪造/);
+  assert.match(buildBriefMarkdown(brief), /依据待核/);
+});

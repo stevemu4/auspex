@@ -1,3 +1,4 @@
+import { referenceLines } from "../shared/section-references.ts";
 export type ExportConfidence = "推定" | "推测" | "臆测";
 
 export type ExportBrief = {
@@ -35,6 +36,7 @@ export type ExportBrief = {
     content?: string;
     reasoning?: string[];
     evidence?: string[];
+    inputReferences?: import("../shared/section-references.ts").SectionReference[];
     unknowns?: string[];
   }>;
   audience_segments?: Array<{
@@ -182,6 +184,21 @@ export function buildBriefMarkdown(
       if (section.evidence?.length) {
         lines.push(`**证据关键词：** ${section.evidence.join(" · ")}`, "");
       }
+      lines.push(
+        "**生成时输入 · 关键词定位，需核原件**",
+        "",
+        ...referenceLines(section.inputReferences).map(
+          (line) =>
+            "- " +
+            line
+              .replace(/[\r\n]/g, " ")
+              .replace(
+                /[<>\[\]]/g,
+                (c) => ({ "<": "＜", ">": "＞", "[": "［", "]": "］" })[c] || c,
+              ),
+        ),
+        "",
+      );
       if (section.unknowns?.length) {
         lines.push("**待验证**", "");
         addList(lines, section.unknowns);
