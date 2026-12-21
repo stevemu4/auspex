@@ -57,3 +57,25 @@ test("AR-04 SQL matches every view, delegated exclusions, owner scope and page c
     await db.close();
   }
 });
+test("AR-04/11 measure cold, warm and broken company reads without disclosing keys", async () => {
+  const { storeTelemetrySnapshot, resetStoreTelemetry } = await import(
+    "../lib/archive/telemetry.ts"
+  );
+  resetStoreTelemetry();
+  const prefix = "collection-v1/privateOwner/items/";
+  const object_key = prefix + "a/0000000001.json";
+  const row = { object_key, id: "a", capturedAt: "2026-03-01", status: "imported" };
+  const responses = [[row], [{ manifest: object_key }], [{ manifest: object_key }]];
+  const reader = companyReader(async () => {
+    if (responses.length) return responses.shift();
+    throw Error("offline");
+  });
+  assert.deepEqual(await reader.candidates(prefix, false), []);
+  assert.deepEqual(await reader.candidates(prefix, false), []);
+  await assert.rejects(reader.page(prefix, "all", 1), /offline/);
+  const { operations } = storeTelemetrySnapshot();
+  assert.equal(operations["rpc.collection-items.collectionMetadata"].rows, 1);
+  assert.equal(operations["rpc.collection-items.collectionHeads"].calls, 2);
+  assert.equal(operations["rpc.collection-items.collectionPage"].errors, 1);
+  assert.doesNotMatch(JSON.stringify(operations), /privateOwner/);
+});

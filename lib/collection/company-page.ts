@@ -21,36 +21,53 @@ const heads = `SELECT string_agg(object_key,chr(10) ORDER BY head_key COLLATE "C
  FROM public.auspex_object_heads WHERE namespace=$1 AND head_key COLLATE "C">=$2 AND head_key COLLATE "C"<$2 || chr(127)`;
 const fromKeys = ` FROM json_array_elements_text($2::text::json) k
  JOIN public.auspex_objects o ON o.namespace=$1 AND o.object_key=k.value`;
-const metadata =
-  `SELECT o.object_key,v.id,v."capturedAt",v.status,v."imageState",v.verification->>'state' AS state` +
-  fromKeys +
-  ` CROSS JOIN LATERAL json_to_record(o.payload) AS v(id text,"capturedAt" text,status text,"imageState" text,verification json)`;
+const fields = `SELECT o.object_key,v.id,v."capturedAt",v.status,v."imageState",v.verification->>'state' AS state`;
+const projection = ` LEFT JOIN LATERAL json_to_record(o.payload) AS v(id text,"capturedAt" text,status text,"imageState" text,verification json) ON true`;
+const metadata = fields + fromKeys + projection;
+const initial =
+  fields +
+  ` FROM public.auspex_object_heads h LEFT JOIN public.auspex_objects o USING(namespace,object_key)` +
+  projection +
+  ` WHERE h.namespace=$1 AND h.head_key COLLATE "C">=$2 AND h.head_key COLLATE "C"<$2 || chr(127) ORDER BY h.head_key COLLATE "C"`;
 // One authoritative head snapshot per read. Immutable versions can be loaded later.
 // Cache only projections, never the material body, across up to three owner scopes.
 export function companyReader(query: Query) {
   const cache = new Map<string, Snapshot>();
   async function snapshot(prefix: string) {
-    const [row] = await counted("rpc", "collectionHeads", prefix, () =>
-      query(heads, [namespace, prefix]),
-    );
-    if (!row || (row.manifest !== null && typeof row.manifest !== "string"))
-      throw Error("DATABASE_RESPONSE_INVALID");
-    const manifest = row.manifest ?? "";
     const prev = cache.get(prefix);
-    if (prev?.manifest === manifest) return prev;
-    const keys = manifest ? manifest.split("\n") : [];
+    let initialRows: Record<string, unknown>[] | undefined;
+    let manifest: string;
+    let keys: string[];
+    if (!prev) {
+      initialRows = await counted("rpc", "collectionMetadata", prefix, () =>
+        query(initial, [namespace, prefix]),
+      );
+      keys = initialRows.map((r) => String(r.object_key));
+      manifest = keys.join("\n");
+    } else {
+      const [row] = await counted("rpc", "collectionHeads", prefix, () =>
+        query(heads, [namespace, prefix]),
+      );
+      if (!row || (row.manifest !== null && typeof row.manifest !== "string"))
+        throw Error("DATABASE_RESPONSE_INVALID");
+      manifest = row.manifest ?? "";
+      if (prev.manifest === manifest) return prev;
+      keys = manifest ? manifest.split("\n") : [];
+    }
     if (
       keys.some(
         (k) => !k.startsWith(prefix) || !/^[-\w]+\/\d{10}\.json$/.test(k.slice(prefix.length)),
       )
     )
       throw Error("DATABASE_RESPONSE_INVALID");
-    const added = keys.filter((k) => !prev?.index.has(k));
+    const added = prev ? keys.filter((k) => !prev.index.has(k)) : keys;
     const index = new Map<string, Meta>();
     if (added.length) {
-      const rows = await counted("rpc", "collectionMetadata", prefix, () =>
-        query(metadata, [namespace, JSON.stringify(added)]),
-      );
+      const rows =
+        initialRows ??
+        (await counted("rpc", "collectionMetadata", prefix, () =>
+          query(metadata, [namespace, JSON.stringify(added)]),
+        ));
       for (const r of rows) {
         const { state, ...other } = r;
         if (
