@@ -81,3 +81,26 @@ export function caseToBriefForm(
   }
   return form;
 }
+
+// Called only after readableCase. A saved plan contains no trusted link targets.
+export function referenceContext(c: CaseRecord) {
+  return {
+    caseId: c.id,
+    version: c.version,
+    facts: c.facts.flatMap((f) => {
+      if (!f.confirmedBy || f.caseId !== c.id || !f.value.trim() || /\r|\n/.test(f.value))
+        return [];
+      const evidence = c.evidence.filter((e) => f.evidenceIds.includes(e.id));
+      if (!evidence.length || new Set(f.evidenceIds).size !== evidence.length) return [];
+      const source = evidence
+        .map((e) => `${e.id} · ${e.source} · 观察于 ${e.observedAt}${e.url ? " · " + e.url : ""}`)
+        .join("；");
+      const ids = evidence
+        .filter((e) => e.text?.includes(f.value) || e.verbatim?.some((v) => v.includes(f.value)))
+        .map((e) => e.id);
+      return ids.length && source.length <= 200
+        ? [{ factId: f.id, value: f.value, source, ids }]
+        : [];
+    }),
+  };
+}

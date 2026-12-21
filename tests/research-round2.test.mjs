@@ -62,3 +62,27 @@ test("PRD-07 case totals exclude duplicate IDs, foreign cases, invalidated and u
   assert.deepEqual(metric(4), { count: 4, rate: null });
   assert.deepEqual(metric(5), { count: 5, rate: 0.8 });
 });
+import { referenceContext } from "../lib/archive/workbench.ts";
+import { archiveTarget, referenceLines, linkSectionInputs } from "../shared/section-references.ts";
+test("PRD-03 only literal confirmed fact, exact source and current authorized scope may link", () => {
+  const c = {
+    ...sample,
+    version: 4,
+    facts: suggestions(sample).map((f) => ({ ...f, id: "a", confirmedBy: "editor" })),
+  };
+  const sections = [{ evidence: ["红茶拿铁"] }];
+  linkSectionInputs(sections, caseToBriefForm(c).campaign);
+  const ref = sections[0].inputReferences[0],
+    context = referenceContext(c);
+  assert.equal(archiveTarget(ref, context).path, "/c/case/research#fact-a");
+  assert.match(referenceLines([ref], context)[0], /本案 v4 · 原文匹配 src/);
+  for (const change of [{ factId: "b" }, { source: "forged" }, { quote: "拿铁" }])
+    assert.equal(archiveTarget({ ...ref, ...change }, context), undefined);
+  for (const scope of [
+    undefined,
+    referenceContext({ ...c, id: "other" }),
+    referenceContext({ ...c, evidence: [] }),
+    referenceContext({ ...c, facts: suggestions(sample) }),
+  ])
+    assert.equal(archiveTarget(ref, scope), undefined);
+});

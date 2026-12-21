@@ -107,7 +107,11 @@ export function sanitizeDocumentFilename(value: string) {
 
 export function buildBriefMarkdown(
   result: ExportBrief,
-  options: { fallbackBrand?: string; generatedAt?: Date } = {},
+  options: {
+    fallbackBrand?: string;
+    generatedAt?: Date;
+    references?: import("../shared/section-references.ts").ReferenceContext;
+  } = {},
 ) {
   const fallbackBrand = options.fallbackBrand || "";
   const title = briefDocumentTitle(result, fallbackBrand);
@@ -187,7 +191,7 @@ export function buildBriefMarkdown(
       lines.push(
         "**生成时输入 · 关键词定位，需核原件**",
         "",
-        ...referenceLines(section.inputReferences).map(
+        ...referenceLines(section.inputReferences, options.references).map(
           (line) =>
             "- " +
             line
@@ -356,7 +360,11 @@ export function markdownToRichHtml(markdown: string) {
 
 export function buildPrintableDocument(
   result: ExportBrief,
-  options: { fallbackBrand?: string; generatedAt?: Date } = {},
+  options: {
+    fallbackBrand?: string;
+    generatedAt?: Date;
+    references?: import("../shared/section-references.ts").ReferenceContext;
+  } = {},
 ) {
   const markdown = buildBriefMarkdown(result, options);
   const title = briefDocumentTitle(result, options.fallbackBrand);

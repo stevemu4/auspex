@@ -1,3 +1,4 @@
+import { referenceContext } from "../../../../../lib/archive/workbench";
 import { AuthScreen } from "../../../../auth-screen";
 import { ReverseBriefApp, type HistoryEntry } from "../../../../reverse-brief-app";
 import { archiveContext } from "../../../../../lib/archive/access";
@@ -48,6 +49,7 @@ export default async function CaseWorkbench({
         version: c.version,
         form: caseToBriefForm(c),
         fingerprint,
+        references: referenceContext(c),
         confirmedCount: c.facts.filter((f) => f.confirmedBy).length,
         refresh: !!q.refresh,
         savedPlan: !!entry,

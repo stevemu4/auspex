@@ -422,6 +422,7 @@ export function ReverseBriefApp({
     version: number;
     form: FormState;
     fingerprint: string;
+    references?: import("../shared/section-references").ReferenceContext;
     confirmedCount: number;
     refresh: boolean;
     savedPlan: boolean;
@@ -451,6 +452,10 @@ export function ReverseBriefApp({
     caseContext?.savedPlan ? { caseId: caseContext.id, title: caseContext.title } : null,
   );
   const [sourceFingerprint, setSourceFingerprint] = useState(caseContext?.fingerprint || "");
+  const references =
+    caseContext && sourceFingerprint === caseContext.fingerprint
+      ? caseContext.references
+      : undefined;
   const [restoredCaseDraft, setRestoredCaseDraft] = useState(false);
   const [refreshConfirm, setRefreshConfirm] = useState(false);
   const accountFormKey = `rbb.form.v3.${scope}`;
@@ -1315,7 +1320,7 @@ export function ReverseBriefApp({
 
   async function copyResult() {
     if (!result) return;
-    const markdown = buildBriefMarkdown(result, { fallbackBrand: form.brand });
+    const markdown = buildBriefMarkdown(result, { fallbackBrand: form.brand, references });
     const richHtml = markdownToRichHtml(markdown);
     let copied = false;
     try {
@@ -1348,7 +1353,7 @@ export function ReverseBriefApp({
 
   function exportMarkdown() {
     if (!result) return;
-    const markdown = buildBriefMarkdown(result, { fallbackBrand: form.brand });
+    const markdown = buildBriefMarkdown(result, { fallbackBrand: form.brand, references });
     const blob = new Blob([markdown], {
       type: "text/markdown;charset=utf-8",
     });
@@ -1370,7 +1375,9 @@ export function ReverseBriefApp({
     }
     printWindow.opener = null;
     printWindow.document.open();
-    printWindow.document.write(buildPrintableDocument(result, { fallbackBrand: form.brand }));
+    printWindow.document.write(
+      buildPrintableDocument(result, { fallbackBrand: form.brand, references }),
+    );
     printWindow.document.close();
     printWindow.focus();
     window.setTimeout(() => printWindow.print(), 250);
@@ -2219,6 +2226,7 @@ export function ReverseBriefApp({
                 )}
                 {status === "done" && result && (
                   <ResultView
+                    references={references}
                     key={currentEntry?.id || `${result.brand}-${result.campaign_name}`}
                     result={result}
                     copyLabel={copyLabel}

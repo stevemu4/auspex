@@ -35,7 +35,7 @@ export function linkSectionInputs(sections: unknown[], message: string) {
     section.inputReferences = [...refs.values()].slice(0, 4);
   }
 }
-export function referenceLines(refs?: SectionReference[]) {
+export function referenceLines(refs?: SectionReference[], context?: ReferenceContext) {
   if (!Array.isArray(refs) || !refs.length) return ["本章未定位到唯一输入段落，依据待核。"];
   return refs
     .filter((r) => r && Number.isInteger(r.line) && typeof r.quote === "string")
@@ -48,6 +48,25 @@ export function referenceLines(refs?: SectionReference[]) {
         " · “" +
         r.quote +
         "”" +
-        (r.source ? " · " + r.source : ""),
+        (r.source ? " · " + r.source : "") +
+        (archiveTarget(r, context) ? " · " + archiveTarget(r, context)!.caption : ""),
     );
+}
+export type ReferenceContext = ReturnType<
+  typeof import("../lib/archive/workbench.ts").referenceContext
+>;
+export function archiveTarget(ref: SectionReference, context?: ReferenceContext) {
+  if (!context || !ref?.factId || !ref.source || typeof ref.quote !== "string") return;
+  const fact = context.facts.find(
+    (f) => f.factId === ref.factId && f.source === ref.source && f.value === ref.quote,
+  );
+  if (!fact) return;
+  return {
+    path:
+      "/c/" +
+      encodeURIComponent(context.caseId) +
+      "/research#fact-" +
+      encodeURIComponent(fact.factId),
+    caption: "本案 v" + context.version + " · 原文匹配 " + fact.ids.join("、"),
+  };
 }

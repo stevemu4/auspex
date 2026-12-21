@@ -1,5 +1,9 @@
 "use client";
-import { referenceLines } from "../../shared/section-references";
+import {
+  referenceLines,
+  archiveTarget,
+  type ReferenceContext,
+} from "../../shared/section-references";
 import { useState, useRef, useEffect } from "react";
 import { CONFIDENCE_LABEL, type BriefResult, type Confidence } from "./types";
 function tierClass(confidence?: Confidence) {
@@ -57,6 +61,7 @@ function Block({
 }
 
 export function ResultView({
+  references,
   result,
   copyLabel,
   onCopy,
@@ -65,6 +70,7 @@ export function ResultView({
   onReset,
 }: {
   result: BriefResult;
+  references?: ReferenceContext;
   copyLabel: string;
   onCopy: () => void;
   onExportPdf: () => void;
@@ -341,6 +347,14 @@ export function ResultView({
                           {text}
                         </p>
                       ))}
+                      {chapter.inputReferences?.map((r, i) => {
+                        const target = archiveTarget(r, references);
+                        return target ? (
+                          <p key={"source" + i}>
+                            <a href={target.path}>{target.caption} · 查看事实及材料 ↗</a>
+                          </p>
+                        ) : null;
+                      })}
                     </details>
                     <div className="section-meta">
                       {!!chapter.evidence?.length && (
