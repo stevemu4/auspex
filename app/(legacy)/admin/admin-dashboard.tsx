@@ -199,13 +199,22 @@ export function AdminDashboard({
                   </div>
                   <small>
                     {storageUsage
-                      ? `仅 company_blob · ${storageUsage.objectCount} 个对象，不含案卷表及图册，磁盘上限未知 · ${formatDate(storageUsage.calculatedAt)} 更新${
+                      ? `仅 company_blob · ${storageUsage.objectCount} 个对象，不含案卷表及图册 · ${formatDate(storageUsage.calculatedAt)} 更新${
                           storageUsage.unavailableCount
                             ? ` · ${storageUsage.unavailableCount} 个待统计`
                             : ""
                         }`
                       : "尚无文件统计"}
                   </small>
+                  {storageUsage && (
+                    <small>
+                      {storageUsage.volume?.state === "measured"
+                        ? `数据卷可用 ${formatStorageBytes(storageUsage.volume.available)} / 总量 ${formatStorageBytes(storageUsage.volume.total)} · 卷由多个服务共享`
+                        : storageUsage.volume?.state === "unavailable"
+                          ? "数据卷读取失败，请检查挂载和权限"
+                          : "数据卷尚未配置或统计，磁盘上限未知"}
+                    </small>
+                  )}
                 </article>
               </section>
 

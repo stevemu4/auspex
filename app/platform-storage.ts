@@ -1,3 +1,4 @@
+import { diskUsage } from "../lib/archive/disk-usage.ts";
 import { counted } from "../lib/archive/telemetry";
 import { readAccountSecurity } from "../shared/account-security";
 import {
@@ -60,6 +61,7 @@ export type StoredUsage = {
 export type StoredStorageUsage = {
   usedBytes: number;
   objectCount: number;
+  volume?: Awaited<ReturnType<typeof diskUsage>>;
   capacityBytes?: number; // Legacy snapshots only. No physical quota inferred.
   unavailableCount: number;
   calculatedAt: string;
@@ -153,6 +155,7 @@ export async function getStoredStorageUsage(): Promise<StoredStorageUsage> {
   const store = getDataStore();
   return {
     ...(await store.contentUsage()),
+    volume: await diskUsage(process.env.AUSPEX_DATA_MOUNT),
     unavailableCount: 0,
     calculatedAt: new Date().toISOString(),
   };
