@@ -410,3 +410,56 @@ test("offline bundle is strictly aggregate-only and its gzip import reconciles",
   );
   assert.throws(() => verifyAggregate({ ...file, summary: { ...file.summary, days: 2 } }));
 });
+test("QA-03 partial correction, explicit replacement, race and failed publication", async () => {
+  const { previewReplacement } = await import("../lib/uplift/sales-store.ts");
+  const s = new MemoryStore(),
+    d = "2025-03-01",
+    u = "fixture";
+  const stage = async (id, rows) => {
+    const m = pack("2025-03", rows);
+    await stageMonth(s, u, id, m);
+    return summary([m]);
+  };
+  const base = await commitImport(
+    s,
+    u,
+    "a",
+    0,
+    await stage("a", [day(0, d), day(1, d), day(1, "2025-03-02")]),
+  );
+  const patch = await stage("b", [day(0, d, 270000)]);
+  await stage("c", [day(0, d, 280000)]);
+  const race = await Promise.allSettled(
+    ["b", "c"].map((id, i) =>
+      commitImport(s, u, id, 1, {
+        ...patch,
+        total: 270000 + i * 10000,
+        channelTotal: 270000 + i * 10000,
+        biTotal: 270000 + i * 10000,
+      }),
+    ),
+  );
+  assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+  assert.match(race.find((r) => r.status === "rejected").reason.message, /VERSION_CONFLICT/);
+  const rec = await head(s, u);
+  const rows = await readScores(s, u, rec);
+  assert.equal(rows.length, 3);
+  assert.equal(rows.filter((r) => r.key === "合成店1" && r.sales === 250000).length, 2);
+  const fresh = await stage("d", [day(0, d, 270000)]);
+  const removed = await previewReplacement(s, u, "d", 2, fresh);
+  assert.deepEqual(removed, [{ date: d, key: "合成店1" }]);
+  await assert.rejects(commitImport(s, u, "d", 2, fresh, "replace", []), /核对/);
+  const put = s.put.bind(s);
+  s.put = async () => {
+    throw Error("disk");
+  };
+  await assert.rejects(commitImport(s, u, "d", 2, fresh, "replace", removed), /disk/);
+  assert.equal((await head(s, u)).version, 2);
+  s.put = put;
+  const final = await commitImport(s, u, "d", 2, fresh, "replace", removed);
+  assert.deepEqual(
+    (await readScores(s, u, final)).map((r) => r.sales),
+    [270000, 250000],
+  );
+  assert.equal((await readScores(s, u, base)).length, 3);
+});

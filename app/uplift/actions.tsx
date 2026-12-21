@@ -93,7 +93,7 @@ export function ImportSales({ version }: { version: number }) {
       setNotice(message(e));
     }
   }
-  async function upload() {
+  async function upload(replace = false) {
     if (!parsed || busy) return;
     setBusy(true);
     try {
@@ -101,9 +101,31 @@ export function ImportSales({ version }: { version: number }) {
         setNotice("正在保存 " + m.month + " 的门店日汇总…");
         await post("/api/uplift/import", { action: "stage", id: attempt.current, month: m }, true);
       }
+      let confirmed;
+      if (replace) {
+        const { removed } = await post("/api/uplift/import", {
+          action: "previewReplacement",
+          id: attempt.current,
+          version,
+          summary: parsed.summary,
+        });
+        setNotice("整批替换尚未提交。取消后可继续按门店补报。");
+        if (
+          !window.confirm(
+            "仅替换所传月份内指定日期范围。以下 " +
+              removed.length +
+              " 个门店日将从当前版移除，历史版仍保留。确认整批替换？\n" +
+              removed.map((r: { date: string; key: string }) => r.date + " · " + r.key).join("\n"),
+          )
+        )
+          return;
+        confirmed = removed;
+      }
       setNotice("正在计算同店基准和异常日…");
       const out = await post("/api/uplift/import", {
         action: "commit",
+        mode: replace ? "replace" : "merge",
+        confirmed,
         id: attempt.current,
         version,
         summary: parsed.summary,
@@ -168,11 +190,16 @@ export function ImportSales({ version }: { version: number }) {
             {parsed.summary.biTotal !== null
               ? "门店、渠道与 BI 总表三方一致。"
               : "门店与渠道合计一致；此次未选 BI 总表。"}{" "}
-            同期日数据将生成新版本。
+            默认按门店和日期补报，保留其余记录。
           </p>
-          <button disabled={busy} onClick={upload}>
-            确认写入私人增量台
-          </button>
+          <button disabled={busy} onClick={() => upload()}>
+            确认补报
+          </button>{" "}
+          {version > 0 && (
+            <button disabled={busy} onClick={() => upload(true)}>
+              核对整批替换范围
+            </button>
+          )}
         </div>
       )}
       <p role="status">{notice}</p>

@@ -46,6 +46,8 @@ export type Receipt = {
   summary: ImportSummary;
   salesHash: string;
   parts: Part[];
+  mode?: "merge" | "replace";
+  removedDays?: number;
   derived: Record<string, string>;
 };
 export const head = (s: ObjectStore, id: string) => latest<Receipt>(s, rootFor(id) + "imports/");
@@ -129,17 +131,60 @@ function rejoin(d: Daily, m: Metrics): Scored {
 }
 const rawMonth = (s: ObjectStore, root: string, p: Part) =>
   blobRead<Month>(s, root + "sales/" + p.month + "/", p.file);
-export async function commitImport(
+type Removal = Pick<Daily, "key" | "date">;
+export async function previewReplacement(
   s: ObjectStore,
   user: string,
   id: string,
   expected: number,
   summary: ImportSummary,
 ) {
+  const removed: Removal[] = [];
+  await prepareImport(s, user, id, expected, summary, removed);
+  return removed;
+}
+export async function commitImport(
+  s: ObjectStore,
+  user: string,
+  id: string,
+  expected: number,
+  summary: ImportSummary,
+  mode: "merge" | "replace" = "merge",
+  confirmed?: Removal[],
+) {
+  check(mode === "merge" || mode === "replace", "未知导入模式");
+  const receipt = await prepareImport(
+    s,
+    user,
+    id,
+    expected,
+    summary,
+    mode === "replace" ? [] : undefined,
+    confirmed,
+    true,
+  );
+  check(receipt, "未生成导入回执");
+  return receipt;
+}
+async function prepareImport(
+  s: ObjectStore,
+  user: string,
+  id: string,
+  expected: number,
+  summary: ImportSummary,
+  removed?: Removal[],
+  confirmed?: Removal[],
+  publish = false,
+) {
   safeId(id);
   const root = rootFor(user),
     previous = await head(s, user);
-  if (previous?.id === id) return previous;
+  const mode = removed ? "replace" : "merge";
+  if (previous?.id === id) {
+    if (!publish || (previous.mode ?? "merge") !== mode || previous.version !== expected + 1)
+      throw Error("VERSION_CONFLICT");
+    return previous;
+  }
   if (!Number.isSafeInteger(expected) || expected < 0 || expected !== (previous?.version ?? 0))
     throw Error("VERSION_CONFLICT");
   check(
@@ -175,11 +220,17 @@ export async function commitImport(
     const src = await rawMonth(s, root, p);
     for (const r of src.rows) shops.add(src.stores[r[0]].key);
     const old = parts.get(month);
-    if (old && (old.first < summary.start || old.last > summary.end)) {
-      const keep = unpack(await rawMonth(s, root, old)).filter(
-        (r) => r.date < summary.start || r.date > summary.end,
-      );
-      const merged = pack(month, [...keep, ...unpack(src)]);
+    if (old) {
+      const incoming = unpack(src);
+      const keys = new Set(incoming.map((r) => r.date + r.key));
+      const keep = unpack(await rawMonth(s, root, old)).filter(({ date, key }) => {
+        if (keys.has(date + key)) return false;
+        if (!removed || date < summary.start || date > summary.end) return true;
+        removed.push({ date, key });
+        return false;
+      });
+      if (!publish) continue;
+      const merged = pack(month, [...keep, ...incoming]);
       parts.set(month, {
         ...validateMonth(merged),
         file: await blobWrite(s, root + "sales/" + month + "/", merged),
@@ -194,6 +245,9 @@ export async function commitImport(
       shops.size === summary.stores,
     "门店数、行数或营业额与回执不一致",
   );
+  if (!publish) return null;
+  if (removed)
+    check(JSON.stringify(confirmed) === JSON.stringify(removed), "请先核对将移除的门店日明细");
   const sorted = [...parts.values()].sort((a, b) => a.month.localeCompare(b.month));
   const salesHash = hash(algorithmVersion + JSON.stringify(sorted.map((p) => [p.month, p.file])));
   const all = (await Promise.all(sorted.map((p) => rawMonth(s, root, p)))).flatMap(unpack);
@@ -208,6 +262,8 @@ export async function commitImport(
   const receipt: Receipt = {
     id,
     version: expected + 1,
+    mode,
+    removedDays: removed?.length ?? 0,
     at: new Date().toISOString(),
     summary: {
       start: summary.start,
@@ -229,7 +285,7 @@ export async function commitImport(
     await s.put(key, receipt, true);
   } catch (e) {
     const winner = await s.get<Receipt>(key);
-    if (winner?.id === id) return winner;
+    if (winner?.id === id && winner.mode === mode && winner.salesHash === salesHash) return winner;
     if (winner) throw Error("VERSION_CONFLICT");
     throw e;
   }

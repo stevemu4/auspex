@@ -1,7 +1,13 @@
 import { gunzipSync } from "node:zlib";
 import { archiveContext, failure, json, sameOrigin } from "../../../../lib/archive/access";
 import { requirePrivateRoomOwner } from "../../../../lib/archive/private-rooms";
-import { head, readScores, stageMonth, commitImport } from "../../../../lib/uplift/sales-store";
+import {
+  head,
+  readScores,
+  stageMonth,
+  previewReplacement,
+  commitImport,
+} from "../../../../lib/uplift/sales-store";
 import { freeze, saveNote } from "../../../../lib/uplift/operations";
 import { registry, projectStats } from "../../../../lib/uplift/campaign-model";
 import { salesIndex } from "../../../../lib/uplift/yoy";
@@ -86,8 +92,26 @@ export async function POST(request: Request, { params }: Params) {
       case "import":
         if (body.action === "stage")
           return json({ part: await stageMonth(ctx.store, ctx.user.id, body.id, body.month) });
+        if (body.action === "previewReplacement")
+          return json({
+            removed: await previewReplacement(
+              ctx.store,
+              ctx.user.id,
+              body.id,
+              body.version,
+              body.summary,
+            ),
+          });
         if (body.action === "commit") {
-          const r = await commitImport(ctx.store, ctx.user.id, body.id, body.version, body.summary);
+          const r = await commitImport(
+            ctx.store,
+            ctx.user.id,
+            body.id,
+            body.version,
+            body.summary,
+            body.mode,
+            body.confirmed,
+          );
           return json({ version: r.version, summary: r.summary });
         }
         throw Error("INVALID_FIELDS");
