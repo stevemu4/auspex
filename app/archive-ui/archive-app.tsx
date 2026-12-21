@@ -255,19 +255,27 @@ function ArchiveContent({
       setSavingSelection(false);
     }
   };
-  const reverseId = useRef<string | null>(null);
+  const [reverseFallback] = useState(() => new Map<string, string>());
+  const [editor, setEditor] = useState<{
+    id: string;
+    action: "facts" | "verdict";
+    text: string;
+    verdict?: string;
+    version: number;
+  } | null>(null);
+
   const change = async (action: string, body: Record<string, unknown>) => {
     if (!detail || !canEdit) return;
     const retryKey = `auspex-reverse-attempt:${viewer.email || viewer.displayName}:${detail.id}`;
     let requestId = crypto.randomUUID();
     if (action === "reverse") {
       try {
-        requestId = sessionStorage.getItem(retryKey) || reverseId.current || requestId;
-        reverseId.current = requestId;
+        requestId = sessionStorage.getItem(retryKey) || reverseFallback.get(retryKey) || requestId;
+        reverseFallback.set(retryKey, requestId);
         sessionStorage.setItem(retryKey, requestId);
       } catch {
-        requestId = reverseId.current ?? requestId;
-        reverseId.current = requestId;
+        requestId = reverseFallback.get(retryKey) ?? requestId;
+        reverseFallback.set(retryKey, requestId);
       }
     }
     setBusy(true);
@@ -279,13 +287,14 @@ function ArchiveContent({
         requestId,
       });
       setDetail(saved);
+      if (action === editor?.action) setEditor(null);
       setIndex((old) => ({
         ...old,
         cases: old.cases.map((row) => (row.id === saved.id ? summary(saved) : row)),
       }));
       if (action === "reverse") {
         try {
-          reverseId.current = null;
+          reverseFallback.delete(retryKey);
           sessionStorage.removeItem(retryKey);
         } catch {}
       }
@@ -297,7 +306,7 @@ function ArchiveContent({
             window.confirm("费用与结果待核。结束本次重试？下次手动生成会使用新额度。")))
       ) {
         try {
-          reverseId.current = null;
+          reverseFallback.delete(retryKey);
           sessionStorage.removeItem(retryKey);
         } catch {}
       }
@@ -306,6 +315,58 @@ function ArchiveContent({
       setBusy(false);
     }
   };
+  function editPanel(id: string, action: "facts" | "verdict", sources: string[]) {
+    if (!editor || editor.action !== action || editor.id !== id || !detail || !canEdit) return null;
+    const fact = action === "facts";
+    return (
+      <section className={s.inlineEditor}>
+        {detail.evidence
+          .filter((e) => sources.includes(e.id))
+          .map((e) => (
+            <details open key={e.id}>
+              <summary>
+                {e.source} · {e.observedAt}
+              </summary>
+              <p>{e.text || e.verbatim.join("\n") || "请打开原始材料核对"}</p>
+              <button className={s.textbtn} onClick={() => setLightbox(e)}>
+                打开材料
+              </button>
+            </details>
+          ))}
+        <label>
+          {fact ? "编辑事实 · 保存后需重新确认" : "回验依据 · " + editor.verdict}
+          <textarea
+            rows={4}
+            maxLength={2000}
+            value={editor.text}
+            onChange={(event) => setEditor({ ...editor, text: event.target.value })}
+          />
+        </label>
+        {editor.version !== detail.version && (
+          <p role="alert">案卷已更新，请复制草稿，重新核对后再编辑。</p>
+        )}
+        <div className={s.actions}>
+          <button
+            className={s.btn}
+            disabled={busy || editor.version !== detail.version || (fact && !editor.text.trim())}
+            onClick={() =>
+              change(
+                action,
+                fact
+                  ? { action: "edit", factId: id, value: editor.text }
+                  : { inferenceId: id, verdict: editor.verdict, note: editor.text },
+              )
+            }
+          >
+            保存{fact ? "修改" : "回验"}
+          </button>
+          <button className={s.textbtn} disabled={busy} onClick={() => setEditor(null)}>
+            取消
+          </button>
+        </div>
+      </section>
+    );
+  }
   const brand = index.brands.find((b) => b.id === path.split("/")[2]);
   const monthKeys = recentMonths();
   const filtered = index.cases.filter((c) => type === "全部" || c.type === type);
@@ -608,11 +669,12 @@ function ArchiveContent({
                     ) : null;
                   })}
                 </div>
+                {editPanel(f.id, "facts", f.evidenceIds)}
                 {canEdit && (
                   <div className={s.factActions}>
                     {!f.confirmedBy && (
                       <button
-                        disabled={busy}
+                        disabled={busy || !!editor}
                         className={cn("btn", "ghost", "small")}
                         onClick={() => change("facts", { action: "confirm", factId: f.id })}
                       >
@@ -621,22 +683,21 @@ function ArchiveContent({
                     )}
                     <button
                       className={s.textbtn}
-                      disabled={busy}
-                      onClick={() => {
-                        const value = prompt("编辑事实；保存后需要重新确认", f.value);
-                        if (value?.trim() && value !== f.value)
-                          change("facts", {
-                            action: "edit",
-                            factId: f.id,
-                            value,
-                          });
-                      }}
+                      disabled={busy || !!editor}
+                      onClick={() =>
+                        setEditor({
+                          action: "facts",
+                          id: f.id,
+                          text: f.value,
+                          version: detail.version,
+                        })
+                      }
                     >
                       编辑
                     </button>
                     <button
                       className={s.textbtn}
-                      disabled={busy}
+                      disabled={busy || !!editor}
                       onClick={() => {
                         const affected = detail.runs
                           .flatMap((r) => r.inferences)
@@ -675,6 +736,7 @@ function ArchiveContent({
             </h2>
             {detail.runs.length > 1 && (
               <select
+                disabled={!!editor}
                 aria-label="反推版本"
                 value={runIndex < 0 ? detail.runs.length - 1 : runIndex}
                 onChange={(e) => setRunIndex(Number(e.target.value))}
@@ -713,21 +775,23 @@ function ArchiveContent({
                   <div className={s.verdict}>
                     {["证实", "证伪", "无从得知"].map((v) => (
                       <button
-                        disabled={busy}
+                        disabled={
+                          busy || (!!editor && (editor.id !== i.id || editor.action !== "verdict"))
+                        }
                         key={v}
                         aria-pressed={i.verdict === v}
-                        onClick={() => {
-                          const note = prompt(
-                            "回验依据或说明（建议附可核验来源）",
-                            i.verdictNote || "",
-                          );
-                          if (note !== null)
-                            change("verdict", {
-                              inferenceId: i.id,
-                              verdict: v,
-                              note,
-                            });
-                        }}
+                        onClick={() =>
+                          setEditor({
+                            action: "verdict",
+                            id: i.id,
+                            verdict: v,
+                            text:
+                              editor?.action === "verdict" && editor.id === i.id
+                                ? editor.text
+                                : i.verdictNote || "",
+                            version: detail.version,
+                          })
+                        }
                       >
                         {v}
                       </button>
@@ -735,6 +799,11 @@ function ArchiveContent({
                   </div>
                 ) : (
                   <p className={s.muted}>回验：{i.verdict || "待回验"}</p>
+                )}
+                {editPanel(
+                  i.id,
+                  "verdict",
+                  run.input.filter((f) => i.factIds.includes(f.id)).flatMap((f) => f.evidenceIds),
                 )}
                 {run.input
                   .filter((f) => i.factIds.includes(f.id))

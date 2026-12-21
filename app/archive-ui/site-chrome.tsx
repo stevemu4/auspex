@@ -150,7 +150,7 @@ export function SiteHeader({
     ["/merch", "周边策划室"],
     ["/opportunities", "机会情报台"],
     ["/uplift", "门店增量台"],
-    ["/ask", "问询"],
+    ["/ask", "检索案卷"],
     ["/workbench", "分析方案"],
     ["/plans", "方案历史"],
   ];

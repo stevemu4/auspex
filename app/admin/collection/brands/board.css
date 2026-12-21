@@ -1280,3 +1280,9 @@
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 500px) {
+  .xb .panel-title:has(+ .daily-grid) {
+    flex-direction: column;
+    gap: 3px;
+  }
+}
