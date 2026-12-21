@@ -412,7 +412,7 @@ export async function importItem(
         ["周边", p.merch],
         ["联名对象", p.ip],
         ["杯材／包装", p.packaging],
-        ["传播与渠道", p.scope],
+        ["适用地区", p.scope],
       ] as const
     ).flatMap(([key, raw]) => {
       const value = raw?.trim();

@@ -19,3 +19,4 @@
 - feat(archive): D11 restore search context and surface mobile comparison　条件随详情往返，可从命中行选卷。保留后台登录前路径及查询，保留权限检查。
 - fix(trends): AR-09 UI-08 show actual scheduling limits and consistent units　不调总额及新帖预留，说明回采边界。趋势读数随指数与原值切换。
 - fix(ui): D12 D13 guard stale imports and repair mobile feedback　修复异步竞态、普通预览工具、登录提示和重试入口，优化小屏信息、按钮对比度与待核标识。Mac 客户端另验。
+- fix(collection): keep geographic scope separate from distribution channels　全量回归发现地区字段被渠道去重，已按适用地区归类。复验详情与 Excel 往返。

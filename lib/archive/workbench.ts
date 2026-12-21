@@ -38,6 +38,7 @@ const fields: Record<string, string> = {
   核心产品: "campaign",
   "杯材／包装": "visual",
   传播与渠道: "channels",
+  适用地区: "channels",
   机制: "mechanism",
   门槛: "mechanism",
   开始日期: "timeline",
