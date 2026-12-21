@@ -1,3 +1,4 @@
+import { planModel } from "../../../shared/plan-config.ts";
 import { fetchMeteredJson, type ProviderLedgerStore } from "../../../shared/provider-metering.ts";
 import { checkUrl } from "../../../lib/archive/safe-fetch.ts";
 import { fetchPublicAsset } from "../../../lib/image-pipeline/public-asset.ts";
@@ -267,7 +268,7 @@ export async function searchResearchWeb(
     {
       provider: "deepseek",
       endpoint,
-      model: process.env.RBB_MODEL || "deepseek-v4-pro",
+      model: planModel(process.env),
       startedAt: Date.now(),
       requestKey: `research:${crypto.randomUUID()}`,
       attribution: { kind: "account", accountId, operation: "research" },

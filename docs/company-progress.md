@@ -29,3 +29,4 @@
 - fix(export): 02-T5 retain legacy campaign end dates and link authorized case titles　浏览器读回发现无阶段记录的跨月活动显示日期待核。补齐日期区间，标题链接仅指向当前站点的案卷。
 - fix(quota): BE-03 atomically reserve company slots with legacy replay　公司库按命名空间和门店外的归档用户日限额进行原子占位，保留历史与退款语义。36 项通过，PGlite 85 次申请验证上限，维护期开关覆盖。
 - fix(ingest): AR-10 claim comment batches durably before classification　双模块竞争、丢回执、持久化重试和不确定计费均通过。无结果的意图需人工对账，禁止自动重扣。
+- fix(plans): BE-12 BE-13 share model selection and require separate company signing　模拟签发、验票、模型管道通过。上线前双方须配置独立签名并待旧票过期，未操作线上密钥。

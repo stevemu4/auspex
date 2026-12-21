@@ -1,3 +1,4 @@
+import { planModel, planSigningSecret } from "../../shared/plan-config.ts";
 import { linkSectionInputs } from "../../shared/section-references.ts";
 import { BRIEF_CORE_PROMPT, BRIEF_SYSTEM_PROMPT } from "../../shared/brief-prompt.ts";
 import { hashPlanInput, verifyPlanAgentTicket } from "../../shared/agent-ticket.ts";
@@ -81,10 +82,6 @@ function headerValue(
 function bearerToken(headers: Headers | Record<string, string | string[] | undefined> | undefined) {
   const authorization = headerValue(headers, "authorization");
   return authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : "";
-}
-
-function agentSecret(env: Record<string, string | undefined>) {
-  return env.RBB_AGENT_SECRET?.trim() || env.RBB_KEY?.trim() || "";
 }
 
 function upstreamEndpoint(env: Record<string, string | undefined>) {
@@ -217,7 +214,7 @@ async function callModel({
 }) {
   const key = context.env.RBB_KEY?.trim();
   if (!key) throw new Error("MODEL_NOT_CONFIGURED");
-  const model = context.env.RBB_MODEL?.trim() || "deepseek-v4-pro";
+  const model = planModel(context.env);
   const startedAt = Date.now();
   const abort = combinedSignal(context.request.signal);
 
@@ -419,7 +416,7 @@ export async function onRequest(context: AgentContext) {
   const conversationId = context.conversation_id || "";
   const ticket = await verifyPlanAgentTicket(
     bearerToken(context.request.headers),
-    agentSecret(context.env),
+    planSigningSecret(context.env),
   );
 
   if (!ticket) {

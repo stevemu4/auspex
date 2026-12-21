@@ -1,3 +1,4 @@
+import { planModel } from "../../shared/plan-config.ts";
 import { gateAccountCharge } from "../../shared/spend-budget.ts";
 import { releaseStoredUsage, reserveStoredUsage } from "../platform-storage";
 import { fetchMeteredJson, type CallAttribution } from "../../shared/provider-metering.ts";
@@ -8,7 +9,7 @@ type ModelMessage = {
 };
 
 const DEFAULT_UPSTREAM = "https://api.deepseek.com/v1";
-export const fixedModelName = () => process.env.RBB_MODEL?.trim() || "deepseek-v4-pro";
+export const fixedModelName = () => planModel(process.env);
 const REQUEST_TIMEOUT_MS = 105_000;
 
 function fixedEndpoint() {

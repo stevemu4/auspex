@@ -1,3 +1,4 @@
+import { planModel } from "../../../shared/plan-config.ts";
 import { readAccountSecurity } from "../../../shared/account-security";
 import { atomicBlobStore } from "../../../shared/atomic-blob-store";
 import { AdminDashboard } from "./admin-dashboard";
@@ -103,7 +104,7 @@ export default async function AdminPage() {
       ]}
       budget={settings?.dailySpendCapCny ?? null}
       gateEnabled={spendEnabled()}
-      model={process.env.RBB_MODEL?.trim() || "deepseek-v4-pro"}
+      model={planModel(process.env)}
     />
   );
 }

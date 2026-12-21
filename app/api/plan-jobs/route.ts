@@ -1,3 +1,4 @@
+import { planSigningSecret } from "../../../shared/plan-config.ts";
 import {
   createPaidPlanJob,
   planDataStore,
@@ -31,16 +32,12 @@ type UpdateJobBody = {
   status?: unknown;
 };
 
-function agentSecret() {
-  return process.env.RBB_AGENT_SECRET?.trim() || process.env.RBB_KEY?.trim() || "";
-}
-
 function randomId(prefix: "job_" | "plan_") {
   return `${prefix}${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
 }
 
 async function issueTicket(job: StoredPlanJob) {
-  const secret = agentSecret();
+  const secret = planSigningSecret(process.env);
   if (!secret) throw new Error("PLAN_AGENT_NOT_CONFIGURED");
   const payload: PlanAgentTicket = {
     version: 1,
@@ -70,6 +67,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "请先登录 AUSPEX" }, { status: 401 });
   }
 
+  if (!planSigningSecret(process.env))
+    return NextResponse.json({ error: "方案签名未配置，请联系管理员" }, { status: 503 });
   let body: CreateJobBody;
   try {
     body = (await request.json()) as CreateJobBody;
