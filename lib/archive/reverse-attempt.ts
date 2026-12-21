@@ -1,4 +1,10 @@
-import { checkQuotes, type CaseRecord, type Inference, type Run } from "./domain.ts";
+import {
+  checkQuotes,
+  gradeNewInference,
+  type CaseRecord,
+  type Inference,
+  type Run,
+} from "./domain.ts";
 import type { BlobCaseRepository } from "./repository.ts";
 
 type Attempt = {
@@ -64,7 +70,11 @@ export async function recoverableReverse<Q extends { allowed: boolean; reason?: 
     }
     let run: Run;
     try {
-      const inferences = await dependencies.generate(snapshot);
+      const inferences = gradeNewInference(
+        await dependencies.generate(snapshot),
+        snapshot.facts,
+        snapshot.evidence,
+      );
       run = {
         id: requestId,
         createdAt: new Date().toISOString(),

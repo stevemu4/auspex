@@ -444,6 +444,7 @@ export function gradeNewInference(
   return checkQuotes(rows, facts, evidence).map((row) => {
     if (row.tier !== 1) return row;
     const sources = new Set<string>();
+    const grounded = new Set<string>();
     for (const q of row.quoteChecks) {
       const fact = facts.find((f) => f.id === q.factId);
       for (const e of evidence) {
@@ -452,9 +453,10 @@ export function gradeNewInference(
           !e.verbatim.some((t) => normalize(t).includes(normalize(q.quote)))
         )
           continue;
+        grounded.add(q.factId);
         sources.add(e.xhs?.account || e.url?.split(/[?#]/)[0] || e.sha256 || e.id);
       }
     }
-    return new Set(row.factIds).size < 2 || sources.size < 2 ? { ...row, tier: 2 } : row;
+    return grounded.size < 2 || sources.size < 2 ? { ...row, tier: 2 } : row;
   });
 }

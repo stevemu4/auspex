@@ -380,3 +380,23 @@ test("new-day source discovery is not blocked by yesterday and carries the share
     assert.equal((await state.read("runs/" + today.id)).searches, 1);
     assert.ok(observed.some((x) => x.date === oldDate && x.status === "partial"));
   }));
+test("PRD-02 imported candidates require source text and explicit confirmation", () =>
+  setup(async ({ repo }) => {
+    const { caseToBriefForm } = await import("../lib/archive/workbench.ts");
+    const c = await importItem(
+      repo,
+      "owner",
+      item(),
+      { ...proposal(), mechanic: "完全没有提到的优惠" },
+      "human",
+    );
+    const product = c.facts.find((f) => f.key === "产品");
+    assert.ok(product);
+    assert.deepEqual(product.evidenceIds, [c.evidence[0].id]);
+    assert.ok(!c.facts.some((f) => f.key === "机制"));
+    assert.deepEqual(Object.keys(caseToBriefForm(c)), ["brand", "project"]);
+    product.confirmedBy = "editor";
+    const form = caseToBriefForm(c);
+    assert.match(form.campaign, /原文：.*桂花新品/);
+    assert.ok(form.campaign.includes(c.evidence[0].observedAt));
+  }));

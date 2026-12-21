@@ -404,7 +404,37 @@ export async function importItem(
     version: 0,
     requestId: "",
     evidence: [evidence],
-    facts: [],
+    // Only propose literal passages from the actual source. A collector cannot confirm a fact.
+    facts: (
+      [
+        ["产品", p.product],
+        ["机制", p.mechanic],
+        ["周边", p.merch],
+        ["联名对象", p.ip],
+        ["杯材／包装", p.packaging],
+        ["传播与渠道", p.scope],
+      ] as const
+    ).flatMap(([key, raw]) => {
+      const value = raw?.trim();
+      if (
+        !value ||
+        value.length < 2 ||
+        value.length > 500 ||
+        !evidence.text?.includes(value) ||
+        /^(来源未明确|无|不详|未知|待核)$/.test(value)
+      )
+        return [];
+      return [
+        {
+          id: "candidate-" + digest(evId + "|" + key + "|" + value).slice(0, 24),
+          caseId: id,
+          key,
+          value,
+          evidenceIds: [evId],
+          confidence: "low" as const,
+        },
+      ];
+    }),
     runs: [],
     signal: { reportPublished: false },
     material: [

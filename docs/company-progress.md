@@ -14,3 +14,4 @@
 - feat(evidence): D09 显示原始引用、回看版本依据与有效样本量　PRD-04/05/07 BE-11，新增五问单一事实或单一匹配来源最高为推测。archive 与 workbench 23 项及 tsc 通过。不同链接仍需人工核对转载。
 - perf(company): D10 管理页按权限范围分页，复用未变更图片索引与看板　AR-01/02/04 BE-03 FE-09。PGlite 7 分区与 3 页位置对照，合计 110 项回归及 tsc 通过。引擎调度仍读全量。
 - fix(archive): D02 resolve registered cabinet aliases across entry points　按登记名称和配置别名解析，歧义拒绝，不迁旧库。修正缺失机制与门槛的重放差异。归档、采集及类型检查通过。
+- fix(research): D09 propose source-backed facts and cap grades at persistence　新采集案仅按原文生成待核候选，工作台保留确认门槛和摘录。历史案不批量写入。

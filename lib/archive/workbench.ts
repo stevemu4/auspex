@@ -62,7 +62,14 @@ export function caseToBriefForm(
       .filter((e) => f.evidenceIds.includes(e.id))
       .map((e) => `${e.id} · ${e.source} · 观察于 ${e.observedAt}${e.url ? " · " + e.url : ""}`)
       .join("；");
-    const line = `[事实 ${f.id}] ${f.key}：${f.value}\n来源：${sources || "未记录来源，需补证"}`;
+    const excerpt = c.evidence
+      .filter((e) => f.evidenceIds.includes(e.id))
+      .map(
+        (e) =>
+          e.verbatim.find((v) => v.includes(f.value)) || (e.text?.includes(f.value) ? f.value : ""),
+      )
+      .find(Boolean);
+    const line = `[事实 ${f.id}] ${f.key}：${f.value}\n来源：${sources || "未记录来源，需补证"}${excerpt ? "\n原文：" + excerpt.slice(0, 500) : ""}`;
     form[key] = [form[key], line].filter(Boolean).join("\n\n");
   }
   return form;
