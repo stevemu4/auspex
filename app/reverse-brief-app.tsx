@@ -264,7 +264,12 @@ async function requestCloudHistory(method: "GET" | "POST" | "DELETE", body?: unk
     error?: string;
   };
   if (!response.ok) throw new Error(payload.error || "云端历史暂不可用");
-  return Array.isArray(payload.history) ? uniqueHistory(payload.history) : [];
+  if (
+    !Array.isArray(payload.history) ||
+    payload.history.some((e) => !e || typeof e.id !== "string" || typeof e.createdAt !== "string")
+  )
+    throw Error("历史响应不完整，请重试同步");
+  return uniqueHistory(payload.history);
 }
 
 function formatHistoryDate(value: string) {
@@ -453,7 +458,15 @@ export function ReverseBriefApp({
   const accountHistoryKey = `rbb.history.v2.${viewer.id}`;
   const accountPendingKey = `rbb.history.pending.v2.${viewer.id}`;
   const [offlineEntry, setOfflineEntry] = useState<HistoryEntry | null>(null);
+  const historyRequest = useRef(0);
   const queue = () => historyQueue(window.localStorage, accountPendingKey);
+  function pendingHistory() {
+    try {
+      return queue().list();
+    } catch {
+      return [];
+    }
+  }
   function acceptHistory(cloud: HistoryEntry[], sent: HistoryEntry[], deleted?: string) {
     const received = new Set(cloud.map((e) => e.id));
     const acknowledged = new Set(sent.filter((e) => received.has(e.id)).map((e) => e.id));
@@ -558,9 +571,7 @@ export function ReverseBriefApp({
 
   useEffect(() => {
     const canClaimLegacyState =
-      !caseContext &&
-      !initialEntry &&
-      window.localStorage.getItem(LEGACY_STATE_CLAIMED_KEY) !== "1";
+      !caseContext && !initialEntry && readStored<number>(LEGACY_STATE_CLAIMED_KEY, 0) !== 1;
     const accountForm = readStored<FormState>(accountFormKey, EMPTY_FORM);
     const accountResult = readStored<BriefResult | null>(accountResultKey, null);
     const storedResearch =
@@ -599,7 +610,7 @@ export function ReverseBriefApp({
         storedResearchIdentity.brand.trim() !== storedForm.brand.trim() ||
         storedResearchIdentity.project.trim() !== storedForm.project.trim());
     const legacyHistory =
-      window.localStorage.getItem(LEGACY_HISTORY_CLAIMED_KEY) === "1"
+      readStored<number>(LEGACY_HISTORY_CLAIMED_KEY, 0) === 1
         ? []
         : readStored<HistoryEntry[]>(HISTORY_KEY, []);
     // Hydrate the account-isolated draft after the browser storage becomes available.
@@ -634,7 +645,7 @@ export function ReverseBriefApp({
     const localHistory = uniqueHistory([
       ...(Array.isArray(storedHistory) ? storedHistory : []),
       ...(Array.isArray(legacyHistory) ? legacyHistory : []),
-      ...queue().list(),
+      ...pendingHistory(),
     ]);
     setHistory(localHistory);
     if (
@@ -660,7 +671,7 @@ export function ReverseBriefApp({
     }
     saveStored(accountFormKey, storedForm);
     saveStored(accountResultKey, storedResult);
-    if (!caseContext && !initialEntry) window.localStorage.setItem(LEGACY_STATE_CLAIMED_KEY, "1");
+    if (!caseContext && !initialEntry) saveStored(LEGACY_STATE_CLAIMED_KEY, 1);
     void syncHistory(localHistory);
     // Loading stored state once after hydration is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -890,19 +901,21 @@ export function ReverseBriefApp({
 
   async function syncHistory(localHistory = history) {
     setHistorySync("syncing");
-    const pending = queue().list();
-    const hasMigrated = window.localStorage.getItem(accountMigratedKey) === "1";
-    const toUpload = uniqueHistory(hasMigrated ? pending : [...localHistory, ...pending]);
-
+    const request = ++historyRequest.current;
     try {
+      const pending = queue().list();
+      const hasMigrated = window.localStorage.getItem(accountMigratedKey) === "1";
+      const toUpload = uniqueHistory(hasMigrated ? pending : [...localHistory, ...pending]);
+
       const cloudHistory = toUpload.length
         ? await requestCloudHistory("POST", { entries: toUpload })
         : await requestCloudHistory("GET");
+      if (request !== historyRequest.current) return;
       acceptHistory(cloudHistory, toUpload);
       window.localStorage.setItem(accountMigratedKey, "1");
       window.localStorage.setItem(LEGACY_HISTORY_CLAIMED_KEY, "1");
     } catch {
-      setHistorySync("failed");
+      if (request === historyRequest.current) setHistorySync("failed");
     }
   }
 
@@ -925,7 +938,8 @@ export function ReverseBriefApp({
     saveStored(accountEntryKey, entry);
     setArchiveLink(null);
     const optimistic = uniqueHistory([entry, ...history]);
-    const pending = uniqueHistory([entry, ...queue().list()]);
+    const pending = uniqueHistory([entry, ...pendingHistory()]);
+    const request = ++historyRequest.current;
     setHistory(optimistic);
     setHistorySync("syncing");
     saveStored(accountHistoryKey, optimistic);
@@ -937,9 +951,8 @@ export function ReverseBriefApp({
 
     try {
       const cloudHistory = await requestCloudHistory("POST", { entries: pending });
-      acceptHistory(cloudHistory, pending);
+      if (request === historyRequest.current) acceptHistory(cloudHistory, pending);
       if (!cloudHistory.some((e) => e.id === entry.id)) throw Error("HISTORY_NOT_ACKNOWLEDGED");
-      window.localStorage.setItem(accountMigratedKey, "1");
       if (caseContext && viewer.canEditArchive) await attachCurrentPlan(entry, true);
     } catch {
       setHistorySync("failed");
@@ -977,12 +990,7 @@ export function ReverseBriefApp({
   }
 
   function openHistoryEntry(entry: HistoryEntry) {
-    if (
-      historySync === "failed" ||
-      queue()
-        .list()
-        .some((e) => e.id === entry.id)
-    ) {
+    if (historySync === "failed" || pendingHistory().some((e) => e.id === entry.id)) {
       setOfflineEntry(entry);
       return;
     }
@@ -990,6 +998,7 @@ export function ReverseBriefApp({
   }
 
   async function deleteHistoryEntry(entry: HistoryEntry) {
+    const request = ++historyRequest.current;
     setConfirmDeleteId("");
     const previous = history;
     const optimistic = previous.filter((item) => item.id !== entry.id);
@@ -1000,8 +1009,9 @@ export function ReverseBriefApp({
 
     try {
       const cloudHistory = await requestCloudHistory("DELETE", { id: entry.id });
-      acceptHistory(cloudHistory, [], entry.id);
+      if (request === historyRequest.current) acceptHistory(cloudHistory, [], entry.id);
     } catch {
+      if (request !== historyRequest.current) return;
       setHistory(previous);
       saveStored(accountHistoryKey, previous);
       setHistorySync("failed");
@@ -1010,15 +1020,20 @@ export function ReverseBriefApp({
     }
   }
 
-  async function requestPlanJob(userMessage: string, signal: AbortSignal) {
+  async function requestPlanJob(userMessage: string, evidenceHash: string, signal: AbortSignal) {
     const intentKey = accountPlanJobKey + ".create";
     const pending = readStored<PendingPlanJob | null>(accountPlanJobKey, null);
     const resumeJobId = pending?.userMessage === userMessage ? pending.jobId : undefined;
+    if (pending && !resumeJobId)
+      throw Error("原任务证据与当前输入不同。请先核对或明确放弃原任务。");
     const old = readStored<{ jobId: string; userMessage: string } | null>(intentKey, null);
     const createJobId =
       old?.userMessage === userMessage ? old.jobId : "job_" + crypto.randomUUID().replace(/-/g, "");
     if (!resumeJobId)
-      window.localStorage.setItem(intentKey, JSON.stringify({ jobId: createJobId, userMessage }));
+      window.localStorage.setItem(
+        intentKey,
+        JSON.stringify({ jobId: createJobId, userMessage, evidenceHash }),
+      );
     const makeRequest = (jobId?: string) =>
       fetch("/api/plan-jobs", {
         signal,
@@ -1158,11 +1173,16 @@ export function ReverseBriefApp({
         JSON.stringify({ form: submittedForm, researchResult }),
       );
       const pending = readStored<PendingPlanJob | null>(accountPlanJobKey, null);
+      const intent = readStored<{ evidenceHash: string; userMessage: string } | null>(
+        accountPlanJobKey + ".create",
+        null,
+      );
+      const saved = pending ?? intent;
       const userMessage =
-        pending?.evidenceHash === evidenceHash && pending.userMessage
-          ? pending.userMessage
+        saved?.evidenceHash === evidenceHash && saved.userMessage
+          ? saved.userMessage
           : buildUserMessage(submittedForm, researchResult);
-      activeJob = await requestPlanJob(userMessage, controller.signal);
+      activeJob = await requestPlanJob(userMessage, evidenceHash, controller.signal);
       const saveActiveJob = (job: PlanJob) =>
         saveStored(accountPlanJobKey, {
           jobId: job.jobId,
@@ -1174,7 +1194,8 @@ export function ReverseBriefApp({
         } satisfies PendingPlanJob);
       controller.signal.throwIfAborted();
       saveActiveJob(activeJob);
-      saveStored(accountPlanJobKey + ".create", null);
+      if (readStored<PendingPlanJob | null>(accountPlanJobKey, null)?.jobId === activeJob.jobId)
+        saveStored(accountPlanJobKey + ".create", null);
       let raw: string;
       try {
         raw = await streamPlanAgent(activeJob, userMessage, handleAgentEvent, controller.signal);
