@@ -34,6 +34,12 @@ const fields: Record<string, string> = {
   参与门槛: "mechanism",
   项目概况: "campaign",
   活动时间线: "timeline",
+  主推产品: "campaign",
+  核心主题: "campaign",
+  门槛与权益: "mechanism",
+  地区与渠道: "channels",
+  "杯材 / 包装": "visual",
+  "周边 / 物料": "visual",
   产品: "campaign",
   核心产品: "campaign",
   "杯材／包装": "visual",
@@ -58,7 +64,7 @@ export function caseToBriefForm(
     project: c.title,
   };
   for (const f of c.facts.filter((f) => f.confirmedBy)) {
-    const key = fields[f.key] || "extra";
+    const key = Object.hasOwn(fields, f.key) ? fields[f.key] : "extra";
     const sources = c.evidence
       .filter((e) => f.evidenceIds.includes(e.id))
       .map((e) => `${e.id} · ${e.source} · 观察于 ${e.observedAt}${e.url ? " · " + e.url : ""}`)

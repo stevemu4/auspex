@@ -249,6 +249,15 @@ export function summary(c: CaseRecord): CaseSummary {
   void material;
   return s;
 }
+export function caseHitRate(c: CaseRecord, tier: number) {
+  const rows = new Map(
+    c.runs
+      .flatMap((r) => r.inferences)
+      .filter((i) => i.caseId === c.id)
+      .map((i) => [i.id, i]),
+  );
+  return hitRate([...rows.values()], tier);
+}
 export function hitRate(rows: Inference[], tier: number) {
   const sample = rows.filter(
     (i) => i.tier === tier && !i.needsReview && i.verdict && i.verdict !== "无从得知",

@@ -1815,16 +1815,16 @@ export function ReverseBriefApp({
                   aria-label={`已填写 ${filled} 类证据，共 ${FIELDS.length} 类`}
                 >
                   <div>
-                    <span>证据覆盖</span>
+                    <span>填写进度</span>
                     <b>{evidenceProgress}%</b>
                   </div>
                   <div className="intake-progress">
                     <span style={{ transform: `scaleX(${evidenceProgress / 100})` }} />
                   </div>
                   <p className="rail-note">
-                    可以跳步，也可以留空。
+                    已填 {filled} / {FIELDS.length} 类。
                     <br />
-                    可靠的线索，比填满更重要。
+                    进度仅统计填写项，来源和内容仍需核实。
                   </p>
                 </div>
               </aside>

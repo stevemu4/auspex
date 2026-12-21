@@ -6,7 +6,8 @@ import { archiveIndex } from "../../../../lib/archive/index-data";
 import { requireArchiveEditor, visiblePlanLinks } from "../../../../lib/archive/sharing";
 import { previewEnabled } from "../../../../lib/archive/store";
 import { archiveContext, failure, json, sameOrigin } from "../../../../lib/archive/access";
-import { safeId } from "../../../../lib/archive/repository";
+import { suggestions } from "../../../../lib/archive/candidates";
+import { digest, safeId } from "../../../../lib/archive/repository";
 import { evidenceResponse } from "../../../../lib/archive/evidence-response";
 import { reverseCase } from "../../../../lib/archive/model";
 import { consumeDailyQuota, refundDailyQuota } from "../../model-service";
@@ -54,6 +55,19 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
     if (!c) throw new Error("NOT_FOUND");
     const requestId = safeId(body.requestId);
     if (p[2] === "facts") {
+      if (body.action === "suggest") {
+        const candidates = suggestions(c)
+          .map((f) => ({
+            ...f,
+            id:
+              "candidate-" +
+              digest(JSON.stringify([c.id, f.key, f.value, f.evidenceIds])).slice(0, 24),
+          }))
+          .filter((f) => !c.facts.some((x) => x.id === f.id));
+        if (!candidates.length) return json(visiblePlanLinks(c, user.id));
+        c.facts.push(...candidates);
+        return json(visiblePlanLinks(await repo.save(c, Number(body.version), requestId), user.id));
+      }
       const f = c.facts.find((f) => f.id === body.factId);
       if (!f) throw new Error("NOT_FOUND");
       if (body.action === "delete") {

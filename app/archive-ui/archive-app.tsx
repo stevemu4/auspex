@@ -10,7 +10,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSyncExternalStore, useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Brand, CaseRecord, CaseSummary, Evidence } from "../../lib/archive/domain";
-import { summary, caseTypes, hitRate, recentMonths } from "../../lib/archive/domain";
+import { suggestions } from "../../lib/archive/candidates";
+import { summary, caseTypes, caseHitRate, hitRate, recentMonths } from "../../lib/archive/domain";
 import s from "./archive.module.css";
 import { SiteHeader } from "./site-chrome";
 import dynamic from "next/dynamic";
@@ -650,8 +651,22 @@ function ArchiveContent({
             <h2>
               所见 <small>可追溯的事实</small>
             </h2>
+            {canEdit && suggestions(detail).length > 0 && (
+              <button
+                className={cn("btn", "ghost", "small")}
+                disabled={busy || !!editor}
+                onClick={() => change("facts", { action: "suggest" })}
+              >
+                从原文补充待确认事实（{suggestions(detail).length}）
+              </button>
+            )}
             {detail.facts.map((f) => (
-              <article key={f.id} className={s.fact} data-lit={activeFacts.includes(f.id)}>
+              <article
+                id={"fact-" + f.id}
+                key={f.id}
+                className={s.fact}
+                data-lit={activeFacts.includes(f.id)}
+              >
                 <div className={s.factHead}>
                   <span>{f.key}</span>
                   <span className={!f.confirmedBy ? s.pending : undefined}>
@@ -884,18 +899,21 @@ function ArchiveContent({
               <b>{detail.signal.reviewDueAt || "反推后按结束日计算"}</b>
             </div>
             {[1, 2, 3].map((t) => {
-              const h = hitRate(run?.inferences || [], t);
+              const h = caseHitRate(detail, t),
+                current = hitRate(run?.inferences || [], t);
               return (
                 <div className={s.sig} key={t}>
                   <span className={s.muted}>
-                    {["", "推定", "推测", "臆测"][t]} · 本次反推命中率
+                    {["", "推定", "推测", "臆测"][t]} · 本案历次命中率
                   </span>
                   <b>
                     {h.rate === null
                       ? `样本不足 · ${h.count}/5 条`
                       : `${Math.round(h.rate * 100)}%`}
                   </b>
-                  <span className={s.muted}>{h.count} 条可判断回验；不足 5 条不显示百分比</span>
+                  <span className={s.muted}>
+                    本次可判 {current.count} 条 · 本案累计 {h.count} 条，满 5 条显示比例
+                  </span>
                 </div>
               );
             })}

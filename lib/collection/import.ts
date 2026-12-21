@@ -1,3 +1,4 @@
+import { literalCandidate } from "../archive/candidates.ts";
 import { resolveCabinet } from "../archive/domain.ts";
 import { digest, type CaseRepository } from "../archive/repository.ts";
 import type {
@@ -415,15 +416,8 @@ export async function importItem(
         ["适用地区", p.scope],
       ] as const
     ).flatMap(([key, raw]) => {
-      const value = raw?.trim();
-      if (
-        !value ||
-        value.length < 2 ||
-        value.length > 500 ||
-        !evidence.text?.includes(value) ||
-        /^(来源未明确|无|不详|未知|待核)$/.test(value)
-      )
-        return [];
+      const value = literalCandidate(key, raw);
+      if (!value || !evidence.text?.includes(value)) return [];
       return [
         {
           id: "candidate-" + digest(evId + "|" + key + "|" + value).slice(0, 24),
