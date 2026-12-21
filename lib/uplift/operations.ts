@@ -72,6 +72,7 @@ export function forecastCards(
             .filter((date) => date >= today && date <= plusDays(today, 20))
             .flatMap((date) => {
               const base = {
+                scheduleHash: entryHash(JSON.stringify(v.fields), JSON.stringify(v.events), today),
                 event: e.id,
                 venue: v.id,
                 venueName: v.fields.name,
@@ -132,6 +133,7 @@ export function withFrozenCards(
 export type Snapshot = Omit<Card, "prediction"> & {
   prediction: Forecast;
   salesHash: string;
+  preview?: string;
   algorithm: string;
   frozenAt: string;
   version: number;
@@ -143,12 +145,18 @@ export const notes = (ctx: Context, bucket: Bucket) =>
 export const snapshots = (ctx: Context) =>
   allLatest<Snapshot>(ctx.store, rootFor(ctx.user.id) + "forecasts/");
 export const coveredThrough = (r: Receipt | null) => r?.parts.at(-1)?.last || "";
-export async function freeze(ctx: Context, id: string, version: string) {
+export function previewHash(card: Card, salesHash: string) {
+  return entryHash(algorithmVersion, salesHash, JSON.stringify(card));
+}
+export async function freeze(ctx: Context, id: string, version: string, preview?: string) {
   safeId(id);
   const root = rootFor(ctx.user.id) + "forecasts/" + id + "/",
     key = root + "0000000001.json";
   const old = await ctx.store.get<Snapshot>(key);
-  if (old) return old;
+  if (old) {
+    if (preview && old.preview !== preview) throw Error("VERSION_CONFLICT");
+    return old;
+  }
   const receipt = await head(ctx.store, ctx.user.id);
   if (!receipt || receipt.salesHash !== version) throw Error("VERSION_CONFLICT");
   const [{ venues, shows }, rows] = await Promise.all([
@@ -161,12 +169,14 @@ export async function freeze(ctx: Context, id: string, version: string) {
     rows,
     today,
   ).find((c) => c.id === id);
-  if (!card?.prediction || card.date <= shanghaiDate() || coveredThrough(receipt) >= card.date)
+  if (!card || !preview || previewHash(card, version) !== preview) throw Error("VERSION_CONFLICT");
+  if (!card.prediction || card.date <= shanghaiDate() || coveredThrough(receipt) >= card.date)
     throw Error("只能在演出日前冻结有足够样本的预判。");
   const snapshot: Snapshot = {
     ...card,
     prediction: card.prediction,
     salesHash: version,
+    preview,
     algorithm: algorithmVersion,
     frozenAt: new Date().toISOString(),
     version: 1,
@@ -176,6 +186,7 @@ export async function freeze(ctx: Context, id: string, version: string) {
     return snapshot;
   } catch (e) {
     const winner = await ctx.store.get<Snapshot>(key);
+    if (winner && winner.preview !== preview) throw Error("VERSION_CONFLICT");
     if (winner) return winner;
     throw e;
   }

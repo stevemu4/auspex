@@ -5,6 +5,7 @@ import {
   schedule,
   venueModel,
   forecastCards,
+  previewHash,
   withFrozenCards,
   autoReason,
   snapshots,
@@ -439,6 +440,8 @@ export async function FieldViews({ ctx, view, q }: { ctx: PageCtx; view: string;
                   </dl>
                   <p className={s.note}>{guidance}</p>
                   <FreezeActions
+                    key={previewHash(c, rec?.salesHash || "")}
+                    preview={previewHash(c, rec?.salesHash || "")}
                     id={c.id}
                     salesHash={rec?.salesHash || ""}
                     disabled={!!snap || c.date <= today || end >= c.date}

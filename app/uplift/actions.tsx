@@ -237,6 +237,7 @@ export function EntryForm({
     [note, setNote] = useState("");
   const selected = rows.find((r) => r.id === id);
   function pick(v: string) {
+    if (busy) return;
     setId(v);
     newId.current = "";
     setNote("");
@@ -271,7 +272,7 @@ export function EntryForm({
         {rows.length > 0 && (
           <label>
             已有记录
-            <select value={id} onChange={(e) => pick(e.target.value)}>
+            <select disabled={busy} value={id} onChange={(e) => pick(e.target.value)}>
               <option value="">新增记录</option>
               {rows.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -287,6 +288,7 @@ export function EntryForm({
             {f.required ? " *" : ""}
             {f.options ? (
               <select
+                disabled={busy}
                 required={f.required}
                 value={draft[f.key] || ""}
                 onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
@@ -301,6 +303,7 @@ export function EntryForm({
             ) : (
               <input
                 type={f.type || "text"}
+                disabled={busy}
                 step={f.type === "number" ? "any" : undefined}
                 value={draft[f.key] || ""}
                 required={f.required}
@@ -321,12 +324,14 @@ export function EntryForm({
 export function FreezeActions({
   id,
   salesHash,
+  preview,
   disabled,
   disabledLabel = "已锁定",
   text,
 }: {
   id: string;
   salesHash: string;
+  preview: string;
   disabled: boolean;
   disabledLabel?: string;
   text: string;
@@ -347,12 +352,14 @@ export function FreezeActions({
           }
           setBusy(true);
           try {
-            await post("/api/uplift/freeze", { id, salesHash });
+            await post("/api/uplift/freeze", { id, salesHash, preview });
             setConfirmFreeze(false);
             setNote("预判已冻结");
             router.refresh();
           } catch (e) {
-            setNote(message(e));
+            setConfirmFreeze(false);
+            setNote(message(e) + " 请核对最新场次、销量与区间后重新确认。");
+            router.refresh();
           } finally {
             setBusy(false);
           }

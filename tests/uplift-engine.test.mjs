@@ -8,6 +8,10 @@ import { corrected, salesIndex, stockFlags } from "../lib/uplift/yoy.ts";
 import { head, readScores, stageMonth, commitImport } from "../lib/uplift/sales-store.ts";
 import {
   withFrozenCards,
+  schedule,
+  venueModel,
+  forecastCards,
+  previewHash,
   reviewRows,
   freeze,
   entryHash,
@@ -261,7 +265,22 @@ test("forecast freezes before Shanghai midnight and survives later data and catc
   };
   await store.put(opp + "events/test-show/0000000001.json", event);
   const key = entryHash("team-" + event.id, "合成店0", "2025-07-04");
-  const snap = await freeze(ctx, key, rec.salesHash);
+  const sched = await schedule(ctx),
+    points = await readScores(store, id, rec);
+  const card = forecastCards(
+    venueModel(sched.venues, sched.shows, points, "2025-06-30", "2025-06-29"),
+    points,
+    "2025-06-30",
+  ).find((c) => c.id === key);
+  const preview = previewHash(card, rec.salesHash);
+  await assert.rejects(freeze(ctx, key, rec.salesHash), /VERSION_CONFLICT/);
+  await assert.rejects(
+    freeze(ctx, key, rec.salesHash, previewHash({ ...card, measured: 999 }, rec.salesHash)),
+    /VERSION_CONFLICT/,
+  );
+  const snap = await freeze(ctx, key, rec.salesHash, preview);
+  assert.deepEqual(snap.prediction, card.prediction);
+  await assert.rejects(freeze(ctx, key, rec.salesHash, "other-window"), /VERSION_CONFLICT/);
   assert.equal(snap.prediction.confidence, "高");
   await assert.rejects(
     saveNote(ctx, "reviews", key, 0, { stock: "否", queue: "否", actions: "没有调整" }),

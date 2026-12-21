@@ -116,7 +116,7 @@ export async function POST(request: Request, { params }: Params) {
         }
         throw Error("INVALID_FIELDS");
       case "freeze":
-        return json({ snapshot: await freeze(ctx, body.id, body.salesHash) });
+        return json({ snapshot: await freeze(ctx, body.id, body.salesHash, body.preview) });
       case "labels":
       case "reviews":
       case "stock":
