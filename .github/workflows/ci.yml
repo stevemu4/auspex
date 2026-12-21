@@ -26,3 +26,6 @@ jobs:
       - run: npm run build -- --webpack
       - run: npm run test:unit
       - run: node --test cloud-scheduler/*.test.cjs ops/*.test.mjs
+      - run: npm ci --prefix companions/xhs-watch
+      - run: npm run typecheck --prefix companions/xhs-watch
+      - run: npm test --prefix companions/xhs-watch
