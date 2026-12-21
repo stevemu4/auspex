@@ -8,7 +8,7 @@ type ModelMessage = {
 };
 
 const DEFAULT_UPSTREAM = "https://api.deepseek.com/v1";
-const DEFAULT_MODEL = "deepseek-v4-pro";
+export const fixedModelName = () => process.env.RBB_MODEL?.trim() || "deepseek-v4-pro";
 const REQUEST_TIMEOUT_MS = 105_000;
 
 function fixedEndpoint() {
@@ -96,7 +96,7 @@ export async function callFixedModel({
   );
 
   try {
-    const model = process.env.RBB_MODEL?.trim() || DEFAULT_MODEL;
+    const model = fixedModelName();
     const sendThinkingOption =
       model.startsWith("deepseek-v4") ||
       (model === "deepseek-flash" && thinkingMode === "disabled");
