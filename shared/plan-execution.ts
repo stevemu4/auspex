@@ -136,3 +136,45 @@ export async function restartPaidPlanJob<Q extends { allowed: boolean; reason?: 
     await release();
   }
 }
+
+/** Retries of a client intent share the execution lock and the original reservation. */
+export async function createPaidPlanJob<Q extends { allowed: boolean; reason?: string }>(
+  store: ProviderLedgerStore,
+  job: PlanJob,
+  charge: () => Promise<Q>,
+  sign: (job: PlanJob) => Promise<string>,
+) {
+  const { ownerId, jobId, inputHash } = job;
+  const release = await lockPlanJob(store, ownerId, jobId);
+  const key = `plan-intents/${ownerId}/${jobId}.json`;
+  try {
+    const existing = await readPlanJob(store, ownerId, jobId);
+    if (existing) {
+      if (existing.inputHash !== inputHash) throw Error("PLAN_INPUT_CHANGED");
+      return { job: existing, token: await sign(existing), resumed: true };
+    }
+    const intent = (await store.get(key, options)) as {
+      inputHash: string;
+      stage: string;
+      job: PlanJob;
+    } | null;
+    if (intent && intent.inputHash !== inputHash) throw Error("PLAN_INPUT_CHANGED");
+    if (intent?.stage === "charging") throw Error("PLAN_USAGE_UNKNOWN");
+    const next = intent?.job ?? job;
+    const token = await sign(next);
+    if (intent?.stage !== "reserved") {
+      const mark = { inputHash, job: next };
+      await store.setJSON(key, { ...mark, stage: "charging" });
+      const quota = await charge();
+      if (!quota.allowed) {
+        await store.setJSON(key, { ...mark, stage: "denied" });
+        throw Error(quota.reason || "PLAN_QUOTA_EXHAUSTED");
+      }
+      await store.setJSON(key, { ...mark, stage: "reserved" });
+    }
+    await savePlanJob(store, next);
+    return { job: next, token, resumed: false };
+  } finally {
+    await release();
+  }
+}

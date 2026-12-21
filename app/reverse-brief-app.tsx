@@ -1011,8 +1011,14 @@ export function ReverseBriefApp({
   }
 
   async function requestPlanJob(userMessage: string, signal: AbortSignal) {
+    const intentKey = accountPlanJobKey + ".create";
     const pending = readStored<PendingPlanJob | null>(accountPlanJobKey, null);
     const resumeJobId = pending?.userMessage === userMessage ? pending.jobId : undefined;
+    const old = readStored<{ jobId: string; userMessage: string } | null>(intentKey, null);
+    const createJobId =
+      old?.userMessage === userMessage ? old.jobId : "job_" + crypto.randomUUID().replace(/-/g, "");
+    if (!resumeJobId)
+      window.localStorage.setItem(intentKey, JSON.stringify({ jobId: createJobId, userMessage }));
     const makeRequest = (jobId?: string) =>
       fetch("/api/plan-jobs", {
         signal,
@@ -1020,14 +1026,17 @@ export function ReverseBriefApp({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userMessage,
-          ...(jobId ? { resumeJobId: jobId } : {}),
+          ...(jobId ? { resumeJobId: jobId } : { createJobId }),
         }),
       });
 
-    let response = await makeRequest(resumeJobId);
+    const response = await makeRequest(resumeJobId);
     if (response.status === 404 && resumeJobId) {
-      saveStored(accountPlanJobKey, null);
-      response = await makeRequest();
+      throw new PlanAgentError(
+        "未找到原任务。请核对历史，放弃后再手动新建，新任务将占用额度。",
+        "JOB_NOT_FOUND",
+        false,
+      );
     }
     const payload = (await response.json().catch(() => ({}))) as PlanJob | { error?: string };
     if (!response.ok || !("jobId" in payload)) {
@@ -1101,6 +1110,7 @@ export function ReverseBriefApp({
 
   function discardPendingJob() {
     saveStored(accountPlanJobKey, null);
+    saveStored(accountPlanJobKey + ".create", null);
     setPendingResumeJob(false);
     setError({ message: "", hint: "" });
     setStatus("idle");
@@ -1164,6 +1174,7 @@ export function ReverseBriefApp({
         } satisfies PendingPlanJob);
       controller.signal.throwIfAborted();
       saveActiveJob(activeJob);
+      saveStored(accountPlanJobKey + ".create", null);
       let raw: string;
       try {
         raw = await streamPlanAgent(activeJob, userMessage, handleAgentEvent, controller.signal);
@@ -1174,6 +1185,8 @@ export function ReverseBriefApp({
         if (!isRecoverableTaskBindingError(firstAttemptError)) {
           throw firstAttemptError;
         }
+        if (!window.confirm("原任务无法绑定，重新开始将再次占用一次额度。确认重启？"))
+          throw firstAttemptError;
         activeJob = await restartPlanJob(activeJob.jobId, userMessage, controller.signal);
         controller.signal.throwIfAborted();
         saveActiveJob(activeJob);

@@ -96,3 +96,27 @@ test("checkpoint resume capped at two, completed jobs cannot restart or change f
   assert.equal(charged, 0);
   await assert.rejects(completePlanJob(store, j, "changed"), /RESULT_CONFLICT/);
 });
+test("BE-10 create retry after missing job write or response reuses the billed intent", async () => {
+  const { createPaidPlanJob } = await import("../shared/plan-execution.ts");
+  const store = new MemoryLedger(),
+    j = job();
+  let calls = 0;
+  const run = (input = j) =>
+    createPaidPlanJob(
+      store,
+      input,
+      async () => ({ allowed: ++calls === 1 }),
+      async () => "token",
+    );
+  const put = store.setJSON.bind(store);
+  store.setJSON = async (k, ...args) => {
+    if (k.startsWith("plan-jobs/")) throw Error("disk");
+    return put(k, ...args);
+  };
+  await assert.rejects(run(), /disk/);
+  store.setJSON = put;
+  assert.equal((await run()).job.conversationId, j.conversationId);
+  assert.equal((await run()).resumed, true);
+  await assert.rejects(run({ ...j, inputHash: "b".repeat(64) }), /INPUT_CHANGED/);
+  assert.equal(calls, 1);
+});

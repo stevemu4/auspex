@@ -1,4 +1,8 @@
-import { planDataStore, restartPaidPlanJob } from "../../../shared/plan-execution.ts";
+import {
+  createPaidPlanJob,
+  planDataStore,
+  restartPaidPlanJob,
+} from "../../../shared/plan-execution.ts";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "../../app-auth";
 import { getStoredPlanJob, putStoredPlanJob, type StoredPlanJob } from "../../platform-storage";
@@ -17,6 +21,7 @@ const MAX_INPUT_CHARS = 80_000;
 type CreateJobBody = {
   inputHash?: unknown;
   userMessage?: unknown;
+  createJobId?: unknown;
   resumeJobId?: unknown;
   restartJobId?: unknown;
 };
@@ -102,6 +107,13 @@ export async function POST(request: Request) {
       ? body.restartJobId
       : "";
 
+  if (
+    (body.resumeJobId !== undefined && !resumeJobId) ||
+    (body.restartJobId !== undefined && !restartJobId) ||
+    [body.resumeJobId, body.createJobId, body.restartJobId].filter((x) => x !== undefined).length >
+      1
+  )
+    return NextResponse.json({ error: "任务编号无效" }, { status: 400 });
   if (restartJobId) {
     try {
       const { job, token } = await restartPaidPlanJob(
@@ -149,6 +161,45 @@ export async function POST(request: Request) {
     return NextResponse.json(publicJob(existing, await issueTicket(existing), true));
   }
 
+  if (body.createJobId !== undefined) {
+    if (
+      typeof body.createJobId !== "string" ||
+      !JOB_ID_PATTERN.test(body.createJobId) ||
+      !serverInputHash
+    )
+      return NextResponse.json({ error: "任务编号或输入无效" }, { status: 400 });
+    const now = new Date().toISOString();
+    try {
+      const result = await createPaidPlanJob(
+        planDataStore(),
+        {
+          jobId: body.createJobId,
+          conversationId: randomId("plan_"),
+          ownerId: user.id,
+          inputHash,
+          status: "pending",
+          createdAt: now,
+          updatedAt: now,
+        },
+        () => consumeDailyQuota(user.id),
+        issueTicket,
+      );
+      return NextResponse.json(publicJob(result.job, result.token, result.resumed), {
+        status: result.resumed ? 200 : 201,
+      });
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "";
+      const errors: Record<string, [number, string]> = {
+        PLAN_INPUT_CHANGED: [409, "输入已变更，请放弃旧任务后重新创建"],
+        PLAN_BUSY: [409, "任务正在创建，请稍后重试"],
+        PLAN_USAGE_UNKNOWN: [409, "上次用量状态待核，已停止自动重试"],
+        PLAN_QUOTA_EXHAUSTED: [429, "今天的公共模型额度已用完"],
+        GLOBAL_SPEND_CAP: [429, "今日全站模型预算已用完"],
+      };
+      const [status, error] = errors[reason] || [503, "暂时无法创建方案任务，请用原请求重试"];
+      return NextResponse.json({ error }, { status });
+    }
+  }
   const quota = await consumeDailyQuota(user.id);
   if (!quota.allowed) {
     return NextResponse.json(
