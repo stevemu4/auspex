@@ -728,6 +728,19 @@ function ArchiveContent({
                 ) : (
                   <p className={s.muted}>回验：{i.verdict || "待回验"}</p>
                 )}
+                {i.needsReview && <p role="status">引用事实已变更，需复核。原回验为{i.verdict}</p>}
+                {i.quoteChecks.map((q, n) => (
+                  <p key={n} className={s.muted}>
+                    {q.origin === "material"
+                      ? "原始材料"
+                      : q.origin === "fact"
+                        ? "确认事实"
+                        : q.matched
+                          ? "历史引用"
+                          : "未匹配"}{" "}
+                    · {q.quote}
+                  </p>
+                ))}
                 {i.verdictNote && <p className={s.muted}>{i.verdictNote}</p>}
               </article>
             ))}
@@ -788,7 +801,7 @@ function ArchiveContent({
                 onClick={() =>
                   download(
                     `${detail.brandName}-${detail.title}.md`,
-                    `# ${detail.brandName} · ${detail.title}\n\n${detail.start || "日期待核实"} / ${detail.dateBasis}\n\n## 所见\n${detail.facts.map((f) => `- ${f.key}：${f.value}（${f.confirmedBy ? "已确认" : "待确认"}；依据 ${f.evidenceIds.join(", ")}）`).join("\n")}\n\n## 所推\n${(run?.inferences || []).map((i) => `### ${i.question}\n${i.answer}\n${["", "推定", "推测", "臆测"][i.tier]}；${i.verdict || "未回验"}\n`).join("\n")}\n## 原始材料\n${detail.evidence.map((e) => `- ${e.id} / ${e.source} / ${e.observedAt}\n${e.url || ""}\n${e.text}`).join("\n")}\n`,
+                    `# ${detail.brandName} · ${detail.title}\n\n${detail.start || "日期待核实"} / ${detail.dateBasis}\n\n## 所见\n${detail.facts.map((f) => `- ${f.key}：${f.value}（${f.confirmedBy ? "已确认" : "待确认"}；依据 ${f.evidenceIds.join(", ")}）`).join("\n")}\n\n## 所推\n${(run?.inferences || []).map((i) => `### ${i.question}\n${i.answer}\n${["", "推定", "推测", "臆测"][i.tier]}；${i.needsReview ? "依据有变，需复核 · 原回验 " : ""}${i.verdict || "未回验"}\n`).join("\n")}\n## 原始材料\n${detail.evidence.map((e) => `- ${e.id} / ${e.source} / ${e.observedAt}\n${e.url || ""}\n${e.text}`).join("\n")}\n`,
                   )
                 }
               >

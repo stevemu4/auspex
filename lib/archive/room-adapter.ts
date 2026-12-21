@@ -12,7 +12,7 @@ export function roomCase(c: CaseSummary, record?: CaseRecord): MarketingCase {
   const sources = record?.evidence ?? [];
   const run = record?.runs.at(-1);
   const judgments = run?.inferences ?? [];
-  const checked = judgments.filter((i) => i.verdict);
+  const checked = judgments.filter((i) => i.verdict && !i.needsReview);
   const status: VerificationStatus = !checked.length
     ? "pending"
     : checked.length < judgments.length
@@ -79,7 +79,7 @@ export function roomCase(c: CaseSummary, record?: CaseRecord): MarketingCase {
         ),
       ].filter((id) => sources.some((s) => s.id === id)),
       verification: i.verdict
-        ? `${i.verdict}${i.verdictNote ? ` · ${i.verdictNote}` : ""}`
+        ? `${i.needsReview ? "依据已变更，需复核 · 原回验 " : ""}${i.verdict}${i.verdictNote ? ` · ${i.verdictNote}` : ""}`
         : "待回验",
       citationWarning: i.quoteChecks.some((q) => !q.matched)
         ? "存在未匹配的引文，请打开完整案卷核对。"

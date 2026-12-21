@@ -271,3 +271,21 @@ test("field schema rejects invalid dates instead of inventing a date", () => {
   assert.equal(validateDraft({ ...d, start: "2026-02-01" }).start, "2026-02-01");
   assert.throws(() => validateDraft({ ...d, start: "", observedAt: "" }), /INVALID_FIELDS/);
 });
+test("QA-05 only linked edits require review and no previous verdict is erased", () => {
+  const reviewed = {
+    ...inference(),
+    verdict: "证伪",
+    verdictNote: "原备注",
+    verdictAt: "2026-01-02",
+  };
+  const other = { ...reviewed, factIds: [], quoteChecks: [] };
+  const rows = checkQuotes([reviewed, other], [], evidence, "f1");
+  assert.deepEqual(rows[1], other);
+  assert.equal(rows[0].needsReview, true);
+  assert.equal(rows[0].verdictNote, reviewed.verdictNote);
+  assert.equal(rows[0].verdictAt, reviewed.verdictAt);
+  assert.equal(deriveStage({ ...base(), runs: [{ inferences: rows }] }), 2);
+  assert.deepEqual(checkQuotes([reviewed], facts, evidence, "unrelated"), [reviewed]);
+  assert.equal(checkQuotes([reviewed], facts, [])[0].quoteChecks[0].origin, "fact");
+  assert.equal(checkQuotes([reviewed], facts, evidence)[0].quoteChecks[0].origin, "material");
+});

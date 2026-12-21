@@ -70,18 +70,20 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
       } else throw new Error("INVALID_FIELDS");
       c.runs = c.runs.map((r) => ({
         ...r,
-        inferences: checkQuotes(r.inferences, c.facts, c.evidence),
+        inferences: checkQuotes(r.inferences, c.facts, c.evidence, f.id),
       }));
+      if (c.runs.at(-1)?.inferences.some((i) => i.needsReview)) delete c.signal.reviewedAt;
       return json(visiblePlanLinks(await repo.save(c, Number(body.version), requestId), user.id));
     }
     if (p[2] === "verdict") {
       if (!["证实", "证伪", "无从得知"].includes(body.verdict)) throw new Error("INVALID_FIELDS");
       const row = c.runs.flatMap((r) => r.inferences).find((i) => i.id === body.inferenceId);
       if (!row) throw new Error("NOT_FOUND");
+      delete row.needsReview;
       row.verdict = body.verdict;
       row.verdictAt = new Date().toISOString();
       row.verdictNote = String(body.note || "").slice(0, 2000);
-      if (c.runs.at(-1)?.inferences.every((i) => i.verdict))
+      if (c.runs.at(-1)?.inferences.every((i) => i.verdict && !i.needsReview))
         c.signal.reviewedAt = new Date().toISOString();
       return json(visiblePlanLinks(await repo.save(c, Number(body.version), requestId), user.id));
     }

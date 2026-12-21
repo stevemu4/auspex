@@ -117,7 +117,13 @@ export interface Inference {
   answer: string;
   tier: 1 | 2 | 3;
   factIds: string[];
-  quoteChecks: { factId: string; quote: string; matched: boolean }[];
+  quoteChecks: {
+    factId: string;
+    quote: string;
+    matched: boolean;
+    origin?: "material" | "fact" | "missing";
+  }[];
+  needsReview?: boolean;
   verdict?: Verdict;
   verdictAt?: string;
   verdictNote?: string;
@@ -230,7 +236,8 @@ export function deriveStage(
   c: Pick<CaseRecord, "facts" | "evidence" | "runs">,
 ): CaseRecord["stage"] {
   const run = c.runs.at(-1);
-  if (run?.inferences.length) return run.inferences.every((i) => i.verdict) ? 3 : 2;
+  if (run?.inferences.length)
+    return run.inferences.every((i) => i.verdict && !i.needsReview) ? 3 : 2;
   return c.facts.filter((f) => f.confirmedBy).length >= 3 && c.evidence.length >= 3 ? 1 : 0;
 }
 export function summary(c: CaseRecord): CaseSummary {
@@ -242,27 +249,42 @@ export function summary(c: CaseRecord): CaseSummary {
   return s;
 }
 export function hitRate(rows: Inference[], tier: number) {
-  const sample = rows.filter((i) => i.tier === tier && i.verdict && i.verdict !== "无从得知");
+  const sample = rows.filter(
+    (i) => i.tier === tier && !i.needsReview && i.verdict && i.verdict !== "无从得知",
+  );
   return {
     count: sample.length,
     rate:
       sample.length < 5 ? null : sample.filter((i) => i.verdict === "证实").length / sample.length,
   };
 }
-export function checkQuotes(rows: Inference[], facts: Fact[], evidence: Evidence[]): Inference[] {
+export function checkQuotes(
+  rows: Inference[],
+  facts: Fact[],
+  evidence: Evidence[],
+  changedFactId?: string,
+): Inference[] {
   return rows.map((row) => {
-    const quoteChecks = row.quoteChecks.map((q) => {
+    const affected =
+      !!changedFactId &&
+      (row.factIds.includes(changedFactId) ||
+        row.quoteChecks.some((q) => q.factId === changedFactId));
+    if (changedFactId && !affected) return row;
+    const quoteChecks: Inference["quoteChecks"] = row.quoteChecks.map((q) => {
       const f = facts.find((f) => f.id === q.factId && f.confirmedBy);
-      const texts = f
-        ? [
-            f.value,
-            ...evidence.filter((e) => f.evidenceIds.includes(e.id)).flatMap((e) => e.verbatim),
-          ]
-        : [];
+      const quote = normalize(q.quote);
+      const original =
+        !!quote &&
+        f &&
+        evidence.some(
+          (e) =>
+            f.evidenceIds.includes(e.id) && e.verbatim.some((t) => normalize(t).includes(quote)),
+        );
+      const rewritten = !!quote && f && normalize(f.value).includes(quote);
       return {
         ...q,
-        matched:
-          !!normalize(q.quote) && texts.some((t) => normalize(t).includes(normalize(q.quote))),
+        matched: !!(original || rewritten),
+        origin: original ? "material" : rewritten ? "fact" : "missing",
       };
     });
     const valid =
@@ -278,7 +300,7 @@ export function checkQuotes(rows: Inference[], facts: Fact[], evidence: Evidence
       ...row,
       quoteChecks,
       tier: valid ? row.tier : 3,
-      ...(!valid ? { verdict: undefined, verdictAt: undefined, verdictNote: undefined } : {}),
+      ...(affected && row.verdict ? { needsReview: true } : {}),
     };
   });
 }
