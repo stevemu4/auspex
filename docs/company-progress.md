@@ -21,3 +21,4 @@
 - fix(ui): D12 D13 guard stale imports and repair mobile feedback　修复异步竞态、普通预览工具、登录提示和重试入口，优化小屏信息、按钮对比度与待核标识。Mac 客户端另验。
 - fix(collection): keep geographic scope separate from distribution channels　全量回归发现地区字段被渠道去重，已按适用地区归类。复验详情与 Excel 往返。
 - feat(research): UX-07 compare evidence in place while editing or reviewing　并列核对原文、观察时间和摘录。避免切换编辑丢草稿，检索入口清晰命名，生成任务按用户与案卷隔离。
+- fix(history): isolate damaged local history records during acknowledgement　损坏 JSON 原样保留，只确认本轮成功项。两标签、两账号、局部损坏均已覆盖。

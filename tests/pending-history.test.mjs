@@ -23,3 +23,25 @@ test("two tabs and a delayed history receipt retain unacknowledged items and iso
   assert.deepEqual(a.list(), [{ id: "second" }]);
   assert.deepEqual(c.list(), [{ id: "first" }]);
 });
+test("malformed history never hides unrelated drafts or overwrites the original bytes", () => {
+  const data = new Map([
+    ["q", "[invalid"],
+    ["q:bad", "{"],
+    ["q:ok", '{"id":"ok"}'],
+  ]);
+  const q = historyQueue(
+    {
+      get length() {
+        return data.size;
+      },
+      key: (i) => [...data.keys()][i],
+      getItem: (k) => data.get(k),
+      setItem: () => assert.fail(),
+      removeItem: (k) => data.delete(k),
+    },
+    "q",
+  );
+  assert.deepEqual(q.list(), [{ id: "ok" }]);
+  q.acknowledge(new Set(["ok"]));
+  assert.deepEqual([...data.values()], ["[invalid", "{"]);
+});
