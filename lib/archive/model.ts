@@ -2,7 +2,7 @@ import { fetchMeteredJson } from "../../shared/provider-metering.ts";
 import { previewEnabled } from "./store";
 import { callFixedModel } from "../../app/api/model-service";
 import type { Draft, Inference, CaseRecord } from "./domain";
-import { checkQuotes } from "./domain";
+import { gradeNewInference } from "./domain";
 export function visionSettings(env: NodeJS.ProcessEnv = process.env) {
   const explicit = env.RBB_VISION_MODEL && env.RBB_VISION_UPSTREAM && env.RBB_VISION_KEY;
   if (explicit)
@@ -193,5 +193,5 @@ export async function reverseCase(c: CaseRecord, runId: string, actorId: string)
       })),
     };
   });
-  return checkQuotes(rows, facts, c.evidence);
+  return gradeNewInference(rows, facts, c.evidence);
 }

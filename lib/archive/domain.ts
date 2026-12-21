@@ -416,3 +416,27 @@ export function validateDraft(raw: unknown): Draft {
     throw new Error("INVALID_FIELDS");
   return result;
 }
+
+/** Enforce the evidence ceiling on new output only. Cached historical runs retain their grade. */
+export function gradeNewInference(
+  rows: Inference[],
+  facts: Fact[],
+  evidence: Evidence[],
+): Inference[] {
+  return checkQuotes(rows, facts, evidence).map((row) => {
+    if (row.tier !== 1) return row;
+    const sources = new Set<string>();
+    for (const q of row.quoteChecks) {
+      const fact = facts.find((f) => f.id === q.factId);
+      for (const e of evidence) {
+        if (
+          !fact?.evidenceIds.includes(e.id) ||
+          !e.verbatim.some((t) => normalize(t).includes(normalize(q.quote)))
+        )
+          continue;
+        sources.add(e.xhs?.account || e.url?.split(/[?#]/)[0] || e.sha256 || e.id);
+      }
+    }
+    return new Set(row.factIds).size < 2 || sources.size < 2 ? { ...row, tier: 2 } : row;
+  });
+}

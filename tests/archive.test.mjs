@@ -321,3 +321,26 @@ test("PRD-01 confirmed terms supersede stale fields and old versions stay immuta
     "满29元",
   );
 });
+test("PRD-05 repeated single source cannot justify highest confidence", async () => {
+  const { gradeNewInference } = await import("../lib/archive/domain.ts");
+  const row = inference();
+  assert.equal(gradeNewInference([row], facts, evidence)[0].tier, 2);
+  const second = { ...facts[0], id: "f2", evidenceIds: ["e2"] };
+  const both = {
+    ...row,
+    factIds: ["f1", "f2"],
+    quoteChecks: [...row.quoteChecks, { ...row.quoteChecks[0], factId: "f2" }],
+  };
+  const grade = (sha) =>
+    gradeNewInference(
+      [both],
+      [...facts, second],
+      [
+        { ...evidence[0], sha256: "a" },
+        { ...evidence[0], id: "e2", sha256: sha },
+      ],
+    )[0].tier;
+  assert.equal(grade("a"), 2);
+  assert.equal(grade("b"), 1);
+  assert.equal(gradeNewInference([{ ...row, factIds: [] }], facts, evidence)[0].tier, 3);
+});

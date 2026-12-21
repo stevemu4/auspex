@@ -728,6 +728,29 @@ function ArchiveContent({
                 ) : (
                   <p className={s.muted}>回验：{i.verdict || "待回验"}</p>
                 )}
+                {run.input
+                  .filter((f) => i.factIds.includes(f.id))
+                  .map((f) => (
+                    <details key={f.id}>
+                      <summary>生成时依据 · {f.key}</summary>
+                      <p>{f.value}</p>
+                      {f.evidenceIds.map((id) => {
+                        const e = detail.evidence.find((e) => e.id === id);
+                        return e ? (
+                          <button
+                            key={id}
+                            type="button"
+                            className={s.textbtn}
+                            onClick={() => setLightbox(e)}
+                          >
+                            查看材料 · {e.source} {e.observedAt}
+                          </button>
+                        ) : (
+                          <span key={id}>历史材料暂不可用</span>
+                        );
+                      })}
+                    </details>
+                  ))}
                 {i.needsReview && <p role="status">引用事实已变更，需复核。原回验为{i.verdict}</p>}
                 {i.quoteChecks.map((q, n) => (
                   <p key={n} className={s.muted}>
@@ -790,7 +813,11 @@ function ArchiveContent({
                   <span className={s.muted}>
                     {["", "推定", "推测", "臆测"][t]} · 本次反推命中率
                   </span>
-                  <b>{h.rate === null ? "样本不足" : `${Math.round(h.rate * 100)}%`}</b>
+                  <b>
+                    {h.rate === null
+                      ? `样本不足 · ${h.count}/5 条`
+                      : `${Math.round(h.rate * 100)}%`}
+                  </b>
                   <span className={s.muted}>{h.count} 条可判断回验；不足 5 条不显示百分比</span>
                 </div>
               );
