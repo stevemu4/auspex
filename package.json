@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "deploy:edgeone": "node scripts/deploy-edgeone.mjs",
+    "archive:deploy:edgeone": "node scripts/deploy-edgeone.mjs",
     "start": "next start",
     "test": "npm run build && node --test --experimental-strip-types tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",

@@ -40,3 +40,4 @@
 - fix(board): AR-09 serialize SQLite window counts for React server rendering　Chrome 完整页面发现原型为空的 SQLite 行无法跨服务端组件边界。返回普通对象，增加原型断言并复测。
 - perf(collection): AR-04 load the initial projection in a single snapshot　冷读不再往返传送全部键，新增读失败、热读行数与脱敏断言。2 万条下重复读取提速，首次构建索引仍较慢。
 - fix(admin): AR-11 keep legacy storage probes on the company database　诊断与旧 probe=cloudbase 在公司模式共用本地只读检查。故障不回退旧网关，返回脱敏状态。
+- fix(release): AR-07 bind ping to BUILD_ID and isolate archived deployment　构建时使用产品提交前十二位和十二位随机后缀。无标识时明确显示 unversioned。旧 EdgeOne 入口归档，未运行任何发布命令。

@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
+// One opaque identifier shared by the compiled ping route and Next's BUILD_ID.
+const release = process.env.AUSPEX_BUILD_REVISION;
+if (release && !/^[a-f0-9]{12}-[a-f0-9]{12}$/.test(release)) throw Error("INVALID_BUILD_REVISION");
 const nextConfig: NextConfig = {
+  ...(release ? { generateBuildId: async () => release } : {}),
+  env: { AUSPEX_COMPILED_REVISION: release || "unversioned" },
   output: "standalone",
   serverExternalPackages: ["postgres"],
   devIndicators: false,

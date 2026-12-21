@@ -8,6 +8,12 @@ import {
   checkDeploymentPermissions,
 } from "./deploy-permissions.mjs";
 
+if (
+  process.env.AUSPEX_DATABASE_BACKEND === "company-postgres" ||
+  process.env.AUSPEX_ALLOW_ARCHIVED_EDGEONE !== "1"
+) {
+  throw Error("ARCHIVED_EDGEONE_DEPLOY_DISABLED");
+}
 const projectRoot = resolve(import.meta.dirname, "..");
 const generatedRoutes = resolve(projectRoot, ".edgeone", "routes.json");
 
