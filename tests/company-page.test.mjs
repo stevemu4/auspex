@@ -79,3 +79,38 @@ test("AR-04/11 measure cold, warm and broken company reads without disclosing ke
   assert.equal(operations["rpc.collection-items.collectionPage"].errors, 1);
   assert.doesNotMatch(JSON.stringify(operations), /privateOwner/);
 });
+
+test("AR-04 legacy JSON with escaped NUL survives cold and incremental metadata lookup", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      "create table auspex_objects(namespace text, object_key text,payload json,primary key(namespace,object_key));create table auspex_object_heads(namespace text,head_key text,object_key text,primary key(namespace,head_key))",
+    );
+    const prefix = "collection-v1/me/items/";
+    const reader = companyReader(async (sql, args) => (await db.query(sql, args)).rows);
+    for (const [index, state] of ["waiting", "conflict"].entries()) {
+      const item = {
+        id: "a",
+        capturedAt: "2026-03-01",
+        status: "review",
+        body: "a\u0000b and literal \\u0000",
+        verification: { state },
+      };
+      const key = prefix + "a/000000000" + (index + 1) + ".json";
+      await db.query("insert into auspex_objects values ('company_stage',$1,$2::json)", [
+        key,
+        JSON.stringify(item),
+      ]);
+      await db.query(
+        "insert into auspex_object_heads values ('company_stage',$1,$2) on conflict(namespace,head_key) do update set object_key=excluded.object_key",
+        [prefix + "a/", key],
+      );
+      const result = await reader.page(prefix, state, 1);
+      assert.deepEqual(result.items, [item]);
+      assert.equal(result.counts[state], 1);
+      assert.deepEqual(await reader.candidates(prefix, false), [item]);
+    }
+  } finally {
+    await db.close();
+  }
+});

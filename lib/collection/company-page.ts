@@ -21,8 +21,12 @@ const heads = `SELECT string_agg(object_key,chr(10) ORDER BY head_key COLLATE "C
  FROM public.auspex_object_heads WHERE namespace=$1 AND head_key COLLATE "C">=$2 AND head_key COLLATE "C"<$2 || chr(127)`;
 const fromKeys = ` FROM json_array_elements_text($2::text::json) k
  JOIN public.auspex_objects o ON o.namespace=$1 AND o.object_key=k.value`;
-const fields = `SELECT o.object_key,v.id,v."capturedAt",v.status,v."imageState",v.verification->>'state' AS state`;
-const projection = ` LEFT JOIN LATERAL json_to_record(o.payload) AS v(id text,"capturedAt" text,status text,"imageState" text,verification json) ON true`;
+const fields = `SELECT o.object_key,v.id,v."capturedAt",v.status,v."imageState",v.verification->>'state' AS state,
+ CASE WHEN v.id IS NULL THEN o.payload END AS legacy`;
+// PostgreSQL json stores escaped NULs, but json_to_record cannot decode them
+// even in unselected body fields. Only those rows need client-side projection.
+const projection = ` LEFT JOIN LATERAL json_to_record(
+ CASE WHEN strpos(o.payload::text,chr(92)||'u0000')>0 THEN NULL ELSE o.payload END) AS v(id text,"capturedAt" text,status text,"imageState" text,verification json) ON true`;
 const metadata = fields + fromKeys + projection;
 const initial =
   fields +
@@ -69,15 +73,24 @@ export function companyReader(query: Query) {
           query(metadata, [namespace, JSON.stringify(added)]),
         ));
       for (const r of rows) {
-        const { state, ...other } = r;
+        const legacy = r.legacy as NewsItem | null | undefined;
+        const { id, capturedAt, status, imageState } = legacy ?? r;
+        const state = legacy ? legacy.verification?.state : r.state;
         if (
           typeof r.object_key !== "string" ||
-          typeof r.id !== "string" ||
-          typeof r.capturedAt !== "string" ||
-          typeof r.status !== "string"
+          typeof id !== "string" ||
+          typeof capturedAt !== "string" ||
+          typeof status !== "string"
         )
           throw Error("DATABASE_RESPONSE_INVALID");
-        index.set(r.object_key, { ...other, verification: state ? { state } : undefined } as Meta);
+        index.set(r.object_key, {
+          object_key: r.object_key,
+          id,
+          capturedAt,
+          status,
+          imageState,
+          verification: state ? { state } : undefined,
+        } as Meta);
       }
     }
     const items = keys.map((k) => {
