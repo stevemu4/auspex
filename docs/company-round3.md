@@ -3,3 +3,5 @@
 - feat(shell): unify research surfaces and add a compact module switcher　参考 B 的深绿导航与清晰纸面。窄屏增加全部模块入口，复用同一权限过滤。
 
 - feat(cabinet): add brand research desk with original evidence and switchable archive　卷夹与索引共用品牌缓存。右侧速览按当前案卷取证，保留原沉浸柜。移动端点按案卷直达证据。
+
+- feat(compare): prioritize differences and create source-linked discussion notes　收起已选候选池，支持按案卷版本核对材料、标注反例及下载摘录。只在内存保留当前组笔记。

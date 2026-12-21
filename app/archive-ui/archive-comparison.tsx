@@ -1,4 +1,6 @@
 "use client";
+import { ResearchNotes } from "./research-notes";
+import { discussionKey } from "../../lib/archive/discussion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
@@ -72,9 +74,8 @@ export function CompareView({
 
   const escape = (v: string) => v.replace(/\|/g, "\\|").replace(/\n/g, " ");
   const diffOnly = rows.length >= 2 && differencesRequested;
-  const visibleFields = diffOnly
-    ? fields.filter(([, get]) => new Set(rows.map(get)).size > 1)
-    : fields;
+  const differences = fields.filter(([, get]) => new Set(rows.map(get)).size > 1);
+  const visibleFields = diffOnly ? differences : fields;
   const markdown = `${rows.map((c) => `[${escape(c.title)} · v${c.version}](${typeof window === "undefined" ? "" : window.location.origin}/c/${encodeURIComponent(c.id)})`).join(" · ")}\n\n| 字段 | ${rows.map((c) => escape(c.title)).join(" | ")} |\n| --- | ${rows.map(() => "---").join(" | ")} |\n${visibleFields.map(([label, get]) => `| ${label} | ${rows.map((c) => escape(get(c))).join(" | ")} |`).join("\n")}`;
 
   async function copyTable() {
@@ -98,8 +99,12 @@ export function CompareView({
 
   return (
     <>
+      <div className={s.eyebrow}>CASE COMPARISON</div>
       <div className={s.head}>
         <h1>对比台</h1>
+        {rows.length >= 2 && (
+          <ResearchNotes key={discussionKey(rows)} rows={rows} saving={saving} />
+        )}
         <span className={cn("muted", "tabular")}>
           {rows.length} / 3 份案卷 · {saving ? "正在保存选择…" : "选择跨设备保存"}
         </span>
@@ -211,31 +216,37 @@ export function CompareView({
       </section>
       {rows.length >= 2 && (
         <>
-          <div className={s.actions}>
-            <button type="button" className={cn("btn", "ghost")} onClick={() => void copyTable()}>
-              {copied
-                ? "已复制 Markdown ✓"
-                : diffOnly
-                  ? "复制 Markdown（仅差异项）"
-                  : "复制 Markdown 表格"}
-            </button>
-            <button
-              type="button"
-              className={cn("btn", "ghost")}
-              onClick={() => download("AUSPEX-案卷对比.md", markdown)}
-            >
-              下载 .md
-            </button>
-            {rows.length >= 2 && (
+          <div className={s.matrixBar}>
+            <div className={s.delta}>
+              <b>{differences.length} 项差异</b>
+              <span>{differences.map(([label]) => label).join(" · ") || "当前字段一致"}</span>
+            </div>
+            <div className={s.actions}>
+              <button type="button" className={cn("btn", "ghost")} onClick={() => void copyTable()}>
+                {copied
+                  ? "已复制 Markdown ✓"
+                  : diffOnly
+                    ? "复制 Markdown（仅差异项）"
+                    : "复制 Markdown 表格"}
+              </button>
               <button
                 type="button"
                 className={cn("btn", "ghost")}
-                aria-pressed={diffOnly}
-                onClick={() => setDiffOnly((v) => !v)}
+                onClick={() => download("AUSPEX-案卷对比.md", markdown)}
               >
-                {diffOnly ? "显示全部维度" : "只看差异项"}
+                下载 .md
               </button>
-            )}
+              {rows.length >= 2 && (
+                <button
+                  type="button"
+                  className={cn("btn", "ghost")}
+                  aria-pressed={diffOnly}
+                  onClick={() => setDiffOnly((v) => !v)}
+                >
+                  {diffOnly ? "显示全部维度" : "只看差异项"}
+                </button>
+              )}
+            </div>
           </div>
           {diffOnly && rows.length >= 2 && visibleFields.length === 0 && (
             <p className={s.status}>这几份案卷在各比较维度上完全一致。</p>
@@ -247,7 +258,10 @@ export function CompareView({
                   <th>比较维度</th>
                   {rows.map((c) => (
                     <th key={c.id}>
-                      <Link href={"/c/" + c.id}>{c.title}</Link>
+                      <small className={s.columnBrand}>
+                        {c.brandName} · v{c.version}
+                      </small>
+                      <Link href={"/c/" + encodeURIComponent(c.id)}>{c.title}</Link>
                       <div>
                         <button type="button" className={s.textbtn} onClick={() => removeCase(c)}>
                           移除
@@ -260,7 +274,12 @@ export function CompareView({
               <tbody>
                 {visibleFields.map(([label, get]) => (
                   <tr key={label}>
-                    <th>{label}</th>
+                    <th scope="row">
+                      {label}
+                      {differences.some(([name]) => name === label) && (
+                        <small className={s.deltaMark}>差异</small>
+                      )}
+                    </th>
                     {rows.map((c) => (
                       <td
                         className={new Set(rows.map(get)).size > 1 ? s.diff : undefined}
