@@ -2,7 +2,7 @@ import type { CaseRecord } from "../archive/domain.ts";
 import type { SharedArchiveRepository } from "../archive/sharing.ts";
 import { activityContent, activityTimeKey } from "../archive/activity-view.ts";
 import { safeId } from "../archive/repository.ts";
-import { inactiveBrand } from "../collection/config.ts";
+import { brandFor, inactiveBrand } from "../collection/config.ts";
 import type { MerchItem, MerchPicture } from "../../app/merch/viewer";
 import { merchCaseId } from "../merch/scope.ts";
 import {
@@ -45,7 +45,7 @@ export function catalogEntries(
     const row: Entry = {
       id: r.rowId,
       project: merchCaseId(r),
-      brand: r.brand,
+      brand: brandFor(r.brand)?.name ?? r.brand,
       title: r.title,
       name: r.name,
       form: r.form,
@@ -101,7 +101,7 @@ export function fromCase(c: CaseRecord): Entry[] {
   return types.map((form) => ({
     id: "case:" + c.id + ":" + form,
     project: c.id,
-    brand: c.brandName,
+    brand: brandFor(c.brandName)?.name ?? c.brandName,
     title: c.title,
     name: form === "主题包装" ? "项目包材" : form,
     form,

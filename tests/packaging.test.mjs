@@ -165,3 +165,12 @@ test("color reranking is bounded and rewards all requested colors without affect
   assert.equal(colorBonus("", pink), 0);
   assert.equal(colorBonus("国风水墨", both), 0);
 });
+test("live and catalog brands share the same label without widening evidence matching", () => {
+  const alias = "林里LINLEE手打柠檬茶";
+  const [live] = fromCase({ ...record, brandName: alias });
+  const [item] = catalogEntries([{ ...row, brand: alias }], [{ ...pic, brand: "林里" }], rated);
+  assert.equal(live.brand, "林里");
+  assert.equal(item.brand, live.brand);
+  assert.equal(item.photos.length, 0);
+  assert.equal(ranked([live], "林里 纸袋", null, "").length, 1);
+});
