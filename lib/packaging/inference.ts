@@ -54,11 +54,31 @@ export async function visualIndex(): Promise<Index | null> {
     return null;
   }
 }
+// Share the service limit with Next. Ignore reclaimable file cache and reserve
+// enough room for the text encoder plus concurrent requests.
+async function hasCapacity() {
+  if (process.platform !== "linux") return true;
+  try {
+    const group = (await readFile("/proc/self/cgroup", "utf8")).match(/^0::(.*)$/m)?.[1];
+    if (!group || group.includes("..")) return true;
+    const root = join("/sys/fs/cgroup", group);
+    const [max, current, stats] = await Promise.all(
+      ["memory.max", "memory.current", "memory.stat"].map((f) => readFile(join(root, f), "utf8")),
+    );
+    const inactive = Number(stats.match(/^inactive_file (\d+)$/m)?.[1] || 0);
+    return (
+      !Number.isFinite(Number(max)) || Number(max) - Number(current) + inactive >= 240 * 1024 * 1024
+    );
+  } catch {
+    return true;
+  }
+}
 let running = false;
 export async function queryVector(q: string) {
   if (!home || !q.trim() || q.length > 160 || running) throw Error("IMAGE_DISABLED");
   running = true;
   try {
+    if (!(await hasCapacity())) throw Error("IMAGE_DISABLED");
     return await new Promise<number[]>((resolve, reject) => {
       const child = execFile(
         process.env.AUSPEX_PACKAGING_PYTHON || "python3",
@@ -70,6 +90,7 @@ export async function queryVector(q: string) {
             PATH: process.env.PATH,
             NODE_ENV: process.env.NODE_ENV,
             PYTHONNOUSERSITE: "1",
+            OPENBLAS_NUM_THREADS: "1",
             TOKENIZERS_PARALLELISM: "false",
             PYTHONUTF8: "1",
           },

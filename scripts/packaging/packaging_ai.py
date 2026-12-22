@@ -30,14 +30,34 @@ def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
-def load():
-    for name, fingerprint in FILES.items():
+TEXT_DIGEST = "8ba0bc932efb6de0e012fe4a5b279b8b21799ac820f485706440884d6cc7dc19"
+
+def extract_text():
+    import onnx
+    original = ROOT / "model_quantized.onnx"
+    if digest(original) != FILES[original.name]:
+        raise ValueError("model checksum mismatch")
+    with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+        target = Path(folder) / "text.onnx"
+        onnx.utils.extract_model(str(original), str(target), ["input_ids", "attention_mask"],
+                                 ["text_embeds"], infer_shapes=False)
+        if digest(target) != TEXT_DIGEST:
+            raise ValueError("unexpected text model")
+        os.replace(target, ROOT / "text.onnx")
+
+def load(text_only=False):
+    model_file = "text.onnx" if text_only else "model_quantized.onnx"
+    files = {"tokenizer.json": FILES["tokenizer.json"], model_file: TEXT_DIGEST if text_only else FILES[model_file]}
+    for name, fingerprint in files.items():
         if digest(ROOT / name) != fingerprint:
             raise ValueError("model checksum mismatch")
     options = ort.SessionOptions()
     options.intra_op_num_threads = 3
     options.inter_op_num_threads = 1
-    model = ort.InferenceSession(str(ROOT / "model_quantized.onnx"), options, providers=["CPUExecutionProvider"])
+    if text_only:
+        options.intra_op_num_threads = 1
+        options.enable_cpu_mem_arena = False
+    model = ort.InferenceSession(str(ROOT / model_file), options, providers=["CPUExecutionProvider"])
     tok = Tokenizer.from_file(str(ROOT / "tokenizer.json"))
     tok.enable_truncation(max_length=52)
     tok.enable_padding()
@@ -46,6 +66,11 @@ def load():
 def encode(runtime, labels, pixels=None):
     model, tok = runtime
     batch = tok.encode_batch(labels)
+    if pixels is None and len(model.get_inputs()) == 2:
+        return model.run(["text_embeds"], {
+            "input_ids": np.asarray([t.ids for t in batch], dtype=np.int64),
+            "attention_mask": np.asarray([t.attention_mask for t in batch], dtype=np.int64),
+        })[0], None
     if pixels is None:
         pixels = np.zeros((1, 3, 224, 224), dtype=np.float32)
     return model.run(["text_embeds", "image_embeds"], {
@@ -133,12 +158,14 @@ if __name__ == "__main__":
     os.umask(0o077)
     if len(sys.argv)==3 and sys.argv[1]=="build":
         build(Path(sys.argv[2]))
+    elif sys.argv[1:]==["extract-text"]:
+        extract_text()
     elif sys.argv[1:]==["query"]:
         q=sys.stdin.read(161).strip()
         if not 1<=len(q)<=160:
             raise ValueError("invalid query")
-        text,_=encode(load(), [q, q+"的茶饮包装设计"])
+        text,_=encode(load((ROOT / "text.onnx").is_file()), [q, q+"的茶饮包装设计"])
         v=text.mean(axis=0)
         print(json.dumps((v/np.linalg.norm(v)).tolist(),allow_nan=False))
     else:
-        raise SystemExit("use build SITE or query")
+        raise SystemExit("use build SITE, extract-text or query")

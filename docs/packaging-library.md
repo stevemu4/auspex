@@ -35,3 +35,7 @@ curl -fL "$base/tokenizer.json" -o "$AI/tokenizer.json"
 ## 验证与回退
 
 运行 `npm run test:unit`、`npm run lint`、`npm run build -- --webpack`、`node_modules/.bin/tsc --noEmit`。公司清单另跑 `npm run test:datasets`。未登录时页面显示登录入口，两个 API 均应返回 401。授权账号检查按项目、搜索、找相似、三件比较、无图记录、查看案卷与来源。仅关闭 AI 时取消两个路径变量并重启应用。完整回退时切回上一版本及配套清单，保留私有图片和数据，不执行数据库回滚。
+
+## 资源受限的服务
+
+公司 Web 服务使用离线提取的文本子图。构建机另装 `onnx==1.20.1`，对已校验的完整模型执行 `"$AUSPEX_PACKAGING_PYTHON" "$AI/packaging_ai.py" extract-text`，会生成带固定摘要校验的 `text.onnx`。将此文件和分词器、脚本、索引放在运行目录后，搜索只加载文字编码器。完整模型用于离线索引。更新时再次比对文本向量和内存峰值。Linux cgroup v2 余量不足 240 MiB 时，文本推理会退回关键词搜索。图片分数与相似图查询仍可使用。
