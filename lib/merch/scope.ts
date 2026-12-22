@@ -9,6 +9,12 @@ export type MerchAccess = {
 };
 const dataset = "auspex-tea-history-2024-2025";
 
+export function merchCaseId(record: Pick<MerchItem, "archiveCaseId" | "caseId">) {
+  if (record.archiveCaseId) return record.archiveCaseId;
+  const digest = createHash("sha256").update(`${dataset}:${record.caseId}`).digest("hex");
+  return `table-${digest.slice(0, 32)}`;
+}
+
 export function merchVisibility({ canEdit, policy }: MerchAccess) {
   const selected = canEdit || policy?.selection === "all" ? null : new Set(policy?.caseIds);
   const decisions = new Map<string, boolean>();
@@ -18,8 +24,7 @@ export function merchVisibility({ canEdit, policy }: MerchAccess) {
     if (record.archiveCaseId) return selected.has(record.archiveCaseId);
     if (!decisions.has(record.caseId)) {
       // Match the stable case ID produced by the archive table importer.
-      const digest = createHash("sha256").update(`${dataset}:${record.caseId}`).digest("hex");
-      decisions.set(record.caseId, selected.has(`table-${digest.slice(0, 32)}`));
+      decisions.set(record.caseId, selected.has(merchCaseId(record)));
     }
     return decisions.get(record.caseId) === true;
   }
