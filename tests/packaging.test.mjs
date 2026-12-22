@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { catalogEntries, fromCase, archiveEntries, links } from "../lib/packaging/records.ts";
+import { colorBonus } from "../lib/packaging/color.ts";
 import { score, ranked, mergeRows, parts } from "../lib/packaging/library.ts";
 import { projectMerch, merchCaseId } from "../lib/merch/scope.ts";
 import { requirePrivateRoomOwner } from "../lib/archive/private-rooms.ts";
@@ -153,4 +154,14 @@ test("brand alias, year and type constrain visual matches even when another imag
     ranked(rows, "2026瑞幸的联名杯套", hits, "").map((a) => a.row.id),
     ["lc"],
   );
+});
+test("color reranking is bounded and rewards all requested colors without affecting image similarity", () => {
+  const pink = [160, 0, 0, 0, 0, 0, 0, 0, 0];
+  const red = [0, 400, 0, 0, 0, 0, 0, 0, 0];
+  const both = [0, 300, 0, 0, 95, 0, 0, 0, 0];
+  assert.ok(colorBonus("粉红色纸袋", pink) > colorBonus("粉红色纸袋", red));
+  assert.ok(colorBonus("圣诞红绿配色", both) > colorBonus("圣诞红绿配色", red));
+  assert.equal(colorBonus("红色", red), 0.075);
+  assert.equal(colorBonus("", pink), 0);
+  assert.equal(colorBonus("国风水墨", both), 0);
 });

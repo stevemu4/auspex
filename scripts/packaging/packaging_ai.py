@@ -12,7 +12,7 @@ import onnxruntime as ort
 from PIL import Image, ImageOps
 from tokenizers import Tokenizer
 
-MODEL = "chinese-clip-vit-base-patch16-f2690486-q8-v1"
+MODEL = "chinese-clip-vit-base-patch16-f2690486-q8-v2"
 FILES = {
     "model_quantized.onnx": "a2c2849329eafb24100acec5a9421a39f8cb445296444c5c98855b69e5e7a751",
     "tokenizer.json": "7dfbf1966ebf99d471c3796e9b457329d2b2182b817e144f1e904b957745c839",
@@ -54,11 +54,24 @@ def encode(runtime, labels, pixels=None):
         "pixel_values": pixels,
     })
 
-def preprocess(path):
+def palette(image):
+    # Share of the full photo, including its background. Only a search hint.
+    h, s, v = np.moveaxis(np.asarray(image.convert("HSV"), dtype=np.float32), -1, 0)
+    h *= 360 / 255
+    vivid = (s >= 42) & (v >= 65)
+    pink = ((h >= 305) | (h < 12)) & (v >= 175) & (s >= 26) & (s <= 165)
+    bins = [pink, vivid & ((h >= 345) | (h < 13)) & ~pink,
+            vivid & (h >= 13) & (h < 40), vivid & (h >= 40) & (h < 68),
+            vivid & (h >= 68) & (h < 175), vivid & (h >= 175) & (h < 255),
+            vivid & (h >= 255) & (h < 315), v < 52, (v > 222) & (s < 26)]
+    return [int(round(float(np.mean(b)) * 1000)) for b in bins]
+
+def preprocess(path, palettes):
     with Image.open(path) as image:
         if image.width * image.height > 25000000:
             raise ValueError("oversized image")
         image = ImageOps.exif_transpose(image).convert("RGB").resize((224, 224), Image.Resampling.BICUBIC)
+        palettes.append(palette(image))
         rgb = np.asarray(image) / 255.0
         return ((rgb - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]).transpose(2, 0, 1).astype(np.float32)
 
@@ -83,9 +96,10 @@ def build(site):
     prompts = [s for pair in RUBRIC for s in pair] + [s + "风格的饮品包装" for s in STYLES]
     text, _ = encode(runtime, prompts)
     features = []
+    palettes = []
     for start in range(0, len(ids), 6):
         paths = [site / "merch-assets/full" / (key + ".webp") for key in ids[start:start + 6]]
-        _, representations = encode(runtime, ["饮品包装"], np.stack([preprocess(p) for p in paths]))
+        _, representations = encode(runtime, ["饮品包装"], np.stack([preprocess(p, palettes) for p in paths]))
         features.extend(representations)
         if start % 60 == 0:
             print(start, "/", len(ids), flush=True)
@@ -105,6 +119,7 @@ def build(site):
     entries = {}
     for i, key in enumerate(ids):
         entries[key] = {
+            "palette": palettes[i],
             "vector": np.round(matrix[i] * 10000).astype(int).tolist(),
             "visual": [int(round(100 * p[i])) for p in percentiles],
             "style": STYLES[int(np.argmax(similarities[i, 6:]))],

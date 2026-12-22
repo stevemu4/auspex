@@ -4,6 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import photos from "../merch/photos.json";
 import type { MerchPicture } from "../../app/merch/viewer";
+import { colorBonus } from "./color.ts";
 import type { Rating } from "./library";
 
 const home = process.env.AUSPEX_PACKAGING_HOME;
@@ -12,7 +13,7 @@ const fingerprint = createHash("sha256")
     JSON.stringify((photos as MerchPicture[]).map((p) => [p.id, p.caseId, p.brand, p.itemNames])),
   )
   .digest("hex");
-type Feature = Rating & { vector: number[] };
+type Feature = Rating & { vector: number[]; palette: number[] };
 type Index = Map<string, Feature>;
 let cached: { mtime: number; path: string; index: Index } | undefined;
 export async function visualIndex(): Promise<Index | null> {
@@ -24,13 +25,16 @@ export async function visualIndex(): Promise<Index | null> {
     if (info.size > 64 * 1024 * 1024) return null;
     const data = JSON.parse(await readFile(path, "utf8"));
     if (
-      data.model !== "chinese-clip-vit-base-patch16-f2690486-q8-v1" ||
+      data.model !== "chinese-clip-vit-base-patch16-f2690486-q8-v2" ||
       data.fingerprint !== fingerprint
     )
       return null;
     const index: Index = new Map();
     for (const [id, p] of Object.entries(data.entries as Record<string, Feature>)) {
       if (
+        !Array.isArray(p.palette) ||
+        p.palette.length !== 9 ||
+        !p.palette.every((v) => Number.isSafeInteger(v) && v >= 0 && v <= 1000) ||
         !Array.isArray(p.vector) ||
         p.vector.length !== 512 ||
         !p.vector.every((v) => Number.isSafeInteger(v) && Math.abs(v) <= 10000) ||
@@ -89,13 +93,15 @@ export async function queryVector(q: string) {
     running = false;
   }
 }
-export function similarities(index: Index, allowed: Set<string>, vector: number[]) {
+export function similarities(index: Index, allowed: Set<string>, vector: number[], query = "") {
   return Array.from(allowed)
     .flatMap((id) => {
       const feature = index.get(id);
       if (!feature) return [];
       const value = feature.vector.reduce((sum, n, i) => sum + n * vector[i], 0) / 10000;
-      return [{ id, value: Math.round(value * 10000) / 10000 }];
+      return [
+        { id, value: Math.round((value + colorBonus(query, feature.palette)) * 10000) / 10000 },
+      ];
     })
     .sort((a, b) => b.value - a.value);
 }

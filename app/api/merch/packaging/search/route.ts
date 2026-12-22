@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     );
     if (id && (!allowed.has(id) || !index.has(id))) throw Error("NOT_FOUND");
     const vector = id ? index.get(id)!.vector.map((n) => n / 10000) : await queryVector(q);
-    return json({ hits: similarities(index, allowed, vector) });
+    return json({ hits: similarities(index, allowed, vector, q) });
   } catch (e) {
     return failure(e);
   }
