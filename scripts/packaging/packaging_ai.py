@@ -1,0 +1,120 @@
+"""Private offline Chinese-CLIP photo index. No network or user-controlled paths."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
+from tokenizers import Tokenizer
+
+MODEL = "chinese-clip-vit-base-patch16-f2690486-q8-v1"
+FILES = {
+    "model_quantized.onnx": "a2c2849329eafb24100acec5a9421a39f8cb445296444c5c98855b69e5e7a751",
+    "tokenizer.json": "7dfbf1966ebf99d471c3796e9b457329d2b2182b817e144f1e904b957745c839",
+}
+# Relative placement in this photo collection, not an absolute aesthetic judgment.
+RUBRIC = [
+    ("主体突出，图案清晰的饮品包装设计", "主体模糊，被遮挡的饮品包装"),
+    ("有独特创意，辨识度强的品牌联名包装设计", "普通没有特色的空白通用包装"),
+    ("色彩搭配和谐、版面简洁精美的包装设计", "色彩混乱、构图拥挤的杂乱包装"),
+]
+STYLES = ["极简留白", "国风水墨", "可爱卡通", "手绘插画", "复古印刷", "节日喜庆", "清新花卉", "黑白线条", "潮流涂鸦", "动漫角色", "渐变色彩", "自然风景"]
+ROOT = Path(__file__).resolve().parent
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+def load():
+    for name, fingerprint in FILES.items():
+        if digest(ROOT / name) != fingerprint:
+            raise ValueError("model checksum mismatch")
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 3
+    options.inter_op_num_threads = 1
+    model = ort.InferenceSession(str(ROOT / "model_quantized.onnx"), options, providers=["CPUExecutionProvider"])
+    tok = Tokenizer.from_file(str(ROOT / "tokenizer.json"))
+    tok.enable_truncation(max_length=52)
+    tok.enable_padding()
+    return model, tok
+
+def encode(runtime, labels, pixels=None):
+    model, tok = runtime
+    batch = tok.encode_batch(labels)
+    if pixels is None:
+        pixels = np.zeros((1, 3, 224, 224), dtype=np.float32)
+    return model.run(["text_embeds", "image_embeds"], {
+        "input_ids": np.asarray([t.ids for t in batch], dtype=np.int64),
+        "attention_mask": np.asarray([t.attention_mask for t in batch], dtype=np.int64),
+        "pixel_values": pixels,
+    })
+
+def preprocess(path):
+    with Image.open(path) as image:
+        if image.width * image.height > 25000000:
+            raise ValueError("oversized image")
+        image = ImageOps.exif_transpose(image).convert("RGB").resize((224, 224), Image.Resampling.BICUBIC)
+        rgb = np.asarray(image) / 255.0
+        return ((rgb - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]).transpose(2, 0, 1).astype(np.float32)
+
+def build(site):
+    root = site / "lib/merch"
+    items = json.loads((root / "catalog.json").read_text())["rows"]
+    photos = json.loads((root / "photos.json").read_text())
+    pairs = {(r["caseId"], r["name"]) for r in items if r["kind"] == "主题包材" or r["form"] in ("杯套", "纸袋", "饮品杯", "杯盖", "保温袋")}
+    ids = sorted({p["id"] for p in photos if any((p["caseId"], n) in pairs for n in p["itemNames"])})
+    if not ids or not all(re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", key) for key in ids):
+        raise ValueError("invalid or empty photo list")
+    runtime = load()
+    prompts = [s for pair in RUBRIC for s in pair] + [s + "风格的饮品包装" for s in STYLES]
+    text, _ = encode(runtime, prompts)
+    features = []
+    for start in range(0, len(ids), 6):
+        paths = [site / "merch-assets/full" / (key + ".webp") for key in ids[start:start + 6]]
+        _, representations = encode(runtime, ["饮品包装"], np.stack([preprocess(p) for p in paths]))
+        features.extend(representations)
+        if start % 60 == 0:
+            print(start, "/", len(ids), flush=True)
+    matrix = np.stack(features)
+    if not np.all(np.isfinite(matrix)) or not np.allclose(np.linalg.norm(matrix,axis=1), 1, atol=1e-3):
+        raise ValueError("invalid features")
+    similarities = matrix @ text.T
+    margins = similarities[:, :6:2] - similarities[:, 1:6:2]
+    # Scaled percentile ranks with ties assigned to the middle of their group.
+    percentiles = []
+    for column in margins.T:
+        ref = np.sort(column)
+        percentiles.append((np.searchsorted(ref, column) + np.searchsorted(ref, column, side="right")) / (2 * len(ref)))
+    fingerprint = hashlib.sha256(json.dumps(
+        [[p["id"],p["caseId"],p["brand"],p["itemNames"]] for p in photos],
+        separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    entries = {}
+    for i, key in enumerate(ids):
+        entries[key] = {
+            "vector": np.round(matrix[i] * 10000).astype(int).tolist(),
+            "visual": [int(round(100 * p[i])) for p in percentiles],
+            "style": STYLES[int(np.argmax(similarities[i, 6:]))],
+        }
+    with tempfile.NamedTemporaryFile(mode="w",dir=ROOT,delete=False) as out:
+        json.dump({"model": MODEL, "fingerprint":fingerprint,"entries": entries}, out, ensure_ascii=False, separators=(",",":"),allow_nan=False)
+    os.replace(out.name, ROOT / "index.json")
+    print(len(entries), "indexed")
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    if len(sys.argv)==3 and sys.argv[1]=="build":
+        build(Path(sys.argv[2]))
+    elif sys.argv[1:]==["query"]:
+        q=sys.stdin.read(161).strip()
+        if not 1<=len(q)<=160:
+            raise ValueError("invalid query")
+        text,_=encode(load(), [q, q+"的茶饮包装设计"])
+        v=text.mean(axis=0)
+        print(json.dumps((v/np.linalg.norm(v)).tolist(),allow_nan=False))
+    else:
+        raise SystemExit("use build SITE or query")
