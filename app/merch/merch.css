@@ -962,3 +962,22 @@
     white-space: nowrap;
   }
 }
+.merch-reader .room-actions .packaging-link {
+  color: white;
+  background: #086a59;
+  border-color: transparent;
+  text-decoration: none;
+  font-weight: 600;
+  gap: 7px;
+}
+.merch-reader .room-actions .packaging-link:hover {
+  background: #075343;
+}
+.merch-reader .packaging-link span {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  border: 1px solid #ffffff78;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 16px;
+}
