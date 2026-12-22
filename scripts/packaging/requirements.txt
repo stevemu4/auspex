@@ -1,0 +1,4 @@
+numpy==2.3.5
+Pillow==13.0.0
+onnxruntime==1.24.4
+tokenizers==0.22.2
