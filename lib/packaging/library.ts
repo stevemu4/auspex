@@ -1,4 +1,5 @@
 import type { MerchItem, MerchPicture } from "../../app/merch/viewer";
+import { brands as brandCatalog, mentionsBrand } from "../collection/config.ts";
 export type Rating = { visual: number[]; style: string };
 export type Photo = {
   id: string;
@@ -117,11 +118,18 @@ export function matches(r: Entry, q: string) {
     .split(/\s+/u)
     .every((w) => text.includes(normalize(w)));
 }
+function uniqueBrands(query: string, rows: Entry[]) {
+  const known = brandCatalog.filter((b) => mentionsBrand(query, b.id)).map((b) => b.name);
+  const custom = [...new Set(rows.map((r) => r.brand))].filter(
+    (n) => !brandCatalog.some((b) => b.name === n) && normalize(query).includes(normalize(n)),
+  );
+  return [...known, ...custom];
+}
 export type Hit = { id: string; value: number };
 export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: string) {
   const sim = new Map(hits?.map((h) => [h.id, h.value]));
   const q = normalize(query);
-  const brands = [...new Set(rows.map((r) => r.brand))].filter((b) => q.includes(normalize(b)));
+  const brands = uniqueBrands(query, rows);
   const types = families.slice(0, -1).filter((t) => q.includes(t));
   const year = q.match(/20\d\d/)?.[0];
   const data = rows.flatMap((row) => {
@@ -136,7 +144,7 @@ export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: s
       return [];
     const best = hits
       ? row.photos.reduce(
-          (a, p) => (!p.archive && (sim.get(p.id) ?? -2) > (sim.get(a?.id) ?? -2) ? p : a),
+          (a, p) => (!p.archive && (sim.get(p.id) ?? -2) > (sim.get(a?.id ?? "") ?? -2) ? p : a),
           undefined as Photo | undefined,
         )
       : undefined;
@@ -150,7 +158,7 @@ export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: s
   });
   const top = data.reduce((max, h) => Math.max(max, h.value), -2);
   return data
-    .filter((h) => h.exact || h.value >= top - 0.082)
+    .filter((h) => h.exact || h.value >= top - 0.055)
     .sort((a, b) => {
       const time = b.row.date.localeCompare(a.row.date);
       if (sort === "date") return time || b.grade - a.grade;

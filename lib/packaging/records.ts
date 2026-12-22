@@ -67,22 +67,25 @@ const forms: [string, RegExp][] = [
   ["杯套", /杯套|杯袖|杯围/],
   ["饮品杯", /饮品杯|杯身|纸杯|塑料杯|限定杯(?!套|盖|贴)|联名杯(?!套|盖|贴)|主题杯(?!套|盖|贴)/],
   ["保温袋", /保温袋|保冷袋/],
-  ["手提袋", /手提袋|外带袋|打包袋/],
+  ["手提袋", /手提袋|外带袋|打包袋|无纺布袋/],
   ["杯盖", /杯盖/],
   ["杯贴", /杯贴|封口贴/],
   ["包装盒", /包装盒|打包盒|礼盒包装/],
   ["饮品瓶", /饮品瓶|瓶身/],
   ["吸管包装", /吸管包装|吸管套/],
 ];
+function hasEvidence(part: string) {
+  return (
+    !!part.trim() &&
+    !/未(?:提及|披露|提供|公布|确认|包含|见|收录|找到|知|说明)|没有|不含|(?:^|[:：])\s*(?:暂)?无(?!纺布)|待核|不详|不提供|^(?:-|—|暂无|无|N\/A)$/i.test(
+      part.trim(),
+    )
+  );
+}
 function categories(text: string) {
   const out = new Set<string>();
   for (const part of text.split(/[，、。；;\n]/)) {
-    if (
-      /未(?:提及|披露|提供|公布|确认|包含|见|收录|找到)|没有|不含|^无|待核|不详|未知|不提供/.test(
-        part.trim(),
-      )
-    )
-      continue;
+    if (!hasEvidence(part)) continue;
     for (const [name, re] of forms) if (re.test(part)) out.add(name);
   }
   return [...out];
@@ -94,12 +97,7 @@ export function fromCase(c: CaseRecord): Entry[] {
     .filter(Boolean)
     .join("；");
   const types = categories(text);
-  if (
-    !types.length &&
-    (pics.length ||
-      (f.packaging.text && !/待核|未知|未披露|没有|暂无|无包材|不详|未提及/.test(f.packaging.text)))
-  )
-    types.push("主题包装");
+  if (!types.length && (pics.length || hasEvidence(f.packaging.text || ""))) types.push("主题包装");
   return types.map((form) => ({
     id: "case:" + c.id + ":" + form,
     project: c.id,

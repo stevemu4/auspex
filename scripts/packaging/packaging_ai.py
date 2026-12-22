@@ -66,8 +66,17 @@ def build(site):
     root = site / "lib/merch"
     items = json.loads((root / "catalog.json").read_text())["rows"]
     photos = json.loads((root / "photos.json").read_text())
-    pairs = {(r["caseId"], r["name"]) for r in items if r["kind"] == "主题包材" or r["form"] in ("杯套", "纸袋", "饮品杯", "杯盖", "保温袋")}
-    ids = sorted({p["id"] for p in photos if any((p["caseId"], n) in pairs for n in p["itemNames"])})
+    pairs = {}
+    for r in items:
+        if r["kind"] == "主题包材" or r["form"] in ("杯套", "纸袋", "饮品杯", "杯盖", "保温袋"):
+            pairs.setdefault((r["brand"], r["caseId"], r["name"]), set()).add(r.get("archiveCaseId"))
+    def direct(p):
+        for name in p["itemNames"]:
+            for key in pairs.get((p["brand"], p["caseId"], name), ()):
+                if not key or not p.get("archiveCaseId") or key == p["archiveCaseId"]:
+                    return True
+        return False
+    ids = sorted({p["id"] for p in photos if direct(p)})
     if not ids or not all(re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", key) for key in ids):
         raise ValueError("invalid or empty photo list")
     runtime = load()

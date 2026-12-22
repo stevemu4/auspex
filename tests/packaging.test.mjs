@@ -130,3 +130,27 @@ test("semantic search honors explicit form and brand, keyword fallback finds mis
   assert.equal(ranked([empty], "秋日 兔子", null, "").length, 1);
   assert.equal(ranked([empty], "秋日 插画", null, "").length, 0);
 });
+test("missing material and negated packaging are not projects with packaging", () => {
+  const material = (value) => fromCase({ ...record, material: [{ label: "杯材／包装", value }] });
+  for (const v of ["未提供包材", "无", "暂无纸袋", "没有杯套", "未确认"])
+    assert.equal(material(v).length, 0, v);
+  assert.deepEqual(
+    material("无纺布袋、未提供纸袋").map((x) => x.form),
+    ["手提袋"],
+  );
+});
+test("brand alias, year and type constrain visual matches even when another image ranks higher", () => {
+  const luc = { ...first, id: "lc", brand: "瑞幸咖啡", form: "杯套" };
+  const hits = [{ id: "p", value: 0.31 }];
+  const rows = [
+    luc,
+    first,
+    { ...luc, brand: "喜茶", id: "hey" },
+    { ...luc, form: "纸袋", id: "bag" },
+    { ...luc, id: "older", date: "2025-01" },
+  ];
+  assert.deepEqual(
+    ranked(rows, "2026瑞幸的联名杯套", hits, "").map((a) => a.row.id),
+    ["lc"],
+  );
+});

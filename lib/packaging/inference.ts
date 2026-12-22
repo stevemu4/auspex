@@ -43,8 +43,9 @@ export async function visualIndex(): Promise<Index | null> {
         return null;
       index.set(id, p);
     }
+    if (!index.size) return null;
     cached = { mtime: info.mtimeMs, path, index };
-    return index.size ? index : null;
+    return index;
   } catch {
     return null;
   }
@@ -63,6 +64,7 @@ export async function queryVector(q: string) {
           maxBuffer: 64000,
           env: {
             PATH: process.env.PATH,
+            NODE_ENV: process.env.NODE_ENV,
             PYTHONNOUSERSITE: "1",
             TOKENIZERS_PARALLELISM: "false",
             PYTHONUTF8: "1",
