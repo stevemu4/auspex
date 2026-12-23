@@ -341,6 +341,12 @@ export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: s
     });
 }
 
+/** Keep a saved reference stable when a different search changes the cover. */
+export function pinPhoto(row: Entry | undefined, id?: string) {
+  const selected = id && row?.photos.find((p) => p.id === id);
+  if (!row || !selected || selected === row.photos[0]) return row;
+  return { ...row, photos: [selected, ...row.photos.filter((p) => p !== selected)] };
+}
 export function buildMoodboardBrief(
   boardName: string,
   items: Entry[],
@@ -365,6 +371,7 @@ export function buildMoodboardBrief(
     lines.push(
       `### ${String(i + 1).padStart(2, "0")}. ${item.brand} · ${item.name}（${item.form}）`,
       `- **所属项目**：${item.title}（${formatPackagingDate(item.date)}）`,
+      ...(item.photos[0] ? [`- **参考图编号**：${item.photos[0].id}`] : []),
       `- **参考分档**：${prof.tierLabel}${prof.visualScore !== null ? `（视觉参考 ${prof.visualScore}）` : ""}`,
       `- **视觉风格与色系**：${prof.styles.join(" / ") || "待标注"}${prof.colors.length ? ` · 主色：${prof.colors.map((c) => c.label).join("、")}` : ""}`,
       `- **材质与工艺线索（打样前核实）**：${crafts.join("、") || "详见原描述"}`,

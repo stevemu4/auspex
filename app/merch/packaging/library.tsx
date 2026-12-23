@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import {
   buildMoodboardBrief,
+  pinPhoto,
   extractCraftTaxonomy,
   families,
   family,
@@ -44,12 +45,13 @@ function loadMoodboard(key: string): {
   name: string;
   ids: string[];
   notes: Record<string, string>;
+  photos: Record<string, string>;
 } {
   if (!key || typeof window === "undefined")
-    return { name: "新茶饮包材灵感板", ids: [], notes: {} };
+    return { name: "新茶饮包材灵感板", ids: [], notes: {}, photos: {} };
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return { name: "新茶饮包材灵感板", ids: [], notes: {} };
+    if (!raw) return { name: "新茶饮包材灵感板", ids: [], notes: {}, photos: {} };
     const parsed = JSON.parse(raw);
     return {
       name:
@@ -57,10 +59,11 @@ function loadMoodboard(key: string): {
       ids: Array.isArray(parsed.ids)
         ? parsed.ids.filter((x: unknown) => typeof x === "string")
         : [],
+      photos: parsed.photos && typeof parsed.photos === "object" ? parsed.photos : {},
       notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
     };
   } catch {
-    return { name: "新茶饮包材灵感板", ids: [], notes: {} };
+    return { name: "新茶饮包材灵感板", ids: [], notes: {}, photos: {} };
   }
 }
 
@@ -118,6 +121,7 @@ export default function PackagingLibrary({
 
   // Compare wall (up to 6 items!) & Detail modal & Moodboard drawer
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [comparedPhotos, setComparedPhotos] = useState<Record<string, string>>({});
   const [compareOpen, setCompareOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailPhotoIdx, setDetailPhotoIdx] = useState(0);
@@ -198,7 +202,12 @@ export default function PackagingLibrary({
           .filter((id) => typeof moodboard.notes[id] === "string")
           .map((id) => [id, moodboard.notes[id]]),
       );
-      localStorage.setItem(storageKey, JSON.stringify({ ...moodboard, ids, notes }));
+      const photos = Object.fromEntries(
+        ids
+          .filter((id) => typeof moodboard.photos[id] === "string")
+          .map((id) => [id, moodboard.photos[id]]),
+      );
+      localStorage.setItem(storageKey, JSON.stringify({ ...moodboard, ids, notes, photos }));
     } catch {
       queueMicrotask(() => storageFailed(true));
     }
@@ -544,7 +553,12 @@ export default function PackagingLibrary({
     };
   }, [filtered]);
 
+  function chosenPhoto(id: string) {
+    return lookup.get(id)?.photos[id === detailId ? detailPhotoIdx : 0]?.id ?? "";
+  }
   const toggleCompare = (id: string) => {
+    if (!compareIds.includes(id) && compareIds.length < 6)
+      setComparedPhotos({ ...comparedPhotos, [id]: chosenPhoto(id) });
     setCompareIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 6 ? prev : [...prev, id],
     );
@@ -553,6 +567,7 @@ export default function PackagingLibrary({
   const toggleMood = (id: string) => {
     setMoodboard((prev) => ({
       ...prev,
+      photos: { ...prev.photos, [id]: chosenPhoto(id) },
       ids: prev.ids.includes(id) ? prev.ids.filter((x) => x !== id) : [...prev.ids, id],
     }));
   };
@@ -563,10 +578,10 @@ export default function PackagingLibrary({
   );
   const detailEntry = detailId ? lookup.get(detailId) : null;
   const compareEntries = compareIds
-    .map((id) => lookup.get(id))
+    .map((id) => pinPhoto(lookup.get(id), comparedPhotos[id]))
     .filter((x): x is Entry => Boolean(x));
   const moodEntries = moodboard.ids
-    .map((id) => lookup.get(id))
+    .map((id) => pinPhoto(lookup.get(id), moodboard.photos[id]))
     .filter((x): x is Entry => Boolean(x));
 
   function exportMoodBrief(download: boolean) {
@@ -740,6 +755,7 @@ export default function PackagingLibrary({
         <button
           type="button"
           className={s.mobileFilters}
+          aria-label={facets ? "收起筛选" : "更多筛选与排序"}
           aria-expanded={facets}
           onClick={() => showFacets((v) => !v)}
         >

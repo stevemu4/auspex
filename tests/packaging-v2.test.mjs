@@ -113,3 +113,22 @@ test("Packaging 2.0: moodboard brief export contains notes, taxonomy, and refere
   assert.match(brief, /重点核对宽底承重/);
   assert.match(brief, /不直接等同于商业表现/);
 });
+
+test("choosing a second image pins its score in the wall and the export without mutating the gallery", async () => {
+  const { pinPhoto } = await import("../lib/packaging/library.ts");
+  const row = {
+    brand: "茶",
+    name: "春茶",
+    title: "春茶",
+    details: "",
+    urls: [],
+    date: "2026-12-01",
+    form: "纸袋",
+    photos: [55, 91].map((n) => ({ id: "img-" + n, rating: { visual: [n, n, n], style: "国风" } })),
+  };
+  const saved = pinPhoto(row, "img-91");
+  assert.equal(packagingProfile(saved).visualScore, 91);
+  assert.equal(packagingProfile(row).visualScore, 55);
+  assert.match(buildMoodboardBrief("图", [saved], {}), /img-91[\s\S]*视觉参考 91/);
+  assert.equal(pinPhoto(row, "removed"), row);
+});
