@@ -65,12 +65,15 @@ export function catalogEntries(
 const forms: [string, RegExp][] = [
   ["纸袋", /纸袋|手提纸袋|牛皮纸袋/],
   ["杯套", /杯套|杯袖|杯围/],
-  ["饮品杯", /饮品杯|杯身|纸杯|塑料杯|限定杯(?!套|盖|贴)|联名杯(?!套|盖|贴)|主题杯(?!套|盖|贴)/],
+  [
+    "饮品杯",
+    /饮品杯|杯身|纸杯|塑料杯|咖啡杯|冰杯|限定杯(?!套|盖|贴)|联名杯(?!套|盖|贴)|主题杯(?!套|盖|贴)/,
+  ],
   ["保温袋", /保温袋|保冷袋/],
-  ["手提袋", /手提袋|外带袋|打包袋|无纺布袋/],
+  ["手提袋", /手提袋|外带袋|外卖袋|打包袋|无纺布袋|手拎袋|环保袋|帆布袋/],
   ["杯盖", /杯盖/],
   ["杯贴", /杯贴|封口贴/],
-  ["包装盒", /包装盒|打包盒|礼盒包装/],
+  ["包装盒", /包装盒|打包盒|礼盒包装|(?<!单)礼盒/],
   ["饮品瓶", /饮品瓶|瓶身/],
   ["吸管包装", /吸管包装|吸管套/],
 ];
@@ -84,7 +87,7 @@ function hasEvidence(part: string) {
 }
 function categories(text: string) {
   const out = new Set<string>();
-  for (const part of text.split(/[，、。；;\n]/)) {
+  for (const part of text.split(/[，、。；;\n/]/)) {
     if (!hasEvidence(part)) continue;
     for (const [name, re] of forms) if (re.test(part)) out.add(name);
   }

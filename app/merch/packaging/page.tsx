@@ -18,7 +18,14 @@ export default async function PackagingPage() {
   const index = await visualIndex();
   const rows = catalogEntries(catalog.rows, photos, (id) => {
     const item = index?.get(id);
-    return item ? { visual: item.visual, style: item.style } : undefined;
+    return item
+      ? {
+          visual: item.visual,
+          style: item.style,
+          secondaryStyle: item.secondaryStyle,
+          palette: item.palette,
+        }
+      : undefined;
   });
   return (
     <>

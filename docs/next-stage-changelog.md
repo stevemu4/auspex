@@ -27,4 +27,13 @@
    - Fixed `/c/[caseId]` duplicate back-bar, linked brand breadcrumb to `/b/[brandId]`, added in-page "+ 加入对比" button & packaging cross-link.
    - Fixed `FanChart` WCAG contrast in Brand Board and unified `/admin/collection/brands/history` onto the light Templum Stone Paper system.
 
+4. `feat(packaging): deliver Packaging Library 2.0 with decoupled scoring, craft taxonomy, upload image search, 6-item compare wall, moodboard brief export & trend matrix`
+   - Upgraded `lib/packaging/library.ts` with decoupled 2-layer `packagingProfile()` (pure visual reference score S/A/B/C separated from metadata completeness), structured Material/Craft/Structure/Season taxonomy, synonym-expanded search, `YYYY-00` date formatting, and Markdown Moodboard Brief export.
+   - Upgraded `lib/packaging/color.ts` & `scripts/packaging/packaging_ai.py`: aspect-preserving `ImageOps.pad`, foreground-weighted border-attenuated HSV palette closing the `315°–345°` magenta gap, de-biased CLIP rubric prompts, secondary style detection, and calibrated color rerank bonus (`<= 0.032`).
+   - Upgraded `lib/packaging/inference.ts`: compact `Int16Array` vectors (4–8× lower V8 heap), LRU query cache (128), bounded FIFO queue (max 4), Sharp foreground palette extractor for uploaded-image visual search, and dev-only preview index support.
+   - Upgraded `app/api/merch/packaging/search/route.ts` to support multipart image upload (`以图搜图`), indexed-photo similarity, CLIP text search, and graceful palette/style fallback.
+   - Rebuilt `app/merch/packaging/library.tsx` & `library.module.css`: uncropped curatorial gallery, compact grid, project sets, cross-brand packaging trend matrix, URL-synced multi-facet filters (style, color swatches, craft/material, solo vs group), 2–6 item comparison wall, and persistent Moodboard with Brief export.
+   - Added `tests/packaging-v2.test.mjs` and verified 100% pass alongside existing `tests/packaging.test.mjs`.
+
+
 

@@ -1,6 +1,13 @@
 import type { MerchItem, MerchPicture } from "../../app/merch/viewer";
 import { brands as brandCatalog, mentionsBrand } from "../collection/config.ts";
-export type Rating = { visual: number[]; style: string };
+import { dominantColors, type ColorSwatch } from "./color.ts";
+
+export type Rating = {
+  visual: number[];
+  style: string;
+  secondaryStyle?: string;
+  palette?: number[];
+};
 export type Photo = {
   id: string;
   caption: string;
@@ -25,6 +32,7 @@ export type Entry = {
   origin: "主题包材" | "周边款" | "案卷";
   linked: boolean;
 };
+
 export const families = [
   "纸袋",
   "杯套",
@@ -41,7 +49,10 @@ export function family(form: string) {
   return families.includes(form) ? form : "其他";
 }
 export const isPackaging = (item: MerchItem) =>
-  item.kind === "主题包材" || ["纸袋", "杯套", "饮品杯", "杯盖", "保温袋"].includes(item.form);
+  item.kind === "主题包材" ||
+  ["纸袋", "杯套", "饮品杯", "杯盖", "保温袋", "手提袋", "包装盒", "礼盒", "杯贴", "饮品瓶", "吸管包装"].includes(
+    item.form,
+  );
 export const photoKey = (r: Pick<MerchItem, "caseId" | "brand">) =>
   JSON.stringify([r.brand, r.caseId]);
 export function directPhoto(p: MerchPicture, r: MerchItem) {
@@ -63,6 +74,8 @@ export function imagePath(p: Photo, thumb = false) {
     );
   return "/api/merch/photo/" + encodeURIComponent(p.id) + (thumb ? "?size=thumb" : "");
 }
+
+/** Legacy 0-100 score retained for backward compatibility with existing tests & APIs. */
 export function parts(r: Entry, p = r.photos[0]) {
   if (!p?.rating || p.archive) return null;
   const [focus, identity, layout] = p.rating.visual;
@@ -76,17 +89,147 @@ export function parts(r: Entry, p = r.photos[0]) {
 export function score(r: Entry, p = r.photos[0]) {
   return parts(r, p)?.reduce((a, b) => a + b, 0) ?? null;
 }
+
+export type CraftTaxonomy = {
+  materials: string[];
+  crafts: string[];
+  structures: string[];
+  season: string;
+};
+
+const MATERIAL_RULES: [string, RegExp][] = [
+  ["特种艺术纸", /特种纸|艺术纸|肌理纸|棉感/],
+  ["牛皮纸", /牛皮纸|再生纸|本色纸/],
+  ["白卡纸", /白卡|卡纸|瓦楞/],
+  ["磨砂PP", /磨砂PP|磨砂杯|PP注塑|磨砂/i],
+  ["高透PET", /高透PET|PET|晶莹杯|透明杯|塑料杯/i],
+  ["双层纸杯", /中空纸杯|双层.*纸杯|隔热纸杯|波纹纸杯/],
+  ["覆铝保温", /覆铝|保温铝膜|保温袋|保冷/],
+  ["无纺布", /无纺布|帆布|毛毡/],
+  ["PVC防水材", /PVC|防水/i],
+];
+
+const CRAFT_RULES: [string, RegExp][] = [
+  ["烫金/烫银", /烫金|烫哑金|哑金烫印|烫印|烫银|红金烫|鎏金/],
+  ["击凸/压纹", /击凸|压纹|浮雕|冰裂纹|篆刻/],
+  ["局部UV", /局部UV|UV亮油|光油/i],
+  ["模切异形", /模切|异形|镂空|窗花/],
+  ["丝印/网点", /丝印|网点印刷|白描/],
+  ["镭射覆膜", /镭射|哑膜|覆膜/],
+  ["植绒/毛绒", /植绒|毛绒/],
+  ["逆向磨砂", /逆向磨砂/],
+];
+
+const STRUCTURE_RULES: [string, RegExp][] = [
+  ["宽底双杯", /宽底|双杯袋|双杯保温/],
+  ["立体杯盖", /立体.*杯盖|熊耳杯盖|防漏扣/],
+  ["异形杯套", /异形.*杯套|镂空.*杯套/],
+  ["礼盒结构", /天地盖|磁吸翻盖|礼盒/],
+  ["可二次利用", /二次利用|午餐袋|拉链封口|缎带/],
+];
+
+export function extractCraftTaxonomy(r: Pick<Entry, "name" | "form" | "title" | "details" | "date">): CraftTaxonomy {
+  const blob = [r.name, r.form, r.title, r.details].filter(Boolean).join(" ");
+  const pick = (rules: [string, RegExp][]) => rules.filter(([, re]) => re.test(blob)).map(([label]) => label);
+  const monthMatch = r.date.match(/^\d{4}-(\d{2})/);
+  const month = monthMatch ? Number(monthMatch[1]) : 0;
+  let season = "常规/全年";
+  if (/春节|新年|年货|新春|贺岁/.test(blob)) season = "春节/年货";
+  else if (/圣诞|跨年|元旦/.test(blob)) season = "圣诞/跨年";
+  else if (/冬至|暖冬|冬日|冬茶/.test(blob) || [11, 12, 1].includes(month)) season = "冬季限定";
+  else if (/樱花|春日|春季|立春/.test(blob) || [3, 4, 5].includes(month)) season = "春季限定";
+  else if (/夏日|夏季|冰杯|清凉/.test(blob) || [6, 7, 8].includes(month)) season = "夏季限定";
+  else if (/中秋|桂花|秋日|秋季/.test(blob) || [9, 10].includes(month)) season = "秋季限定";
+
+  return {
+    materials: pick(MATERIAL_RULES),
+    crafts: pick(CRAFT_RULES),
+    structures: pick(STRUCTURE_RULES),
+    season,
+  };
+}
+
+export type PackagingProfile = {
+  /** Pure visual reference index (0-100), completely decoupled from metadata completeness. */
+  visualScore: number | null;
+  tier: "S" | "A" | "B" | "C" | null;
+  tierLabel: string;
+  dimensions: Array<{ label: string; score: number; max: number }>;
+  evidenceBadges: string[];
+  styles: string[];
+  colors: ColorSwatch[];
+  taxonomy: CraftTaxonomy;
+};
+
+/** Decoupled 2-layer evaluation: separates visual reference quality from metadata completeness & craft tags. */
+export function packagingProfile(r: Entry, p = r.photos[0]): PackagingProfile {
+  const taxonomy = extractCraftTaxonomy(r);
+  const evidenceBadges: string[] = [];
+  if (p) evidenceBadges.push(p.group ? "项目合照" : "单品实拍");
+  else evidenceBadges.push("暂无配图");
+  if (r.details) evidenceBadges.push("有工艺描述");
+  if (r.urls.length) evidenceBadges.push("有原始出处");
+  if (r.linked) evidenceBadges.push("已关联案卷");
+
+  if (!p?.rating || p.archive) {
+    return {
+      visualScore: null,
+      tier: null,
+      tierLabel: p?.archive ? "案卷实拍（待建索引）" : "待补单品图",
+      dimensions: [],
+      evidenceBadges,
+      styles: [],
+      colors: [],
+      taxonomy,
+    };
+  }
+
+  const [focus, identity, layout] = p.rating.visual;
+  const visualScore = Math.round(focus * 0.35 + identity * 0.4 + layout * 0.25);
+  const tier: "S" | "A" | "B" | "C" =
+    visualScore >= 90 ? "S" : visualScore >= 80 ? "A" : visualScore >= 65 ? "B" : "C";
+  const tierMap = {
+    S: "S · 标杆参考图",
+    A: "A · 优质参考图",
+    B: "B · 常规参考图",
+    C: "C · 仅作存档",
+  };
+  const styles = [p.rating.style, p.rating.secondaryStyle].filter(
+    (s): s is string => Boolean(s && s.trim()),
+  );
+  return {
+    visualScore,
+    tier,
+    tierLabel: tierMap[tier],
+    dimensions: [
+      { label: "画面可用性", score: focus, max: 100 },
+      { label: "视觉记忆点", score: identity, max: 100 },
+      { label: "色彩版式秩序", score: layout, max: 100 },
+    ],
+    evidenceBadges,
+    styles,
+    colors: dominantColors(p.rating.palette),
+    taxonomy,
+  };
+}
+
+export function formatPackagingDate(date: string) {
+  if (!date) return "日期待核";
+  if (/^\d{4}-00$/.test(date)) return `${date.slice(0, 4)}年`;
+  return date.replace(/-/g, ".");
+}
+
 export function mergeRows(rows: Entry[], extra: Entry[], visible: Set<string>) {
   const result = rows.map((r) => ({ ...r, linked: visible.has(r.project) }));
   const known = new Map<string, Entry[]>();
   for (const r of result) {
-    const key = JSON.stringify([r.project, r.form]);
+    const key = JSON.stringify([r.project, family(r.form)]);
     const match = known.get(key) ?? [];
     match.push(r);
     known.set(key, match);
   }
   for (const r of extra) {
-    const match = known.get(JSON.stringify([r.project, r.form]));
+    const match = known.get(JSON.stringify([r.project, family(r.form)]));
     if (!match) {
       result.push(r);
       continue;
@@ -98,8 +241,18 @@ export function mergeRows(rows: Entry[], extra: Entry[], visible: Set<string>) {
   }
   return result;
 }
+
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
+
+const QUERY_SYNONYMS: [RegExp, string][] = [
+  [/咖啡杯|冰杯|塑料杯|纸杯|果茶杯/u, "饮品杯"],
+  [/外卖袋|打包袋|无纺布袋|手拎袋|环保袋|帆布袋/u, "手提袋"],
+  [/礼盒|茶礼盒|打包盒/u, "包装盒"],
+  [/保冷袋/u, "保温袋"],
+];
+
 export function matches(r: Entry, q: string) {
+  const tax = extractCraftTaxonomy(r);
   const text = normalize(
     [
       r.brand,
@@ -107,9 +260,14 @@ export function matches(r: Entry, q: string) {
       r.name,
       r.entity,
       r.form,
+      family(r.form),
       r.date,
       r.details,
       r.access,
+      ...tax.materials,
+      ...tax.crafts,
+      ...tax.structures,
+      tax.season,
       ...r.photos.map((p) => p.caption),
     ].join(" "),
   );
@@ -118,6 +276,7 @@ export function matches(r: Entry, q: string) {
     .split(/\s+/u)
     .every((w) => text.includes(normalize(w)));
 }
+
 function uniqueBrands(query: string, rows: Entry[]) {
   const known = brandCatalog.filter((b) => mentionsBrand(query, b.id)).map((b) => b.name);
   const custom = [...new Set(rows.map((r) => r.brand))].filter(
@@ -125,12 +284,15 @@ function uniqueBrands(query: string, rows: Entry[]) {
   );
   return [...known, ...custom];
 }
+
 export type Hit = { id: string; value: number };
 export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: string) {
   const sim = new Map(hits?.map((h) => [h.id, h.value]));
   const q = normalize(query);
   const brands = uniqueBrands(query, rows);
-  const types = families.slice(0, -1).filter((t) => q.includes(t));
+  const explicitTypes = families.slice(0, -1).filter((t) => q.includes(t));
+  const synonymTypes = QUERY_SYNONYMS.filter(([re]) => re.test(query)).map(([, t]) => t);
+  const types = [...new Set([...explicitTypes, ...synonymTypes])];
   const year = q.match(/20\d\d/)?.[0];
   const data = rows.flatMap((row) => {
     const exact = matches(row, query);
@@ -169,4 +331,60 @@ export function ranked(rows: Entry[], query: string, hits: Hit[] | null, sort: s
         Number(!!b.row.photos.length) - Number(!!a.row.photos.length) || time || b.grade - a.grade
       );
     });
+}
+
+export function buildMoodboardBrief(
+  boardName: string,
+  items: Entry[],
+  notes: Record<string, string>,
+) {
+  const lines = [
+    `# 包材设计参考 Brief · ${boardName}`,
+    ``,
+    `> 生成时间：${new Date().toISOString().slice(0, 10)} · 共收录 ${items.length} 件参考包材`,
+    `> 说明：以下视觉分档仅用于挑选参考图，不直接等同于商业表现或成本可行性；建议由包装设计与供应链联合核样。`,
+    ``,
+    `## 一、参考清单与工艺拆解`,
+    ``,
+  ];
+  for (const [i, item] of items.entries()) {
+    const prof = packagingProfile(item);
+    const crafts = [
+      ...prof.taxonomy.materials,
+      ...prof.taxonomy.crafts,
+      ...prof.taxonomy.structures,
+    ];
+    lines.push(
+      `### ${String(i + 1).padStart(2, "0")}. ${item.brand} · ${item.name}（${item.form}）`,
+      `- **所属项目**：${item.title}（${formatPackagingDate(item.date)}）`,
+      `- **参考分档**：${prof.tierLabel}${prof.visualScore !== null ? `（视觉参考 ${prof.visualScore}）` : ""}`,
+      `- **视觉风格与色系**：${prof.styles.join(" / ") || "待标注"}${prof.colors.length ? ` · 主色：${prof.colors.map((c) => c.label).join("、")}` : ""}`,
+      `- **材质与工艺**：${crafts.join("、") || "详见原描述"}`,
+      `- **获取门槛**：${item.access || "未记录"}`,
+      `- **原始描述**：${item.details || "暂无"}`,
+      ...(notes[item.id]?.trim() ? [`- **设计师批注**：${notes[item.id].trim()}`] : []),
+      ...(item.urls[0] ? [`- **来源链接**：${item.urls[0]}`] : []),
+      ``,
+    );
+  }
+  const allCrafts = new Map<string, number>();
+  for (const item of items) {
+    const t = extractCraftTaxonomy(item);
+    for (const tag of [...t.materials, ...t.crafts, ...t.structures]) {
+      allCrafts.set(tag, (allCrafts.get(tag) || 0) + 1);
+    }
+  }
+  const topCrafts = [...allCrafts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([k, v]) => `${k}（${v}件）`);
+  lines.push(
+    `## 二、打样与供应链核对 Checklist（建议项）`,
+    `- **高频共性工艺**：${topCrafts.join("、") || "待人工归纳"}`,
+    `- [ ] 核对单件起订量（MOQ）与单杯/单袋边际包材成本`,
+    `- [ ] 核对冷热饮耐受性（冷饮防凝露不翘边 / 热饮隔热防烫）`,
+    `- [ ] 核对门店打包动线与外卖双杯稳固度`,
+    `- [ ] 核对小红书自然晒图视角（正面主视觉在手持/桌面角度的完整露出）`,
+  );
+  return lines.join("\n");
 }

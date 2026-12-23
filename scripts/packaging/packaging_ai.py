@@ -17,11 +17,12 @@ FILES = {
     "model_quantized.onnx": "a2c2849329eafb24100acec5a9421a39f8cb445296444c5c98855b69e5e7a751",
     "tokenizer.json": "7dfbf1966ebf99d471c3796e9b457329d2b2182b817e144f1e904b957745c839",
 }
-# Relative placement in this photo collection, not an absolute aesthetic judgment.
+# Relative visual placement in this photo collection, not an absolute aesthetic or commercial judgment.
+# De-biased rubric: removes co-branding ("联名") and minimalism ("简洁") biases so non-IP and rich-illustration packaging are evaluated fairly.
 RUBRIC = [
-    ("主体突出，图案清晰的饮品包装设计", "主体模糊，被遮挡的饮品包装"),
-    ("有独特创意，辨识度强的品牌联名包装设计", "普通没有特色的空白通用包装"),
-    ("色彩搭配和谐、版面简洁精美的包装设计", "色彩混乱、构图拥挤的杂乱包装"),
+    ("主体突出，画面清晰完整的饮品包装参考图", "主体模糊、严重遮挡或反光过曝的饮品包装"),
+    ("具有独特视觉记忆点与辨识度的饮品包装设计", "无明显图形或造型特征的空白通用包装"),
+    ("色彩关系协调、视觉层级分明且风格自洽的包装设计", "色彩杂乱无序、版面失衡拥挤的包装"),
 ]
 STYLES = ["极简留白", "国风水墨", "可爱卡通", "手绘插画", "复古印刷", "节日喜庆", "清新花卉", "黑白线条", "潮流涂鸦", "动漫角色", "渐变色彩", "自然风景"]
 ROOT = Path(__file__).resolve().parent
@@ -80,22 +81,30 @@ def encode(runtime, labels, pixels=None):
     })
 
 def palette(image):
-    # Share of the full photo, including its background. Only a search hint.
-    h, s, v = np.moveaxis(np.asarray(image.convert("HSV"), dtype=np.float32), -1, 0)
+    # Foreground-weighted HSV histogram with border attenuation to suppress studio/table backgrounds.
+    arr = np.asarray(image.convert("HSV"), dtype=np.float32)
+    h, s, v = np.moveaxis(arr, -1, 0)
     h *= 360 / 255
+    yy, xx = np.mgrid[-1:1:h.shape[0]*1j, -1:1:h.shape[1]*1j]
+    r2 = xx * xx + yy * yy
+    weights = np.where(r2 > 1.1, 0.25, 1.0 - r2 * 0.35)
     vivid = (s >= 42) & (v >= 65)
-    pink = ((h >= 305) | (h < 12)) & (v >= 175) & (s >= 26) & (s <= 165)
+    # Closed 315-345 deg magenta gap by folding vivid magenta into pink bin.
+    pink = (((h >= 305) | (h < 12)) & (v >= 165) & (s >= 26) & (s <= 180)) | (vivid & (h >= 315) & (h < 345))
     bins = [pink, vivid & ((h >= 345) | (h < 13)) & ~pink,
             vivid & (h >= 13) & (h < 40), vivid & (h >= 40) & (h < 68),
             vivid & (h >= 68) & (h < 175), vivid & (h >= 175) & (h < 255),
             vivid & (h >= 255) & (h < 315), v < 52, (v > 222) & (s < 26)]
-    return [int(round(float(np.mean(b)) * 1000)) for b in bins]
+    denom = float(np.sum(weights)) or 1.0
+    return [int(round(float(np.sum(weights * b)) / denom * 1000)) for b in bins]
 
 def preprocess(path, palettes):
     with Image.open(path) as image:
         if image.width * image.height > 25000000:
             raise ValueError("oversized image")
-        image = ImageOps.exif_transpose(image).convert("RGB").resize((224, 224), Image.Resampling.BICUBIC)
+        image = ImageOps.exif_transpose(image).convert("RGB")
+        # Preserve aspect ratio via neutral-padded letterbox so tall cups & bags are not squashed.
+        image = ImageOps.pad(image, (224, 224), method=Image.Resampling.BICUBIC, color=(245, 243, 238))
         palettes.append(palette(image))
         rgb = np.asarray(image) / 255.0
         return ((rgb - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]).transpose(2, 0, 1).astype(np.float32)
@@ -143,12 +152,17 @@ def build(site):
         separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
     entries = {}
     for i, key in enumerate(ids):
-        entries[key] = {
+        style_scores = similarities[i, 6:]
+        order = np.argsort(style_scores)[::-1]
+        entry = {
             "palette": palettes[i],
             "vector": np.round(matrix[i] * 10000).astype(int).tolist(),
             "visual": [int(round(100 * p[i])) for p in percentiles],
-            "style": STYLES[int(np.argmax(similarities[i, 6:]))],
+            "style": STYLES[int(order[0])],
         }
+        if len(order) > 1 and float(style_scores[order[0]] - style_scores[order[1]]) < 0.035:
+            entry["secondaryStyle"] = STYLES[int(order[1])]
+        entries[key] = entry
     with tempfile.NamedTemporaryFile(mode="w",dir=ROOT,delete=False) as out:
         json.dump({"model": MODEL, "fingerprint":fingerprint,"entries": entries}, out, ensure_ascii=False, separators=(",",":"),allow_nan=False)
     os.replace(out.name, ROOT / "index.json")
