@@ -97,6 +97,7 @@ export function ResearchDesk({
   saving,
   scope,
   open,
+  renderRoom,
   children,
 }: {
   brands: Brand[];
@@ -106,7 +107,8 @@ export function ResearchDesk({
   saving: boolean;
   scope: string;
   open: (e: Evidence) => void;
-  children: ReactNode;
+  renderRoom?: () => ReactNode;
+  children?: ReactNode;
 }) {
   const shared = useCabinetClientCache();
   const [local] = useState(() => new CabinetCache(0));
@@ -208,7 +210,7 @@ export function ResearchDesk({
         <button className={s.back} onClick={() => switchTo("desk")}>
           <Layers3 size={16} /> 返回研究台
         </button>
-        {children}
+        {renderRoom ? renderRoom() : children}
       </>
     );
   return (

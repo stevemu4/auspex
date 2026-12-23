@@ -423,7 +423,7 @@ function ArchiveContent({
     );
   }
   function cabinet() {
-    const room = (
+    const renderRoom = () => (
       <ImmersiveArchive
         preview={preview}
         canEdit={canEdit}
@@ -433,7 +433,7 @@ function ArchiveContent({
         onIngest={() => setIngestOpen(true)}
       />
     );
-    if (!caseCounts || !index.brands.length) return room;
+    if (!caseCounts || !index.brands.length) return renderRoom();
     return (
       <ResearchDesk
         brands={index.brands}
@@ -443,9 +443,8 @@ function ArchiveContent({
         saving={savingSelection}
         scope={viewer.email || viewer.displayName}
         open={setLightbox}
-      >
-        {room}
-      </ResearchDesk>
+        renderRoom={renderRoom}
+      />
     );
   }
   function brandPage() {
@@ -571,11 +570,43 @@ function ArchiveContent({
           title: c.title,
           date: c.campaign ? `${c.campaign.events.length} 个阶段 · 日期见案卷` : activityDate(c),
         }));
+    const inCompare = index.preferences.compare.includes(detail.id);
     return (
       <div className={activityStyles.page}>
         <div className={activityStyles.backbar}>
-          <Link href={back}>← {fromCalendar ? "返回竞品日历" : "返回档案柜"}</Link>
-          <span>品牌动作 / {detail.brandName}</span>
+          {searchParams.get("from") !== "ask" && (
+            <Link href={back}>← {fromCalendar ? "返回竞品日历" : "返回档案柜"}</Link>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <Link href={`/b/${encodeURIComponent(detail.brandId)}`} prefetch={false}>
+              品牌动作 / {detail.brandName} ↗
+            </Link>
+            <button
+              type="button"
+              onClick={() => select(detail.id)}
+              disabled={savingSelection}
+              style={{
+                border: "1px solid var(--ui-line)",
+                background: inCompare ? "var(--ui-accent)" : "#fff",
+                color: inCompare ? "#fff" : "var(--ui-ink)",
+                borderRadius: 5,
+                padding: "4px 10px",
+                fontSize: 12,
+                cursor: "pointer",
+              }}
+            >
+              {inCompare ? "✓ 已选入对比" : "+ 加入对比"}
+            </button>
+            {viewer.privateRooms && (
+              <Link
+                href={`/merch/packaging?q=${encodeURIComponent(detail.brandName)}`}
+                prefetch={false}
+                style={{ fontSize: 12 }}
+              >
+                查看关联包材 ↗
+              </Link>
+            )}
+          </div>
         </div>
         <div className={activityStyles.pageGrid}>
           <article className={activityStyles.sheet}>

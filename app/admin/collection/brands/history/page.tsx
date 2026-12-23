@@ -13,25 +13,25 @@ export const metadata = { title: "历史笔记与图片 · AUSPEX" };
 const path = "/admin/collection/brands/history";
 
 const styles = `
-.note-history {min-height:100vh;background:#111313;color:#eff2ed;color-scheme:dark;font:15px/1.6 Inter,"PingFang SC",sans-serif;padding:clamp(18px,4vw,48px)}
+.note-history {min-height:100vh;background:var(--ui-bg-solid,#f5f3ee);color:var(--ui-ink,#17191c);font:14px/1.65 var(--ui-font);padding:clamp(18px,4vw,44px)}
 .note-history .inner {max-width:980px;margin:auto}
-.note-history a {color:#c0e79e;text-underline-offset:3px}
-.note-history h1 {font-size:clamp(28px,5vw,43px);margin:18px 0 2px}
-.note-history h2 {font-size:18px;font-weight:650;margin:4px 0 6px;overflow-wrap:anywhere}
-.note-history .quiet,.note-history figcaption {color:#b4bdb6;font-size:13px}
+.note-history a {color:var(--ui-accent,#145348);text-underline-offset:3px}
+.note-history h1 {font-size:clamp(24px,4vw,34px);margin:14px 0 4px;font-weight:700}
+.note-history h2 {font-size:17px;font-weight:600;margin:4px 0 6px;overflow-wrap:anywhere}
+.note-history .quiet,.note-history figcaption {color:var(--ui-muted,#5c626b);font-size:13px}
 .note-history p {margin:4px 0 12px}
 .note-history form,.note-history .pager {display:flex;align-items:end;gap:14px;flex-wrap:wrap}
-.note-history form {margin:24px 0}
-.note-history label {display:grid;gap:4px}
-.note-history :is(select,button) {color:inherit;background:#202421;border:1px solid #49504a;border-radius:6px;padding:8px 12px;font:inherit}
-.note-history button {background:#c0e79e;color:#162316;cursor:pointer}
-.note-history article {border-top:1px solid #414642;padding:18px 0;overflow-wrap:anywhere}
+.note-history form {margin:20px 0;padding:14px;background:#fff;border:1px solid var(--ui-line,#dfdcd4);border-radius:8px}
+.note-history label {display:grid;gap:4px;font-size:12px;color:var(--ui-muted,#5c626b)}
+.note-history :is(select,button) {color:var(--ui-ink,#17191c);background:#fff;border:1px solid var(--ui-line,#dfdcd4);border-radius:6px;padding:7px 12px;font:inherit}
+.note-history button {background:var(--ui-accent,#145348);color:#fff;border-color:var(--ui-accent,#145348);cursor:pointer;font-weight:600}
+.note-history article {background:#fff;border:1px solid var(--ui-line,#dfdcd4);border-radius:8px;padding:18px;margin-bottom:12px;overflow-wrap:anywhere}
 .note-history details {margin:8px 0 12px}
-.note-history summary {cursor:pointer}
+.note-history summary {cursor:pointer;color:var(--ui-accent,#145348);font-weight:500}
 .note-history .body {white-space:pre-wrap}
 .note-history .gallery {display:flex;flex-wrap:wrap;gap:12px}
 .note-history figure {width:min(146px,43%);margin:8px 0}
-.note-history img {display:block;width:100%;height:124px;object-fit:contain;background:#1c211d;border-radius:5px}
+.note-history img {display:block;width:100%;height:124px;object-fit:contain;background:#f5f3ee;border:1px solid var(--ui-line,#dfdcd4);border-radius:5px}
 .note-history figcaption {padding-top:4px}
 .note-history .pager {justify-content:center;align-items:center;margin:20px auto}
 `;

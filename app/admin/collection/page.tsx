@@ -1,6 +1,7 @@
 import { AccountAuth } from "../../archive-ui/account-auth";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "../../app-auth";
+import { ownsPrivateRooms } from "../../../lib/archive/private-rooms";
 import { archiveContext } from "../../../lib/archive/access";
 import { previewEnabled } from "../../../lib/archive/store";
 import { SiteHeader } from "../../archive-ui/site-chrome";
@@ -17,7 +18,10 @@ export default async function CollectionPage({
   if (!c.admin) notFound();
   return (
     <>
-      <SiteHeader viewer={{ ...c.user, isAdmin: true }} preview={previewEnabled()} />
+      <SiteHeader
+        viewer={{ ...c.user, isAdmin: true, privateRooms: ownsPrivateRooms(c.user) }}
+        preview={previewEnabled()}
+      />
       <CollectionView preview={previewEnabled()} startReview={startReview} />
     </>
   );

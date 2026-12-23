@@ -40,7 +40,7 @@ export type AdminRow = {
 };
 
 export type AdminDashboardProps = {
-  viewer: { id: string; email: string; displayName: string };
+  viewer: { id: string; email: string; displayName: string; privateRooms?: boolean };
   usageDate: string;
   limit: number;
   rows: AdminRow[];
@@ -77,7 +77,10 @@ export function AdminDashboard({
   const disabledCount = rows.length - enabledCount;
   return (
     <main className={styles.page}>
-      <SiteHeader viewer={{ ...viewer, isAdmin: true }} preview={preview} />
+      <SiteHeader
+        viewer={{ ...viewer, isAdmin: true, privateRooms: viewer.privateRooms }}
+        preview={preview}
+      />
       <div className={styles.shell}>
         <header className={styles.hero}>
           <div className={styles.heroLeft}>

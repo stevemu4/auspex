@@ -79,11 +79,18 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
       <figcaption>
         每日粉丝显示值 · {fmt(min)} 至 {fmt(max)}
       </figcaption>
-      <svg viewBox="0 0 500 92" role="img" aria-label="每日粉丝趋势，间断日期留空">
-        <path d="M12 78H488 M12 14H488" fill="none" stroke="#343a36" />
+      <svg viewBox="0 0 500 96" role="img" aria-label="每日粉丝趋势，间断日期留空">
+        <path d="M12 78H488 M12 14H488" fill="none" stroke="#dfdcd4" strokeWidth="1" />
+        <text x="12" y="11" fontSize="9" fill="#5c626b" fontFamily="var(--ui-num)">
+          {fmt(max)}
+        </text>
+        <text x="12" y="91" fontSize="9" fill="#5c626b" fontFamily="var(--ui-num)">
+          {fmt(min)}
+        </text>
         {values.map((p, i) => {
           const a = xy(p),
             prev = values[i - 1];
+          const isPeak = p.value === max && max > min;
           return (
             <g key={p.day}>
               {prev && (
@@ -93,11 +100,11 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
                   y1={xy(prev).y}
                   x2={a.x}
                   y2={a.y}
-                  stroke="#a6dc69"
-                  strokeWidth="2"
+                  stroke="#145348"
+                  strokeWidth="2.2"
                 />
               )}
-              <circle cx={a.x} cy={a.y} r="3" fill="#a6dc69">
+              <circle cx={a.x} cy={a.y} r={isPeak ? 4 : 3} fill={isPeak ? "#a96814" : "#145348"}>
                 <title>{p.day + " · " + p.raw}</title>
               </circle>
             </g>

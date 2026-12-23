@@ -521,25 +521,25 @@
 }
 
 .header.roomHeader {
-  background: #152c2c;
-  color: #fff;
-  border: 0;
+  background: #17191c;
+  color: #f5f3ee;
+  border-bottom: 1px solid #2b2f36;
   box-shadow: none;
   backdrop-filter: none;
-  gap: 18px;
-  padding: 0 clamp(16px, 2vw, 40px);
+  gap: 14px;
+  padding: 0 clamp(14px, 2vw, 32px);
 }
 .header .brand {
-  font: 700 17px/1 system-ui;
-  letter-spacing: 0.065em;
-  color: #fff;
+  font: 700 16px/1 var(--ui-font);
+  letter-spacing: 0.09em;
+  color: #f5f3ee;
 }
 .header .nav a {
   font-size: 13px;
   font-weight: 500;
-  padding: 8px 10px;
-  color: #cfe0da;
-  border-radius: 7px;
+  padding: 7px 9px;
+  color: #c5c2b9;
+  border-radius: 5px;
 }
 .header .nav a:hover,
 .header .nav a[aria-current="page"],
@@ -547,71 +547,115 @@
 .header .adminEntry:hover,
 .header .accountMenu[open] .accountTrigger,
 .header .accountTrigger:hover,
-.header .modules:hover {
-  background: #2c4946;
-  color: #fff;
+.header .modules:hover,
+.header .cmdTrigger:hover {
+  background: #272b32;
+  color: #ffffff;
 }
 .header .nav a[aria-current="page"] {
-  color: #a7f8d2;
+  color: #e4b457;
 }
 .header .nav a[href="/workbench"]::before {
-  border-color: #49605f;
+  border-color: #3a3f48;
 }
 .header .nav .key {
   background: transparent;
   color: inherit;
-  border-color: #78928c;
+  border-color: #555c68;
+}
+.header .cmdTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #383d46;
+  background: #202329;
+  color: #c9c6be;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.header .cmdTrigger kbd {
+  font-family: var(--ui-num);
+  font-size: 11px;
+  color: #e4b457;
+}
+.quickLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+}
+.quickLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+  text-decoration: none;
+}
+.quickLinks a:hover {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
+  border-color: var(--ui-accent);
 }
 .header .ingest,
 .header .badge {
-  background: #9befcb;
-  color: #123530;
+  background: #d49b38;
+  color: #17191c;
   border: 0;
   font-weight: 600;
 }
 .header .ingest {
-  border-radius: 7px;
+  border-radius: 5px;
   font-size: 13px;
-  padding: 7px 12px;
+  padding: 6px 11px;
 }
 .header .ingest:hover {
-  background: #c2f9df;
-  color: #16332d;
+  background: #e5b254;
+  color: #17191c;
 }
 .header .accountTrigger {
-  color: white;
+  color: #f5f3ee;
 }
 .header .adminEntry,
 .header .accountLogin {
-  border: 1px solid #45635e;
+  border: 1px solid #3b4049;
   background: none;
-  color: white;
-  padding: 7px 10px;
-  border-radius: 7px;
+  color: #f5f3ee;
+  padding: 6px 10px;
+  border-radius: 5px;
 }
 .header .avatar {
-  background: #31514b;
-  color: #baf3dc;
-  border-color: #537a70;
+  background: #283634;
+  color: #e4b457;
+  border-color: #404d4b;
 }
 .header .accountPanel {
-  background: white;
+  background: #ffffff;
   color: var(--ui-ink);
+  border: 1px solid var(--ui-line);
 }
 .header .navHint {
-  color: #d7e9e0;
+  color: #d9d4c8;
 }
 .header :is(a, button, summary):focus-visible {
-  outline: 2px solid #82efd0;
+  outline: 2px solid #e4b457;
   outline-offset: -2px;
 }
 .preview.previewRoom {
-  background: #e5eee9;
-  color: #405c57;
+  background: #ebe7dd;
+  color: #4f4b42;
   text-align: center;
   padding: 3px 12px;
-  border-color: #dbe5e1;
+  border-bottom: 1px solid #dfdcd4;
   letter-spacing: 0.03em;
+  font-size: 12px;
 }
 .header .modules,
 .directory button {

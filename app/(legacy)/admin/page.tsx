@@ -15,6 +15,7 @@ import {
   listStoredUsers,
 } from "../../platform-storage";
 import { AdminPreview } from "../../archive-ui/admin-preview";
+import { ownsPrivateRooms } from "../../../lib/archive/private-rooms";
 import { previewEnabled } from "../../../lib/archive/store";
 
 export const dynamic = "force-dynamic";
@@ -89,7 +90,7 @@ export default async function AdminPage() {
 
   return (
     <AdminDashboard
-      viewer={viewer}
+      viewer={{ ...viewer, privateRooms: ownsPrivateRooms(viewer) }}
       usageDate={usageDate}
       limit={limit}
       rows={rows}

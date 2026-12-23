@@ -19,3 +19,12 @@
    - Added dev-only (`previewEnabled()`) demo data fallback loaders in `lib/merch/catalog.ts` and `lib/archive/xhs-board.ts` without touching any production dataset files.
    - Added `scripts/seed-demo-all.mjs` (`npm run seed:demo`) and `npm run preview:full` to generate anonymized brands, multi-stage campaigns, illustrated WebP/JPG packaging artworks, deterministic AI index, XHS SQLite board, and collection inbox strictly under `.archive-preview/`.
 
+3. `feat(design,shell): build 3-direction interactive Design Lab, Templum Atelier unified tokens, ⌘K command palette, lazy ArchiveRoom & contrast fixes`
+   - Built interactive `/design-lab` showcase comparing Legacy Baseline vs Direction A (观兆画报 Templum Atelier) vs Direction B (茶饮终端 Intelligence Desk) vs Direction C (器物策展室 Botanical Studio) vs Selected Unified Direction across 3 live screens + Desktop/Mobile toggle.
+   - Unified `app/base.css` onto single Templum Atelier token hierarchy (Stone Paper `#F5F3EE`, Carbon Ink `#17191C`, Verified Deep Teal `#145348`, Signal Amber `#A96814`), removing dead blue-glassmorphism layer.
+   - Upgraded `SiteHeader` (`app/archive-ui/site-chrome.tsx` & `.module.css`) with authentic Templum Amber mark, promoted `/merch/packaging` (包材图鉴) to top nav, added `⌘K` global command palette, fixed `privateRooms` hydration pop-in across routes, and removed `window.location.assign`.
+   - Lazy-mounted `ImmersiveArchive` in `research-desk.tsx` / `archive-app.tsx` so default `/` loads skip 2,900+ lines of 3D cabinet assets.
+   - Fixed `/c/[caseId]` duplicate back-bar, linked brand breadcrumb to `/b/[brandId]`, added in-page "+ 加入对比" button & packaging cross-link.
+   - Fixed `FanChart` WCAG contrast in Brand Board and unified `/admin/collection/brands/history` onto the light Templum Stone Paper system.
+
+

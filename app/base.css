@@ -21,16 +21,16 @@ select {
   touch-action: manipulation;
 }
 
-/* Shared glass materials, motion grammar, and adaptive surfaces for every AUSPEX workspace. */
+/* AUSPEX Next — Templum Atelier unified design tokens (single source of truth). */
 :root {
   --ui-font: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --ui-num: "SFMono-Regular", Consolas, monospace;
+  --ui-num: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   --ui-font-xs: 12px;
   --ui-font-sm: 13px;
   --ui-font-base: 14px;
-  --ui-radius-sm: 8px;
-  --ui-radius-md: 12px;
-  --ui-radius-lg: 20px;
+  --ui-radius-sm: 5px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 14px;
   --ui-space-1: 4px;
   --ui-space-2: 8px;
   --ui-space-3: 12px;
@@ -38,44 +38,46 @@ select {
   --ui-space-6: 24px;
   --ui-space-8: 32px;
 
-  /* Apple-calibrated motion grammar: fast, restrained, interruptible */
+  /* Crisp, restrained motion grammar */
   --ui-dur-press: 90ms;
-  --ui-dur-micro: 150ms;
-  --ui-dur-content: 220ms;
-  --ui-dur-spatial: 320ms;
-  --ui-dur-exit: 200ms;
+  --ui-dur-micro: 140ms;
+  --ui-dur-content: 200ms;
+  --ui-dur-spatial: 280ms;
+  --ui-dur-exit: 180ms;
   --ui-ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
   --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ui-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ui-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
-  --ui-surface: #f5f8fc;
+  /* Templum Atelier surface & ink hierarchy: warm stone paper, carbon ink, verified deep teal, signal amber */
+  --ui-bg-solid: #f5f3ee;
+  --ui-bg: #f5f3ee;
+  --ui-surface: #faf9f5;
   --ui-surface-strong: #ffffff;
-  --ui-surface-elevated: rgba(255, 255, 255, 0.94);
-  --ui-backdrop: rgba(20, 36, 54, 0.24);
-  --ui-accent-strong: #0866b7;
-  --ui-accent-soft: #e4efff;
-  --ui-success: #3c6858;
-  --ui-success-soft: #dfebe4;
-  --ui-warning: #986317;
-  --ui-warning-soft: #f8efdc;
-  --ui-danger: #a23b2c;
-  --ui-danger-soft: #f8e8e4;
-  --ui-ink: #243448;
-  --ui-muted: #63758b;
-  --ui-accent: #147bd1;
-  --ui-line: #b7c9da70;
-  --ui-rim: #ffffffc9;
-  --ui-glass: linear-gradient(130deg, #ffffffba, #ffffff65 65%, #ffffff8a);
-  --ui-field: #ffffffb3;
-  --ui-edge: inset 0 1px 0 #fff, inset 0 -1px 0 #ffffff66;
-  --ui-shadow: 0 10px 34px #45688812;
-  --ui-shadow-float: 0 20px 60px rgba(24, 42, 66, 0.16);
-  --ui-bg-solid: #edf4fa;
-  --ui-bg:
-    radial-gradient(ellipse at 5% 8%, #cce9f5aa, transparent 54%),
-    radial-gradient(ellipse at 95% 25%, #e1d7f7a6, transparent 50%),
-    linear-gradient(135deg, #edf4fa, #e8edf5 58%, #f1f5f8);
+  --ui-surface-elevated: #ffffff;
+  --ui-backdrop: rgba(23, 25, 28, 0.42);
+  --ui-ink: #17191c;
+  --ui-muted: #5c626b;
+  --ui-line: #dfdcd4;
+  --ui-rim: #e8e5dd;
+  --ui-field: #ffffff;
+  --ui-glass: #ffffff;
+  --ui-edge: none;
+  --ui-shadow: 0 1px 3px rgba(23, 25, 28, 0.045);
+  --ui-shadow-float: 0 18px 44px rgba(23, 25, 28, 0.14);
+
+  /* Semantic accents */
+  --ui-accent-strong: #0f433a;
+  --ui-accent: #145348;
+  --ui-accent-soft: #e4f0ec;
+  --ui-amber: #a96814;
+  --ui-amber-soft: #fbf2e1;
+  --ui-success: #1b6553;
+  --ui-success-soft: #e2f1ec;
+  --ui-warning: #a96814;
+  --ui-warning-soft: #fbf2e1;
+  --ui-danger: #a83327;
+  --ui-danger-soft: #faeae7;
 }
 
 body {
@@ -83,15 +85,8 @@ body {
   color: var(--ui-ink);
   font-family: var(--ui-font);
   font-size: var(--ui-font-base);
+  line-height: 1.55;
   isolation: isolate;
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--ui-bg);
 }
 *,
 *::before,
@@ -102,7 +97,7 @@ body::before {
 @keyframes ui-fade-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -112,7 +107,7 @@ body::before {
 @keyframes ui-slide-next {
   from {
     opacity: 0;
-    transform: translateX(14px);
+    transform: translateX(12px);
   }
   to {
     opacity: 1;
@@ -122,7 +117,7 @@ body::before {
 @keyframes ui-slide-prev {
   from {
     opacity: 0;
-    transform: translateX(-14px);
+    transform: translateX(-12px);
   }
   to {
     opacity: 1;
@@ -147,7 +142,7 @@ body::before {
 @keyframes ui-pop {
   from {
     opacity: 0;
-    transform: scale(0.86);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
@@ -208,25 +203,7 @@ body::before {
   }
 }
 
-/* Shared workspace surfaces. Keep warning, danger and brand identities independent. */
-:root {
-  --ui-surface: #f5f7f5;
-  --ui-surface-elevated: #fff;
-  --ui-accent-strong: #006452;
-  --ui-accent: #007660;
-  --ui-accent-soft: #ddf3ea;
-  --ui-ink: #172e32;
-  --ui-muted: #536966;
-  --ui-line: #d8e1de;
-  --ui-rim: #dce5e1;
-  --ui-field: white;
-  --ui-bg-solid: #f3f6f4;
-  --ui-bg: linear-gradient(#f3f6f4, #f6f7f5);
-  --ui-glass: #fff;
-  --ui-edge: none;
-  --ui-shadow: 0 3px 12px #163c3110;
-}
 :where(button, a, summary, input, textarea, select):focus-visible {
   outline: 2px solid var(--ui-accent-strong);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }

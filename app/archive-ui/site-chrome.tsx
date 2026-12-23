@@ -1,7 +1,7 @@
 "use client";
 import { cabinetHistoryAvailable } from "./cabinet-history";
 import { LinkFeedback } from "./navigation-feedback";
-import { LayoutGrid, X, ArrowUpRight } from "lucide-react";
+import { LayoutGrid, X, ArrowUpRight, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -54,13 +54,13 @@ export function SiteHeader({
         })
         .catch(() => {});
     };
-    load();
+    if (viewer?.privateRooms === undefined) load();
     window.addEventListener("auspex-profile-updated", load);
     return () => {
       c.abort();
       window.removeEventListener("auspex-profile-updated", load);
     };
-  }, [identity]);
+  }, [identity, viewer?.privateRooms]);
   const currentProfile = profile?.identity === identity ? profile : null;
   const name = currentProfile?.nickname || viewer?.displayName || "";
   const path = usePathname();
@@ -69,14 +69,21 @@ export function SiteHeader({
   const quick = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.repeat) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (quick.current?.open) quick.current.close();
+        else {
+          quick.current?.showModal();
+          quick.current?.querySelector("input")?.focus();
+        }
+        return;
+      }
       if (
         e.key !== "/" ||
-        e.defaultPrevented ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
-        e.isComposing ||
-        e.repeat ||
         document.querySelector("dialog[open],[aria-modal=true]")
       )
         return;
@@ -104,15 +111,17 @@ export function SiteHeader({
       ? "/calendar"
       : path.startsWith("/c/") || path.startsWith("/b/")
         ? "/"
-        : path.startsWith("/merch")
-          ? "/merch"
-          : path.startsWith("/opportunities")
-            ? "/opportunities"
-            : path.startsWith("/uplift")
-              ? "/uplift"
-              : inBrandBoard
-                ? brandBoardPath
-                : path;
+        : path.startsWith("/merch/packaging")
+          ? "/merch/packaging"
+          : path.startsWith("/merch")
+            ? "/merch"
+            : path.startsWith("/opportunities")
+              ? "/opportunities"
+              : path.startsWith("/uplift")
+                ? "/uplift"
+                : inBrandBoard
+                  ? brandBoardPath
+                  : path;
   const menu = useRef<HTMLDetailsElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
@@ -174,7 +183,8 @@ export function SiteHeader({
     try {
       const r = await fetch("/api/auth/logout", { method: "POST" });
       if (!r.ok) throw new Error("退出失败，请重试。");
-      window.location.assign("/login");
+      router.push("/login");
+      router.refresh();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -182,58 +192,77 @@ export function SiteHeader({
   }
   const navItems: [string, string, number?][] = [
     ["/", "档案柜"],
-    ["/ask", "检索案卷"],
+    ["/ask", "智能研究"],
     ["/calendar", "竞品日历"],
     ["/compare", "对比台", compareCount || undefined],
-    [brandBoardPath, "品牌官号看板"],
+    ["/merch/packaging", "包材图鉴"],
     ["/merch", "周边策划室"],
-    ["/opportunities", "机会情报台"],
-    ["/uplift", "门店增量台"],
+    [brandBoardPath, "官号看板"],
+    ["/opportunities", "机会情报"],
+    ["/uplift", "门店增量"],
     ["/workbench", "分析方案"],
     ["/plans", "方案历史"],
   ];
+  const hasPrivateRooms = Boolean(viewer?.privateRooms || currentProfile?.privateRooms);
   const visible = navItems
     .filter(([href]) => href !== brandBoardPath || viewer?.isAdmin)
     .filter(
       ([href]) =>
-        !["/merch", "/opportunities", "/uplift"].includes(href) ||
-        viewer?.privateRooms ||
-        currentProfile?.privateRooms,
+        !["/merch", "/merch/packaging", "/opportunities", "/uplift"].includes(href) ||
+        hasPrivateRooms,
     );
   const modules = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <dialog className={s.quick} ref={quick} aria-label="快速检索案卷">
+      <dialog className={s.quick} ref={quick} aria-label="全局命令与智能研究">
         <form action="/ask" method="get">
-          <label htmlFor="quick-archive">检索案卷</label>
-          <button type="button" onClick={() => quick.current?.close()} aria-label="关闭检索">
+          <label htmlFor="quick-archive">
+            <Sparkles size={14} style={{ display: "inline", marginRight: 6 }} />
+            全局研究与快速跳转
+          </label>
+          <button type="button" onClick={() => quick.current?.close()} aria-label="关闭命令面板">
             关闭
           </button>
           <input
             id="quick-archive"
             name="q"
             maxLength={200}
-            placeholder="品牌、活动、IP 或月份"
+            placeholder="搜全库案卷原话、品牌动作、IP、或直接向 AUSPEX 提问…"
             required
           />
-          <button type="submit">检索</button>
-          <small>用空格组合多个条件，按 Esc 关闭</small>
+          <button type="submit">研究检索</button>
+          <small>支持 ⌘K 或 / 随时呼出 · 按 Esc 关闭</small>
         </form>
+        <div className={s.quickLinks}>
+          {visible.slice(0, 6).map(([href, label]) => (
+            <Link
+              key={href}
+              href={href}
+              prefetch={false}
+              onClick={() => quick.current?.close()}
+            >
+              {label} <ArrowUpRight size={13} />
+            </Link>
+          ))}
+          <Link href="/design-lab" prefetch={false} onClick={() => quick.current?.close()}>
+            视觉方向实验室 <ArrowUpRight size={13} />
+          </Link>
+        </div>
       </dialog>
       <header className={s.header + " " + s.roomHeader}>
         <Link className={s.brand} href="/">
           <svg
             aria-hidden="true"
-            width="25"
-            height="25"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.6"
           >
-            <rect x="2" y="2" width="20" height="20" rx="3" />
+            <rect x="2" y="2" width="20" height="20" rx="2" />
             <path d="M12 2V22 M2 12H22" />
-            <circle cx="7" cy="7" r="2" stroke="none" fill="#8deac5" />
+            <circle cx="7" cy="7" r="2.1" stroke="none" fill="#d49b38" />
           </svg>{" "}
           AUSPEX
         </Link>
@@ -281,6 +310,19 @@ export function SiteHeader({
         </div>
         <div className={s.headerActions}>
           <button
+            className={s.cmdTrigger}
+            type="button"
+            aria-label="打开命令与研究面板"
+            title="全局研究与跳转 (⌘K 或 /)"
+            onClick={() => {
+              quick.current?.showModal();
+              quick.current?.querySelector("input")?.focus();
+            }}
+          >
+            <Search size={14} />
+            <kbd>⌘K</kbd>
+          </button>
+          <button
             className={s.modules}
             aria-label="全部模块"
             title="全部模块"
@@ -308,6 +350,10 @@ export function SiteHeader({
                   <ArrowUpRight size={15} />
                 </Link>
               ))}
+              <Link href="/design-lab" prefetch={false} onClick={() => modules.current?.close()}>
+                视觉方向实验室
+                <ArrowUpRight size={15} />
+              </Link>
             </nav>
           </dialog>
           {(viewer?.canEditArchive ?? viewer?.isAdmin) &&
