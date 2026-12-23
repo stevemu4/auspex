@@ -51,7 +51,49 @@ const HOLIDAYS_2026 = [
   ["10-01", "10-07"],
 ];
 
-export function priceWindow(timestamp: number): CostEstimate["window"] {
+const VERIFIED_HOLIDAYS: Record<number, Array<[string, string]>> = {
+  2026: HOLIDAYS_2026 as Array<[string, string]>,
+};
+
+function parseConfiguredHolidays(raw?: string): Record<number, Array<[string, string]>> {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<number, Array<[string, string]>> = {};
+    for (const [yearKey, ranges] of Object.entries(parsed)) {
+      const year = Number(yearKey);
+      if (!Number.isInteger(year) || year < 2026 || year > 2035 || !Array.isArray(ranges)) continue;
+      const valid = ranges.filter(
+        (r): r is [string, string] =>
+          Array.isArray(r) &&
+          r.length === 2 &&
+          typeof r[0] === "string" &&
+          typeof r[1] === "string" &&
+          /^\d{2}-\d{2}$/.test(r[0]) &&
+          /^\d{2}-\d{2}$/.test(r[1]) &&
+          r[0] <= r[1],
+      );
+      if (valid.length) out[year] = valid;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function hasVerifiedHolidayCalendar(
+  year: number,
+  env: Record<string, string | undefined> = process.env,
+) {
+  if (VERIFIED_HOLIDAYS[year]) return true;
+  const configured = parseConfiguredHolidays(env.AUSPEX_VERIFIED_HOLIDAYS);
+  return Boolean(configured[year]?.length);
+}
+
+export function priceWindow(
+  timestamp: number,
+  env: Record<string, string | undefined> = process.env,
+): CostEstimate["window"] {
   if (!Number.isFinite(timestamp)) return "unknown";
   const local = new Date(timestamp + 8 * 60 * 60 * 1000);
   const hour = local.getUTCHours();
@@ -61,10 +103,13 @@ export function priceWindow(timestamp: number): CostEstimate["window"] {
   ) {
     return "offpeak";
   }
+  const year = local.getUTCFullYear();
   // Do not guess future public holidays before the calendar has been verified.
-  if (local.getUTCFullYear() !== 2026) return "unknown";
+  const ranges =
+    VERIFIED_HOLIDAYS[year] || parseConfiguredHolidays(env.AUSPEX_VERIFIED_HOLIDAYS)[year];
+  if (!ranges) return "unknown";
   const day = local.toISOString().slice(5, 10);
-  return HOLIDAYS_2026.some(([start, end]) => day >= start && day <= end) ? "offpeak" : "peak";
+  return ranges.some(([start, end]) => day >= start && day <= end) ? "offpeak" : "peak";
 }
 
 export function estimateModelCost(

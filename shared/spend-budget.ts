@@ -8,6 +8,13 @@ import { MODEL_PRICES, canonicalModel } from "./model-pricing.ts";
 const root = "spend-settings-v1/";
 export const spendEnabled = (env: Record<string, string | undefined> = process.env) =>
   env.AUSPEX_SPEND_GATE_ENABLED !== "false";
+
+/** Share of the global daily cap usable by background collection (default 75%, leaving 25% headroom for interactive researchers). */
+export function collectionBudgetShare(env: Record<string, string | undefined> = process.env) {
+  const raw = Number(env.AUSPEX_COLLECTION_BUDGET_SHARE);
+  if (!Number.isFinite(raw)) return 0.75;
+  return Math.min(Math.max(raw, 0.1), 1);
+}
 type SpendCode = "GLOBAL_SPEND_CAP" | "SPEND_LEDGER_UNAVAILABLE" | "DEEPSEEK_BALANCE_EXHAUSTED";
 export class SpendBlocked extends Error {
   code: SpendCode;

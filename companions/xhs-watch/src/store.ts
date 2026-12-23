@@ -70,6 +70,10 @@ export class Store {
       CREATE TABLE IF NOT EXISTS detail_opens(day TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
     initTrends(this.db);initSources(this.db);
+    const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Array<{ name: string }>).map(c => c.name);
+    if (!cols.includes('push_attempts')) {
+      this.db.exec('ALTER TABLE notes ADD COLUMN push_attempts INTEGER NOT NULL DEFAULT 0');
+    }
     if (initialDailyLimit !== undefined) {
       if (!Number.isSafeInteger(initialDailyLimit) || initialDailyLimit < 0) throw Error('INVALID_DAILY_LIMIT');
       this.db.prepare('INSERT OR IGNORE INTO xhs_quota(id, daily_limit) VALUES (1, ?)').run(initialDailyLimit);
@@ -108,11 +112,14 @@ export class Store {
     this.db.prepare(`INSERT OR IGNORE INTO notes(note_id, account, brand, url, title, first_seen_at, push_status) VALUES (?,?,?,?,?,?,?)`)
       .run(noteId, account, brand, url, title, now, status);
   }
-  toPush(): NoteRecord[] {
-    return (this.db.prepare(`SELECT * FROM notes WHERE push_status IN ('pending','failed') ORDER BY first_seen_at`).all() as Row[]).map(rowToNote);
+  toPush(maxAttempts = 5): NoteRecord[] {
+    return (this.db.prepare(`SELECT * FROM notes WHERE push_status IN ('pending','failed') AND COALESCE(push_attempts, 0) < ? ORDER BY first_seen_at`).all(maxAttempts) as Row[]).map(rowToNote);
+  }
+  quarantinedPushes(maxAttempts = 5): NoteRecord[] {
+    return (this.db.prepare(`SELECT * FROM notes WHERE push_status = 'failed' AND COALESCE(push_attempts, 0) >= ? ORDER BY first_seen_at`).all(maxAttempts) as Row[]).map(rowToNote);
   }
   setPushResult(noteId: string, status: PushStatus, at: string | null) {
-    this.db.prepare('UPDATE notes SET push_status = ?, pushed_at = COALESCE(?, pushed_at) WHERE note_id = ?').run(status, at, noteId);
+    this.db.prepare(`UPDATE notes SET push_status = ?, pushed_at = COALESCE(?, pushed_at), push_attempts = CASE WHEN ? = 'failed' THEN COALESCE(push_attempts, 0) + 1 ELSE COALESCE(push_attempts, 0) END WHERE note_id = ?`).run(status, at, status, noteId);
   }
   recent(limit = 60): NoteRecord[] {
     return (this.db.prepare(`SELECT * FROM notes WHERE push_status NOT IN ('skipped_baseline') ORDER BY COALESCE(published_at, first_seen_at) DESC LIMIT ?`).all(limit) as Row[]).map(rowToNote);

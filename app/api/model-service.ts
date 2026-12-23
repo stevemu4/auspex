@@ -1,4 +1,4 @@
-import { planModel } from "../../shared/plan-config.ts";
+import { fastModel, planModel } from "../../shared/plan-config.ts";
 import { gateAccountCharge } from "../../shared/spend-budget.ts";
 import { releaseStoredUsage, reserveStoredUsage } from "../platform-storage";
 import { fetchMeteredJson, type CallAttribution } from "../../shared/provider-metering.ts";
@@ -10,6 +10,7 @@ type ModelMessage = {
 
 const DEFAULT_UPSTREAM = "https://api.deepseek.com/v1";
 export const fixedModelName = () => planModel(process.env);
+export const fastModelName = () => fastModel(process.env);
 const REQUEST_TIMEOUT_MS = 105_000;
 
 function fixedEndpoint() {
@@ -78,6 +79,7 @@ export async function callFixedModel({
   jsonOutput = false,
   thinkingMode = "enabled",
   timeoutMs = REQUEST_TIMEOUT_MS,
+  modelOverride,
 }: {
   attribution: CallAttribution;
   messages: ModelMessage[];
@@ -86,6 +88,7 @@ export async function callFixedModel({
   jsonOutput?: boolean;
   thinkingMode?: "enabled" | "disabled";
   timeoutMs?: number;
+  modelOverride?: string;
 }) {
   const key = process.env.RBB_KEY?.trim();
   if (!key) throw new Error("MODEL_NOT_CONFIGURED");
@@ -97,7 +100,7 @@ export async function callFixedModel({
   );
 
   try {
-    const model = fixedModelName();
+    const model = modelOverride?.trim() || fixedModelName();
     const sendThinkingOption =
       model.startsWith("deepseek-v4") ||
       (model === "deepseek-flash" && thinkingMode === "disabled");

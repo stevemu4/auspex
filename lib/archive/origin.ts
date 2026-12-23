@@ -8,8 +8,12 @@ export function assertSameOrigin(request: Request) {
   const protocol = request.headers.get("x-forwarded-proto");
   if (protocol === "https" || protocol === "http") expected.protocol = protocol + ":";
   if (origin === expected.origin) return;
-  // The hosting adapter may use an internal Host. Only the bound production
-  // origin is accepted in that case; arbitrary forwarded hosts are not trusted.
-  if (process.env.NODE_ENV === "production" && origin === "https://auspex-ai.cn") return;
+  // The hosting adapter may use an internal Host. Only bound production
+  // origins are accepted in that case; arbitrary forwarded hosts are not trusted.
+  if (
+    process.env.NODE_ENV === "production" &&
+    (origin === "https://auspex-ai.cn" || origin === "https://auspex.linlee.com.cn")
+  )
+    return;
   throw new Error("CROSS_ORIGIN");
 }

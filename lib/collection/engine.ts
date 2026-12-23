@@ -1,5 +1,10 @@
 import type { ProviderLedgerStore } from "../../shared/provider-metering.ts";
-import { spendEnabled, requireSpendRoom } from "../../shared/spend-budget.ts";
+import {
+  spendEnabled,
+  requireSpendRoom,
+  readSpendSettings,
+  collectionBudgetShare,
+} from "../../shared/spend-budget.ts";
 import { collectionCandidates } from "./company-page.ts";
 import { evidenceQueue } from "./review-evidence.ts";
 import { prioritizeRecent } from "./queue.ts";
@@ -175,7 +180,11 @@ export async function tick(
         };
     if (money && !run.budgetBlock) {
       try {
-        await requireSpendRoom(1, dependencies?.ledger, Date.now(), dependencies?.capOverride);
+        const cap =
+          dependencies?.capOverride ??
+          (await readSpendSettings(dependencies?.ledger)).dailySpendCapCny *
+            collectionBudgetShare();
+        await requireSpendRoom(1, dependencies?.ledger, Date.now(), cap);
       } catch (e) {
         run.budgetBlock = errorCode(e);
       }

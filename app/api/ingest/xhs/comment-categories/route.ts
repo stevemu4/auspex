@@ -2,7 +2,7 @@ import { authenticateXhs, effectiveXhsAccounts } from "../../../../../lib/archiv
 import { archiveStore } from "../../../../../lib/archive/store";
 import { readSharingPolicy } from "../../../../../lib/archive/sharing";
 import { commentResults } from "../../../../../lib/archive/comment-results";
-import { callFixedModel, fixedModelName } from "../../../model-service";
+import { callFixedModel, fastModelName } from "../../../model-service";
 import {
   categories,
   sentiments,
@@ -28,15 +28,17 @@ export async function POST(request: Request) {
       return new Response(null, { status: 400 });
     if (!process.env.RBB_KEY?.trim()) throw Error("MODEL_NOT_CONFIGURED");
     const cleaned = texts.map(cleanComment);
+    const model = fastModelName();
     const rows = await commentResults(
       store,
       owner,
       account,
-      fixedModelName(),
+      model,
       cleaned,
       async () => {
         const output = await callFixedModel({
           attribution: { kind: "system", operation: "collection" },
+          modelOverride: model,
           thinkingMode: "disabled",
           jsonOutput: true,
           timeoutMs: 19000,

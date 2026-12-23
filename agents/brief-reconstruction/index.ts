@@ -1,3 +1,4 @@
+import { spendEnabled } from "../../shared/spend-budget.ts";
 import { planModel, planSigningSecret } from "../../shared/plan-config.ts";
 import { linkSectionInputs } from "../../shared/section-references.ts";
 import { BRIEF_CORE_PROMPT, BRIEF_SYSTEM_PROMPT } from "../../shared/brief-prompt.ts";
@@ -252,7 +253,7 @@ async function callModel({
         startedAt,
         requestKey: `${context.executionKey}:call:${crypto.randomUUID()}`,
         attribution: { kind: "account", accountId: context.accountId!, operation: "brief" },
-        spendGateEnabled: context.env.AUSPEX_SPEND_GATE_ENABLED === "true",
+        spendGateEnabled: spendEnabled(context.env),
         unpricedCallCny: context.env.AUSPEX_UNPRICED_CALL_CNY,
       },
       context.dataStore,

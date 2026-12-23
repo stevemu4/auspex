@@ -1,3 +1,4 @@
+import { assertSameOrigin } from "../../../lib/archive/origin";
 import { planSigningSecret } from "../../../shared/plan-config.ts";
 import {
   createPaidPlanJob,
@@ -62,6 +63,11 @@ function publicJob(job: StoredPlanJob, token: string, resumed: boolean) {
 }
 
 export async function POST(request: Request) {
+  try {
+    assertSameOrigin(request);
+  } catch {
+    return NextResponse.json({ error: "跨站请求已被拒绝" }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "请先登录 AUSPEX" }, { status: 401 });
@@ -239,6 +245,11 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  try {
+    assertSameOrigin(request);
+  } catch {
+    return NextResponse.json({ error: "跨站请求已被拒绝" }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "请先登录 AUSPEX" }, { status: 401 });
