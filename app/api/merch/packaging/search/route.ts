@@ -1,3 +1,4 @@
+import { boundedBody } from "../../../../../lib/archive/limited-body";
 import { archiveContext, failure, json } from "../../../../../lib/archive/access";
 import { assertSameOrigin } from "../../../../../lib/archive/origin";
 import { requirePrivateRoomOwner } from "../../../../../lib/archive/private-rooms";
@@ -15,6 +16,7 @@ import { calibratedColorBonus } from "../../../../../lib/packaging/color";
 export const dynamic = "force-dynamic";
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
+let decoding = false;
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
@@ -32,21 +34,32 @@ export async function POST(request: Request) {
 
     // Mode 1: Multipart image upload (以图搜图 — upload local photo/screenshot)
     if (ct.startsWith("multipart/form-data")) {
-      const form = await request.formData();
-      const file = form.get("image");
-      if (!(file instanceof File) || file.size === 0 || file.size > MAX_UPLOAD_BYTES)
+      if (decoding) return json({ error: "另一张参考图正在处理，请稍后重试" }, 429);
+      decoding = true;
+      try {
+        const data = await boundedBody(request, MAX_UPLOAD_BYTES + 16384);
+        const form = await new Response(new Uint8Array(data), {
+          headers: { "Content-Type": ct },
+        }).formData();
+        const file = form.get("image");
+        if (!(file instanceof File) || file.size === 0 || file.size > MAX_UPLOAD_BYTES)
+          throw Error("INVALID_FIELDS");
+        const buf = Buffer.from(await file.arrayBuffer());
+        const palette = await extractPaletteFromImage(buf);
+        return json({
+          mode: "upload-palette",
+          palette,
+          hits: similaritiesByPalette(index, allowed, palette).slice(0, 24),
+        });
+      } catch {
         throw Error("INVALID_FIELDS");
-      const buf = Buffer.from(await file.arrayBuffer());
-      const palette = await extractPaletteFromImage(buf);
-      return json({
-        mode: "upload-palette",
-        palette,
-        hits: similaritiesByPalette(index, allowed, palette).slice(0, 24),
-      });
+      } finally {
+        decoding = false;
+      }
     }
 
     if (!ct.startsWith("application/json")) throw Error("INVALID_FIELDS");
-    const rawBody = await request.text();
+    const rawBody = (await boundedBody(request, 16384)).toString("utf8");
     if (rawBody.length > 4096) throw Error("INVALID_FIELDS");
     let input: Record<string, unknown> | null = null;
     try {

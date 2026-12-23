@@ -9,8 +9,18 @@ import type { MerchCatalog, MerchPicture } from "../../app/merch/viewer";
 const staticCatalog = catalog as MerchCatalog;
 const staticPictures: MerchPicture[] = photoData as MerchPicture[];
 
+const production = {
+  catalog: staticCatalog,
+  pictures: staticPictures,
+  images: new Map(staticPictures.map((p) => [p.id, p])),
+};
 let previewCache:
-  | { mtime: number; catalog: MerchCatalog; pictures: MerchPicture[]; images: Map<string, MerchPicture> }
+  | {
+      mtime: number;
+      catalog: MerchCatalog;
+      pictures: MerchPicture[];
+      images: Map<string, MerchPicture>;
+    }
   | undefined;
 
 function activeData(): {
@@ -19,11 +29,7 @@ function activeData(): {
   images: Map<string, MerchPicture>;
 } {
   if (staticCatalog.rows.length > 0 || !previewEnabled()) {
-    return {
-      catalog: staticCatalog,
-      pictures: staticPictures,
-      images: new Map(staticPictures.map((p) => [p.id, p])),
-    };
+    return production;
   }
   const dir = join(process.cwd(), ".archive-preview", "merch-demo");
   const catPath = join(dir, "catalog.json");
@@ -44,6 +50,7 @@ function activeData(): {
   return previewCache;
 }
 
+export const activeMerchData = activeData;
 export const activeMerchPhotos = () => activeData().pictures;
 
 export const merchFor = (access: MerchAccess) => {

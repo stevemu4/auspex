@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         status: 304,
         headers: {
           ETag: etag,
-          "Cache-Control": "private, max-age=86400, must-revalidate",
+          "Cache-Control": "private, no-cache, must-revalidate",
           Vary: "Cookie",
         },
       });
@@ -28,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       headers: {
         "Content-Type": thumb ? "image/jpeg" : "image/webp",
         ETag: etag,
-        "Cache-Control": "private, max-age=86400, must-revalidate",
+        "Cache-Control": "private, no-cache, must-revalidate",
         Vary: "Cookie",
         "X-Content-Type-Options": "nosniff",
       },

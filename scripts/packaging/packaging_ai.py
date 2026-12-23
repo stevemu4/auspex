@@ -12,19 +12,12 @@ import onnxruntime as ort
 from PIL import Image, ImageOps
 from tokenizers import Tokenizer
 
-MODEL = "chinese-clip-vit-base-patch16-f2690486-q8-v2"
 FILES = {
     "model_quantized.onnx": "a2c2849329eafb24100acec5a9421a39f8cb445296444c5c98855b69e5e7a751",
     "tokenizer.json": "7dfbf1966ebf99d471c3796e9b457329d2b2182b817e144f1e904b957745c839",
 }
 # Relative visual placement in this photo collection, not an absolute aesthetic or commercial judgment.
 # De-biased rubric: removes co-branding ("联名") and minimalism ("简洁") biases so non-IP and rich-illustration packaging are evaluated fairly.
-RUBRIC = [
-    ("主体突出，画面清晰完整的饮品包装参考图", "主体模糊、严重遮挡或反光过曝的饮品包装"),
-    ("具有独特视觉记忆点与辨识度的饮品包装设计", "无明显图形或造型特征的空白通用包装"),
-    ("色彩关系协调、视觉层级分明且风格自洽的包装设计", "色彩杂乱无序、版面失衡拥挤的包装"),
-]
-STYLES = ["极简留白", "国风水墨", "可爱卡通", "手绘插画", "复古印刷", "节日喜庆", "清新花卉", "黑白线条", "潮流涂鸦", "动漫角色", "渐变色彩", "自然风景"]
 ROOT = Path(__file__).resolve().parent
 
 def digest(path):
@@ -110,12 +103,16 @@ def preprocess(path, palettes):
         return ((rgb - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]).transpose(2, 0, 1).astype(np.float32)
 
 def build(site):
+    spec = json.loads((site / "lib/packaging/spec.json").read_text())
+    if spec["preprocess"] != "rgb-exif-pad224-bicubic-hsv-center-v1":
+        raise ValueError("unexpected preprocessing profile")
+    RUBRIC, STYLES = spec["rubric"], spec["styles"]
     root = site / "lib/merch"
     items = json.loads((root / "catalog.json").read_text())["rows"]
     photos = json.loads((root / "photos.json").read_text())
     pairs = {}
     for r in items:
-        if r["kind"] == "主题包材" or r["form"] in ("杯套", "纸袋", "饮品杯", "杯盖", "保温袋"):
+        if r["kind"] == "主题包材" or r["form"] in spec["forms"]:
             pairs.setdefault((r["brand"], r["caseId"], r["name"]), set()).add(r.get("archiveCaseId"))
     def direct(p):
         for name in p["itemNames"]:
@@ -148,7 +145,8 @@ def build(site):
         ref = np.sort(column)
         percentiles.append((np.searchsorted(ref, column) + np.searchsorted(ref, column, side="right")) / (2 * len(ref)))
     fingerprint = hashlib.sha256(json.dumps(
-        [[p["id"],p["caseId"],p["brand"],p["itemNames"]] for p in photos],
+        [spec, [[p["id"],p["caseId"],p["brand"],p["itemNames"],p.get("archiveCaseId")] for p in photos],
+         [[r["rowId"],r["caseId"],r["brand"],r["kind"],r["form"],r["name"],r.get("archiveCaseId")] for r in items]],
         separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
     entries = {}
     for i, key in enumerate(ids):
@@ -164,7 +162,7 @@ def build(site):
             entry["secondaryStyle"] = STYLES[int(order[1])]
         entries[key] = entry
     with tempfile.NamedTemporaryFile(mode="w",dir=ROOT,delete=False) as out:
-        json.dump({"model": MODEL, "fingerprint":fingerprint,"entries": entries}, out, ensure_ascii=False, separators=(",",":"),allow_nan=False)
+        json.dump({"model": spec["schema"], "fingerprint":fingerprint,"entries": entries}, out, ensure_ascii=False, separators=(",",":"),allow_nan=False)
     os.replace(out.name, ROOT / "index.json")
     print(len(entries), "indexed")
 

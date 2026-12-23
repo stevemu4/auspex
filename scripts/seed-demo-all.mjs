@@ -5,7 +5,7 @@
  * XHS Brand Board, Collection, Opportunities) without ever touching or polluting
  * production datasets.
  */
-import { createHash } from "node:crypto";
+import { indexFingerprint, indexSchema } from "../lib/packaging/fingerprint.ts";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -52,8 +52,20 @@ const campaigns = [
     scope: "全国一二线核心商圈 320 家门店",
     events: [
       { label: "官宣联名视觉与包装剧透", kind: "官宣", date: "2026-12-02", status: "recorded" },
-      { label: "联名双杯套餐与包材正式上线", kind: "上线", date: "2026-12-04", end: "2026-12-28", status: "recorded" },
-      { label: "华南 6 城快闪主题店打卡换贴纸", kind: "线下", date: "2026-12-12", end: "2026-12-20", status: "recorded" },
+      {
+        label: "联名双杯套餐与包材正式上线",
+        kind: "上线",
+        date: "2026-12-04",
+        end: "2026-12-28",
+        status: "recorded",
+      },
+      {
+        label: "华南 6 城快闪主题店打卡换贴纸",
+        kind: "线下",
+        date: "2026-12-12",
+        end: "2026-12-20",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -73,7 +85,13 @@ const campaigns = [
     scope: "全国门店同步",
     events: [
       { label: "博物馆联名海报预热", kind: "预热", date: "2026-12-06", status: "recorded" },
-      { label: "宋韵青瓷系列全国上市", kind: "上线", date: "2026-12-08", end: "2027-01-05", status: "recorded" },
+      {
+        label: "宋韵青瓷系列全国上市",
+        kind: "上线",
+        date: "2026-12-08",
+        end: "2027-01-05",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -93,7 +111,13 @@ const campaigns = [
     scope: "全国门店（除部分景区店）",
     events: [
       { label: "抖音直播间剧透草莓瀑布", kind: "预热", date: "2026-12-08", status: "recorded" },
-      { label: "红颜草莓系列正式开售", kind: "上线", date: "2026-12-10", end: "2027-01-15", status: "recorded" },
+      {
+        label: "红颜草莓系列正式开售",
+        kind: "上线",
+        date: "2026-12-10",
+        end: "2027-01-15",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -113,8 +137,20 @@ const campaigns = [
     scope: "全国 480 家门店",
     events: [
       { label: "B站与小红书同步官宣联动PV", kind: "官宣", date: "2026-12-12", status: "recorded" },
-      { label: "第一弹联名套餐与盲抽上线", kind: "上线", date: "2026-12-15", end: "2026-12-24", status: "recorded" },
-      { label: "圣诞加推第二弹限定保温袋", kind: "加推", date: "2026-12-25", end: "2027-01-03", status: "planned" },
+      {
+        label: "第一弹联名套餐与盲抽上线",
+        kind: "上线",
+        date: "2026-12-15",
+        end: "2026-12-24",
+        status: "recorded",
+      },
+      {
+        label: "圣诞加推第二弹限定保温袋",
+        kind: "加推",
+        date: "2026-12-25",
+        end: "2027-01-03",
+        status: "planned",
+      },
     ],
   },
   {
@@ -134,7 +170,13 @@ const campaigns = [
     scope: "华东与华北门店主推",
     events: [
       { label: "冬至节气短片发布", kind: "预热", date: "2026-12-18", status: "recorded" },
-      { label: "冬至小红杯与暖手礼袋上线", kind: "上线", date: "2026-12-21", end: "2026-12-31", status: "recorded" },
+      {
+        label: "冬至小红杯与暖手礼袋上线",
+        kind: "上线",
+        date: "2026-12-21",
+        end: "2026-12-31",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -154,7 +196,13 @@ const campaigns = [
     scope: "全国门店",
     events: [
       { label: "潮玩联名开箱测评铺量", kind: "预热", date: "2026-11-20", status: "recorded" },
-      { label: "云团熊冬日毛绒季上线", kind: "上线", date: "2026-11-22", end: "2026-12-18", status: "recorded" },
+      {
+        label: "云团熊冬日毛绒季上线",
+        kind: "上线",
+        date: "2026-11-22",
+        end: "2026-12-18",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -173,7 +221,13 @@ const campaigns = [
     platforms: ["微信小程序", "小红书"],
     scope: "广东、广西、福建门店",
     events: [
-      { label: "区域返场预告", kind: "上线", date: "2026-11-10", end: "2026-12-05", status: "recorded" },
+      {
+        label: "区域返场预告",
+        kind: "上线",
+        date: "2026-11-10",
+        end: "2026-12-05",
+        status: "recorded",
+      },
     ],
   },
   {
@@ -192,7 +246,13 @@ const campaigns = [
     platforms: ["天猫", "微信小程序", "公众号"],
     scope: "线上全国发货",
     events: [
-      { label: "年货茶礼早鸟预售开启", kind: "上线", date: "2026-12-19", end: "2027-01-20", status: "recorded" },
+      {
+        label: "年货茶礼早鸟预售开启",
+        kind: "上线",
+        date: "2026-12-19",
+        end: "2027-01-20",
+        status: "recorded",
+      },
     ],
   },
 ];
@@ -293,7 +353,9 @@ for (const [idx, c] of campaigns.entries()) {
                   : "锁定冬日热饮与鲜果茶重度尝鲜客群，借季节限定色系制造情绪消费。",
                 tier: 2,
                 factIds: [facts[4].id],
-                quoteChecks: [{ factId: facts[4].id, quote: c.packaging.slice(0, 14), matched: true }],
+                quoteChecks: [
+                  { factId: facts[4].id, quote: c.packaging.slice(0, 14), matched: true },
+                ],
               },
               {
                 id: `inf-${c.id}-2`,
@@ -385,7 +447,8 @@ const packagingSpecs = [
     month: 12,
     date: "2026-12-04",
     access: "¥39 双杯套餐赠",
-    details: "覆铝膜宽底双杯保温袋，正面手绘青柚插画，局部烫金徽标，加厚手提织带，可装 2 杯 700ml 饮品。",
+    details:
+      "覆铝膜宽底双杯保温袋，正面手绘青柚插画，局部烫金徽标，加厚手提织带，可装 2 杯 700ml 饮品。",
     style: "手绘插画",
     secondaryStyle: "清新花卉",
     visual: [91, 94, 88],
@@ -715,7 +778,8 @@ const packagingSpecs = [
     month: 11,
     date: "2026-11-22",
     access: "¥45 盲抽套餐标配",
-    details: "奶油米白覆膜无纺布 + 顶部缝制立体植绒熊耳，内层加厚保温铝膜，拉链封口可二次作午餐袋。",
+    details:
+      "奶油米白覆膜无纺布 + 顶部缝制立体植绒熊耳，内层加厚保温铝膜，拉链封口可二次作午餐袋。",
     style: "可爱卡通",
     secondaryStyle: "极简留白",
     visual: [92, 95, 90],
@@ -912,8 +976,13 @@ const indexEntries = {};
 
 for (const s of packagingSpecs) {
   const svgBuf = Buffer.from(buildPackagingSvg(s));
-  await sharp(svgBuf).webp({ quality: 88 }).toFile(join(fullDir, `${s.id}.webp`));
-  await sharp(svgBuf).resize({ width: 420 }).jpeg({ quality: 84 }).toFile(join(thumbDir, `${s.id}.jpg`));
+  await sharp(svgBuf)
+    .webp({ quality: 88 })
+    .toFile(join(fullDir, `${s.id}.webp`));
+  await sharp(svgBuf)
+    .resize({ width: 420 })
+    .jpeg({ quality: 84 })
+    .toFile(join(thumbDir, `${s.id}.jpg`));
 
   catalogRows.push({
     rowId: `row-${s.id}`,
@@ -972,10 +1041,58 @@ for (const s of packagingSpecs) {
 
 // Also add 4 companion non-packaging merch rows so /merch room feels full
 const companionMerch = [
-  { id: "m1", caseId: "demo-case-01", brand: "柠野", title: campaigns[0].title, name: "植绒青柚徽章", form: "徽章", kind: "收藏周边", entity: "冬日青柚社", entityType: "艺术插画", date: "2026-12-04", access: "¥39 双杯赠" },
-  { id: "m2", caseId: "demo-case-02", brand: "山雾茶社", title: campaigns[1].title, name: "青瓷金属书签", form: "书签", kind: "收藏周边", entity: "宋韵青瓷特展", entityType: "文旅文博", date: "2026-12-08", access: "¥42 双杯赠" },
-  { id: "m3", caseId: "demo-case-04", brand: "昼间咖啡", title: campaigns[3].title, name: "镭射角色徽章盲抽", form: "徽章", kind: "收藏周边", entity: "星轨巡游", entityType: "动漫二次元", date: "2026-12-15", access: "¥36 盲抽" },
-  { id: "m4", caseId: "demo-case-06", brand: "云朵果茶", title: campaigns[5].title, name: "云团熊毛绒挂件", form: "毛绒挂件", kind: "收藏周边", entity: "云团熊", entityType: "潮玩IP", date: "2026-11-22", access: "¥45 盲抽" },
+  {
+    id: "m1",
+    caseId: "demo-case-01",
+    brand: "柠野",
+    title: campaigns[0].title,
+    name: "植绒青柚徽章",
+    form: "徽章",
+    kind: "收藏周边",
+    entity: "冬日青柚社",
+    entityType: "艺术插画",
+    date: "2026-12-04",
+    access: "¥39 双杯赠",
+  },
+  {
+    id: "m2",
+    caseId: "demo-case-02",
+    brand: "山雾茶社",
+    title: campaigns[1].title,
+    name: "青瓷金属书签",
+    form: "书签",
+    kind: "收藏周边",
+    entity: "宋韵青瓷特展",
+    entityType: "文旅文博",
+    date: "2026-12-08",
+    access: "¥42 双杯赠",
+  },
+  {
+    id: "m3",
+    caseId: "demo-case-04",
+    brand: "昼间咖啡",
+    title: campaigns[3].title,
+    name: "镭射角色徽章盲抽",
+    form: "徽章",
+    kind: "收藏周边",
+    entity: "星轨巡游",
+    entityType: "动漫二次元",
+    date: "2026-12-15",
+    access: "¥36 盲抽",
+  },
+  {
+    id: "m4",
+    caseId: "demo-case-06",
+    brand: "云朵果茶",
+    title: campaigns[5].title,
+    name: "云团熊毛绒挂件",
+    form: "毛绒挂件",
+    kind: "收藏周边",
+    entity: "云团熊",
+    entityType: "潮玩IP",
+    date: "2026-11-22",
+    access: "¥45 盲抽",
+  },
 ];
 for (const m of companionMerch) {
   catalogRows.push({
@@ -1020,14 +1137,11 @@ const catalogJson = {
 writeFileSync(join(merchDemoDir, "catalog.json"), JSON.stringify(catalogJson, null, 2));
 writeFileSync(join(merchDemoDir, "photos.json"), JSON.stringify(photoRows, null, 2));
 
-const fingerprint = createHash("sha256")
-  .update(JSON.stringify(photoRows.map((p) => [p.id, p.caseId, p.brand, p.itemNames])))
-  .digest("hex");
-
+const fingerprint = indexFingerprint(catalogJson.rows, photoRows);
 writeFileSync(
   join(aiDir, "index.json"),
   JSON.stringify({
-    model: "chinese-clip-vit-base-patch16-f2690486-q8-v2",
+    model: indexSchema,
     fingerprint,
     entries: indexEntries,
   }),
@@ -1042,14 +1156,110 @@ const xhs = new XhsStore(xhsPath, 120);
 try {
   const runId = xhs.startRun("scheduled", "2026-12-23T02:00:00.000Z");
   const xhsNotes = [
-    { id: "xhs001", account: "linlee", brand: "柠野", title: "青柚保温袋终于补货！这波烫金细节太能打了", body: "全国320城双杯套餐今日加推补货，宽底保温袋实测装两杯大杯不晃。", tags: ["冬日青柚社", "联名周边", "保温袋"], at: "2026-12-22T06:00:00.000Z", likes: 4820, collects: 1940, comments: 412, ratio: 3.1 },
-    { id: "xhs002", account: "chagee", brand: "山雾茶社", title: "把宋代青瓷装进一杯冬茶｜非遗冰裂纹纸袋开箱", body: "特种艺术纸压纹+哑金铭文，喝完都舍不得扔的茶饮手提袋。", tags: ["宋韵青瓷", "国风包装", "上新"], at: "2026-12-22T03:00:00.000Z", likes: 6250, collects: 3120, comments: 530, ratio: 2.8 },
-    { id: "xhs003", account: "heytea", brand: "青果集", title: "满杯红颜草莓瀑布回归，粉嫩毛绒杯套怎么领？", body: "首周买一赠一，购两杯草莓鲜果茶直接解锁草莓毛绒杯套。", tags: ["草莓新品", "毛绒杯套", "买一赠一"], at: "2026-12-21T08:00:00.000Z", likes: 3890, collects: 1520, comments: 318, ratio: 2.2 },
-    { id: "xhs004", account: "luckin", brand: "昼间咖啡", title: "星轨巡游圣诞盲抽第二弹预告！镭射礼盒限量开抢", body: "12月25日加推限定星空保温袋，牛皮纸袋同步返场。", tags: ["星轨巡游", "圣诞联动", "盲抽"], at: "2026-12-22T10:00:00.000Z", likes: 5410, collects: 2410, comments: 690, ratio: 2.6 },
-    { id: "xhs005", account: "chaxu", brand: "茶叙东方", title: "冬至围炉暖茶｜朱砂红镂空窗花杯套太有年味了", body: "热饮第二杯半价，桂圆红枣烤奶配镂空窗花杯套。", tags: ["冬至", "节气热饮", "小红杯"], at: "2026-12-21T02:00:00.000Z", likes: 2140, collects: 890, comments: 165, ratio: 1.7 },
-    { id: "xhs006", account: "linlee", brand: "柠野", title: "斑斓手打柠评论区呼声最高的返场安排上了吗？", body: "华南门店限定返场口碑炸裂，评论区留言你最想全国返场的城市。", tags: ["求返场", "手打柠檬茶", "互动"], at: "2026-12-20T09:00:00.000Z", likes: 1680, collects: 540, comments: 284, ratio: 1.4 },
-    { id: "xhs007", account: "heytea", brand: "青果集", title: "周末门店排队实况提醒：小程序提前下单免等", body: "部分热门商圈门店草莓新品排队较长，建议提前20分钟小程序点单。", tags: ["门店排队", "下单攻略"], at: "2026-12-19T07:00:00.000Z", likes: 920, collects: 310, comments: 196, ratio: 0.9 },
-    { id: "xhs008", account: "chagee", brand: "山雾茶社", title: "山雾茶礼天地盖礼盒早鸟开启，茶棕浮雕质感拉满", body: "企业年货与伴手礼优选，冻干茶粉+乌龙茶包双拼。", tags: ["茶礼盒", "年货预售"], at: "2026-12-19T04:00:00.000Z", likes: 1850, collects: 940, comments: 112, ratio: 1.3 },
+    {
+      id: "xhs001",
+      account: "linlee",
+      brand: "柠野",
+      title: "青柚保温袋终于补货！这波烫金细节太能打了",
+      body: "全国320城双杯套餐今日加推补货，宽底保温袋实测装两杯大杯不晃。",
+      tags: ["冬日青柚社", "联名周边", "保温袋"],
+      at: "2026-12-22T06:00:00.000Z",
+      likes: 4820,
+      collects: 1940,
+      comments: 412,
+      ratio: 3.1,
+    },
+    {
+      id: "xhs002",
+      account: "chagee",
+      brand: "山雾茶社",
+      title: "把宋代青瓷装进一杯冬茶｜非遗冰裂纹纸袋开箱",
+      body: "特种艺术纸压纹+哑金铭文，喝完都舍不得扔的茶饮手提袋。",
+      tags: ["宋韵青瓷", "国风包装", "上新"],
+      at: "2026-12-22T03:00:00.000Z",
+      likes: 6250,
+      collects: 3120,
+      comments: 530,
+      ratio: 2.8,
+    },
+    {
+      id: "xhs003",
+      account: "heytea",
+      brand: "青果集",
+      title: "满杯红颜草莓瀑布回归，粉嫩毛绒杯套怎么领？",
+      body: "首周买一赠一，购两杯草莓鲜果茶直接解锁草莓毛绒杯套。",
+      tags: ["草莓新品", "毛绒杯套", "买一赠一"],
+      at: "2026-12-21T08:00:00.000Z",
+      likes: 3890,
+      collects: 1520,
+      comments: 318,
+      ratio: 2.2,
+    },
+    {
+      id: "xhs004",
+      account: "luckin",
+      brand: "昼间咖啡",
+      title: "星轨巡游圣诞盲抽第二弹预告！镭射礼盒限量开抢",
+      body: "12月25日加推限定星空保温袋，牛皮纸袋同步返场。",
+      tags: ["星轨巡游", "圣诞联动", "盲抽"],
+      at: "2026-12-22T10:00:00.000Z",
+      likes: 5410,
+      collects: 2410,
+      comments: 690,
+      ratio: 2.6,
+    },
+    {
+      id: "xhs005",
+      account: "chaxu",
+      brand: "茶叙东方",
+      title: "冬至围炉暖茶｜朱砂红镂空窗花杯套太有年味了",
+      body: "热饮第二杯半价，桂圆红枣烤奶配镂空窗花杯套。",
+      tags: ["冬至", "节气热饮", "小红杯"],
+      at: "2026-12-21T02:00:00.000Z",
+      likes: 2140,
+      collects: 890,
+      comments: 165,
+      ratio: 1.7,
+    },
+    {
+      id: "xhs006",
+      account: "linlee",
+      brand: "柠野",
+      title: "斑斓手打柠评论区呼声最高的返场安排上了吗？",
+      body: "华南门店限定返场口碑炸裂，评论区留言你最想全国返场的城市。",
+      tags: ["求返场", "手打柠檬茶", "互动"],
+      at: "2026-12-20T09:00:00.000Z",
+      likes: 1680,
+      collects: 540,
+      comments: 284,
+      ratio: 1.4,
+    },
+    {
+      id: "xhs007",
+      account: "heytea",
+      brand: "青果集",
+      title: "周末门店排队实况提醒：小程序提前下单免等",
+      body: "部分热门商圈门店草莓新品排队较长，建议提前20分钟小程序点单。",
+      tags: ["门店排队", "下单攻略"],
+      at: "2026-12-19T07:00:00.000Z",
+      likes: 920,
+      collects: 310,
+      comments: 196,
+      ratio: 0.9,
+    },
+    {
+      id: "xhs008",
+      account: "chagee",
+      brand: "山雾茶社",
+      title: "山雾茶礼天地盖礼盒早鸟开启，茶棕浮雕质感拉满",
+      body: "企业年货与伴手礼优选，冻干茶粉+乌龙茶包双拼。",
+      tags: ["茶礼盒", "年货预售"],
+      at: "2026-12-19T04:00:00.000Z",
+      likes: 1850,
+      collects: 940,
+      comments: 112,
+      ratio: 1.3,
+    },
   ];
   for (const n of xhsNotes) {
     xhs.saveNote({
@@ -1073,10 +1283,23 @@ try {
     });
     xhs.db
       .prepare("INSERT OR IGNORE INTO note_snapshots VALUES(?,?,?,?,?,?)")
-      .run(n.id, 24, n.at, Math.round(n.likes * 0.72), Math.round(n.collects * 0.7), Math.round(n.comments * 0.75));
+      .run(
+        n.id,
+        24,
+        n.at,
+        Math.round(n.likes * 0.72),
+        Math.round(n.collects * 0.7),
+        Math.round(n.comments * 0.75),
+      );
     xhs.db
       .prepare("INSERT OR IGNORE INTO note_like_samples VALUES(?,?,?,?,?)")
-      .run(n.id, n.brand, "2026-12-21T10:00:00.000Z", String(Math.round(n.likes * 0.65)), n.account);
+      .run(
+        n.id,
+        n.brand,
+        "2026-12-21T10:00:00.000Z",
+        String(Math.round(n.likes * 0.65)),
+        n.account,
+      );
     xhs.db
       .prepare("INSERT OR IGNORE INTO note_like_samples VALUES(?,?,?,?,?)")
       .run(n.id, n.brand, "2026-12-22T10:00:00.000Z", String(n.likes), n.account);
@@ -1112,7 +1335,9 @@ try {
   ];
   for (const [nid, at, cat, sent, cnt] of commentRows) {
     xhs.db
-      .prepare("INSERT OR IGNORE INTO note_comments(note_id, at, category, sentiment, count) VALUES(?,?,?,?,?)")
+      .prepare(
+        "INSERT OR IGNORE INTO note_comments(note_id, at, category, sentiment, count) VALUES(?,?,?,?,?)",
+      )
       .run(nid, at, cat, sent, cnt);
   }
   xhs.addDetailOpen("2026-12-23");

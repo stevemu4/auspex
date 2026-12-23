@@ -9,7 +9,7 @@ import {
   isPackaging,
   directPhoto,
   photoKey,
-  score,
+  packagingProfile,
   type Rating,
   type Entry,
   type Photo,
@@ -58,7 +58,10 @@ export function catalogEntries(
       origin: r.kind === "主题包材" ? "主题包材" : "周边款",
       linked: false,
     };
-    pictures.sort((a, b) => (score(row, b) ?? -1) - (score(row, a) ?? -1));
+    pictures.sort(
+      (a, b) =>
+        (packagingProfile(row, b).visualScore ?? -1) - (packagingProfile(row, a).visualScore ?? -1),
+    );
     return row;
   });
 }

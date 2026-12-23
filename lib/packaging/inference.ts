@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+
 import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import sharp from "sharp";
-import { activeMerchPhotos } from "../merch/catalog";
+import { indexFingerprint, indexSchema } from "./fingerprint.ts";
+import { activeMerchData } from "../merch/catalog";
 import { previewEnabled } from "../archive/store";
 import { calibratedColorBonus, paletteSimilarity } from "./color.ts";
 import type { Rating } from "./library";
@@ -19,12 +20,12 @@ function packagingHome() {
   return undefined;
 }
 
+const hashes = new WeakMap<object, string>();
 function currentFingerprint() {
-  return createHash("sha256")
-    .update(
-      JSON.stringify(activeMerchPhotos().map((p) => [p.id, p.caseId, p.brand, p.itemNames])),
-    )
-    .digest("hex");
+  const data = activeMerchData();
+  const key = hashes.get(data) ?? indexFingerprint(data.catalog.rows, data.pictures);
+  hashes.set(data, key);
+  return key;
 }
 
 /** Compact typed-array representation cuts V8 heap usage by ~4-8x under 430 MB Web budget. */
@@ -44,16 +45,18 @@ export async function visualIndex(): Promise<Index | null> {
       return cached.index;
     if (info.size > 64 * 1024 * 1024) return null;
     const data = JSON.parse(await readFile(path, "utf8"));
-    if (
-      data.model !== "chinese-clip-vit-base-patch16-f2690486-q8-v2" ||
-      data.fingerprint !== fp
-    )
-      return null;
+    if (data.model !== indexSchema || data.fingerprint !== fp) return null;
     const index: Index = new Map();
     for (const [id, p] of Object.entries(
       data.entries as Record<
         string,
-        { palette: number[]; vector: number[]; visual: number[]; style: string; secondaryStyle?: string }
+        {
+          palette: number[];
+          vector: number[];
+          visual: number[];
+          style: string;
+          secondaryStyle?: string;
+        }
       >,
     )) {
       if (
@@ -201,9 +204,14 @@ export function similarities(index: Index, allowed: Set<string>, vector: number[
 
 /** Extract foreground-weighted 9-bin HSV palette from any uploaded PNG/JPG/WebP buffer via Sharp (no Python needed). */
 export async function extractPaletteFromImage(buffer: Buffer): Promise<number[]> {
-  const { data, info } = await sharp(buffer)
+  const input = sharp(buffer, { limitInputPixels: 16_000_000, failOn: "error" });
+  const meta = await input.metadata();
+  if (!["png", "jpeg", "webp"].includes(meta.format ?? "") || (meta.pages ?? 1) > 1)
+    throw Error("INVALID_FIELDS");
+  const { data, info } = await input
     .rotate()
     .resize(96, 96, { fit: "inside" })
+    .toColourspace("srgb")
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -235,7 +243,8 @@ export async function extractPaletteFromImage(buffer: Buffer): Promise<number[]>
       const v = max * 255;
       totalWeight += weight;
       const vivid = s >= 42 && v >= 65;
-      const isPink = ((hue >= 305 || hue < 12) && v >= 165 && s >= 26 && s <= 180) ||
+      const isPink =
+        ((hue >= 305 || hue < 12) && v >= 165 && s >= 26 && s <= 180) ||
         (hue >= 315 && hue < 345 && vivid);
       if (isPink) bins[0] += weight;
       else if (vivid && (hue >= 345 || hue < 13)) bins[1] += weight;
