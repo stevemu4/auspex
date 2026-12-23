@@ -96,7 +96,7 @@ test("P0: XHS store caps permanently failing push retries to prevent infinite er
     });
     for (let i = 0; i < 5; i++) {
       assert.equal(store.toPush().length, 1);
-      store.setPushResult("n-bad", "failed", null);
+      store.setPushResult("n-bad", "failed", null, true);
     }
     assert.equal(store.toPush().length, 0);
     assert.equal(store.quarantinedPushes().length, 1);

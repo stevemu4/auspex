@@ -121,7 +121,7 @@ export class Store {
   requeuePush(noteId: string) {
     return this.db.prepare("UPDATE notes SET push_attempts=0, push_status='pending' WHERE note_id=? AND push_status='failed' AND push_attempts>=5").run(noteId).changes===1;
   }
-  setPushResult(noteId: string, status: PushStatus, at: string | null, permanent = true) {
+  setPushResult(noteId: string, status: PushStatus, at: string | null, permanent = false) {
     this.db.prepare(`UPDATE notes SET push_status = ?, pushed_at = COALESCE(?, pushed_at), push_attempts = CASE WHEN ? = 'failed' AND ?=1 THEN push_attempts + 1 WHEN ?='ok' THEN 0 ELSE push_attempts END WHERE note_id = ? AND push_status IN ('pending','failed')`).run(status, at, status, Number(permanent), status, noteId);
   }
   recent(limit = 60): NoteRecord[] {

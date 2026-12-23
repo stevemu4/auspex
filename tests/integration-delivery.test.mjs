@@ -57,3 +57,28 @@ test("permanent rejects are counted, surfaced and individually recoverable", asy
     store.close();
   }
 });
+
+test("opening an older outbox preserves pending rows and old-style writes", async (t) => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const folder = mkdtempSync(join(tmpdir(), "outbox-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "trial.db");
+  const original = new Store(file);
+  original.db.exec("ALTER TABLE notes DROP COLUMN push_attempts");
+  original.markSeen("old", "one", "brand", "url", "title", "pending", "2026-12-01");
+  original.close();
+  const migrated = new Store(file);
+  try {
+    for (let i = 0; i < 6; i++) migrated.setPushResult("old", "failed", null);
+    migrated.markSeen("legacy", "two", "brand", "url", "title", "pending", "2026-12-02");
+    assert.deepEqual(
+      migrated.toPush().map((n) => n.noteId),
+      ["old", "legacy"],
+    );
+    assert.equal(migrated.quarantinedPushes().length, 0);
+  } finally {
+    migrated.close();
+  }
+});
