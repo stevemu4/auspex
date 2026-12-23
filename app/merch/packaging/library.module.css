@@ -1,8 +1,10 @@
 .page {
   max-width: 1440px;
+  width: 100%;
   margin: 0 auto;
   padding: 24px clamp(14px, 3vw, 36px) 110px;
   color: var(--ui-ink);
+  overflow-x: clip;
 }
 
 .head {
@@ -270,14 +272,14 @@
 /* Gallery (Curatorial uncropped masonry-feel) & Compact Grid */
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 16px;
   align-items: start;
 }
 
 .compactGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
 

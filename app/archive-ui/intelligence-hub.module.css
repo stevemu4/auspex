@@ -209,9 +209,9 @@
 }
 
 .primaryBtn {
-  border: 1px solid var(--ui-accent);
-  background: var(--ui-accent);
-  color: #fff;
+  border: 1px solid var(--ui-accent) !important;
+  background: var(--ui-accent) !important;
+  color: #ffffff !important;
   border-radius: 6px;
   padding: 8px 14px;
   font-size: 13px;
@@ -220,16 +220,23 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .primaryBtn:hover {
-  background: var(--ui-accent-strong);
+  background: var(--ui-accent-strong) !important;
+  color: #ffffff !important;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .secondaryBtn {
-  border: 1px solid var(--ui-line);
-  background: #fff;
-  color: var(--ui-ink);
+  border: 1px solid var(--ui-line) !important;
+  background: #ffffff !important;
+  color: var(--ui-ink) !important;
   border-radius: 6px;
   padding: 7px 12px;
   font-size: 12px;
@@ -237,4 +244,5 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }

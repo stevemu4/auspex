@@ -43,6 +43,12 @@
    - Added 1-click "AI 深度对比结论" matrix synthesis & meeting brief copy to `/compare` (`app/archive-ui/archive-comparison.tsx`).
    - Added `tests/intelligence.test.mjs` verifying confidence ceilings, radar aggregation, research layering, competitor matrix, and forward brief generation.
 
+6. `fix(ui): polish primary button contrast and mobile responsive layout after visual screenshot QA`
+   - Enforced high-contrast white-on-teal button styling in `app/archive-ui/intelligence-hub.module.css`.
+   - Tightened mobile responsive containment (`overflow-x: clip`, `min(260px, 100%)` grids, flex-wrap search bar, compact mobile header) across `app/base.css`, `app/archive-ui/site-chrome.module.css`, `app/archive-ui/executive-radar.module.css`, `app/merch/packaging/library.module.css`, and `app/archive-ui/archive-search.tsx`.
+   - Re-verified across 11 live Desktop (1440px) & Mobile (500px) Chrome screenshots + 17 live HTTP/API assertions.
+
+
 
 
 

@@ -414,12 +414,13 @@ export function ArchiveSearch({
       {/* TAB 1: Cross-Module Research + Full Archive Search */}
       {tab === "research" && (
         <>
-          <div className={s.searchTools}>
-            <div className={s.filters} style={{ flex: 1 }}>
+          <div className={s.searchTools} style={{ flexWrap: "wrap", maxWidth: "100%" }}>
+            <div className={s.filters} style={{ flex: 1, flexWrap: "wrap", minWidth: 0 }}>
               <input
                 id="archive-search"
                 aria-label="搜索案卷或向 AUSPEX 提问"
                 placeholder="输入关键词即时筛案卷，或点击「跨库智能研判」生成带出处报告…"
+                style={{ minWidth: 0, flex: "1 1 220px" }}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
