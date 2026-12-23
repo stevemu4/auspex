@@ -553,6 +553,10 @@ export default function PackagingLibrary({
     };
   }, [filtered]);
 
+  const lookup = useMemo(
+    () => new Map([...merged, ...filtered].map((r) => [r.id, r])),
+    [merged, filtered],
+  );
   function chosenPhoto(id: string) {
     return lookup.get(id)?.photos[id === detailId ? detailPhotoIdx : 0]?.id ?? "";
   }
@@ -572,10 +576,6 @@ export default function PackagingLibrary({
     }));
   };
 
-  const lookup = useMemo(
-    () => new Map([...merged, ...filtered].map((r) => [r.id, r])),
-    [merged, filtered],
-  );
   const detailEntry = detailId ? lookup.get(detailId) : null;
   const compareEntries = compareIds
     .map((id) => pinPhoto(lookup.get(id), comparedPhotos[id]))
