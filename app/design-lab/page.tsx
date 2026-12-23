@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { SiteHeader } from "../archive-ui/site-chrome";
 import { archivePageContext } from "../archive-ui/server";
 import { ownsPrivateRooms } from "../../lib/archive/private-rooms";
@@ -11,6 +12,7 @@ export const metadata = {
 };
 
 export default async function DesignLabPage() {
+  if (process.env.NODE_ENV !== "development") notFound();
   const ctx = await archivePageContext();
   const viewer = ctx
     ? {

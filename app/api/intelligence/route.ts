@@ -2,7 +2,9 @@ import { archiveContext, failure, json } from "../../../lib/archive/access";
 import { assertSameOrigin } from "../../../lib/archive/origin";
 import { ownsPrivateRooms } from "../../../lib/archive/private-rooms";
 import { merchFor } from "../../../lib/merch/catalog";
-import { catalogEntries } from "../../../lib/packaging/records";
+import { boundedBody } from "../../../lib/archive/limited-body";
+import { mergeRows } from "../../../lib/packaging/library";
+import { archiveEntries, catalogEntries } from "../../../lib/packaging/records";
 import { visualIndex } from "../../../lib/packaging/inference";
 import { readBrandBoard, type Board } from "../../../lib/archive/xhs-board";
 import { dayKey } from "../../../lib/collection/config";
@@ -23,7 +25,7 @@ async function loadAuthorizedContext() {
 
   let packaging: PackagingEntry[] = [];
   if (ownsPrivateRooms(ctx.user)) {
-    try {
+    {
       const { catalog, photos } = merchFor(ctx);
       const index = await visualIndex();
       packaging = catalogEntries(catalog.rows, photos, (id) => {
@@ -37,8 +39,9 @@ async function loadAuthorizedContext() {
             }
           : undefined;
       });
-    } catch {
-      packaging = [];
+      const live = await archiveEntries(ctx.repo);
+      if (live.missing) throw Error("INCOMPLETE_ARCHIVE");
+      packaging = mergeRows(packaging, live.rows, new Set(live.ids));
     }
   }
 
@@ -67,7 +70,13 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const { cases, packaging, xhsBoard } = await loadAuthorizedContext();
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = (await boundedBody(request, 16384).then((raw) => {
+      try {
+        return JSON.parse(raw.toString());
+      } catch {
+        return null;
+      }
+    })) as Record<string, unknown> | null;
     const action = typeof body?.action === "string" ? body.action : "";
 
     if (action === "research") {
@@ -83,15 +92,25 @@ export async function POST(request: Request) {
       const selected = ids
         .map((id) => cases.find((c) => c.id === id))
         .filter((c): c is (typeof cases)[number] => Boolean(c));
-      if (selected.length < 2) throw Error("INVALID_FIELDS");
+      if (selected.length < 2 || selected.length !== ids.length || new Set(ids).size !== ids.length)
+        throw Error("INVALID_FIELDS");
       return json(buildCompetitorMatrix({ cases: selected, packaging }));
     }
 
     if (action === "concept") {
       const params: ForwardBriefParams = {
-        goal: typeof body?.goal === "string" && body.goal.trim() ? body.goal.trim().slice(0, 200) : "提升双杯客单与社媒自然晒单率",
-        category: typeof body?.category === "string" && body.category.trim() ? body.category.trim().slice(0, 40) : "柠檬茶 / 鲜果茶",
-        season: typeof body?.season === "string" && body.season.trim() ? body.season.trim().slice(0, 40) : "春季上新档",
+        goal:
+          typeof body?.goal === "string" && body.goal.trim()
+            ? body.goal.trim().slice(0, 200)
+            : "提升双杯客单与社媒自然晒单率",
+        category:
+          typeof body?.category === "string" && body.category.trim()
+            ? body.category.trim().slice(0, 40)
+            : "柠檬茶 / 鲜果茶",
+        season:
+          typeof body?.season === "string" && body.season.trim()
+            ? body.season.trim().slice(0, 40)
+            : "春季上新档",
         targetThreshold:
           typeof body?.targetThreshold === "string" && body.targetThreshold.trim()
             ? body.targetThreshold.trim().slice(0, 40)
@@ -101,6 +120,8 @@ export async function POST(request: Request) {
           ? body.referenceCaseIds.filter((x): x is string => typeof x === "string").slice(0, 6)
           : undefined,
       };
+      if (params.referenceCaseIds?.some((id) => !cases.some((c) => c.id === id)))
+        throw Error("INVALID_FIELDS");
       return json(generateForwardBrief({ params, cases, packaging, xhsBoard }));
     }
 

@@ -41,7 +41,7 @@ export function CompareView({
   const [limit, setLimit] = useState(12);
   const [copied, setCopied] = useState(false);
   const [removed, setRemoved] = useState<CaseSummary | null>(null);
-  const [synthesis, setSynthesis] = useState<CompareSynthesis | null>(null);
+  const [lastResult, setSynthesis] = useState<CompareSynthesis | null>(null);
   const [synthBusy, setSynthBusy] = useState(false);
   const [copiedSynth, setCopiedSynth] = useState(false);
   const undoTimer = useRef<number | null>(null);
@@ -59,6 +59,11 @@ export function CompareView({
     .map((id) => index.cases.find((c) => c.id === id))
     .filter((c): c is CaseSummary => !!c);
 
+  const [failed, setFailed] = useState(false);
+  const synthesis =
+    lastResult?.citations.map((c) => c.id).join("|") === rows.map((c) => c.id).join("|")
+      ? lastResult
+      : null;
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const matches = (index.options ?? index.cases).filter((item) => {
     const label = [item.brandName, item.title].join(" ").toLocaleLowerCase();
@@ -115,6 +120,8 @@ export function CompareView({
             disabled={synthBusy}
             onClick={async () => {
               setSynthBusy(true);
+              setSynthesis(null);
+              setFailed(false);
               try {
                 const res = await fetch("/api/intelligence", {
                   method: "POST",
@@ -124,13 +131,16 @@ export function CompareView({
                     caseIds: rows.map((r) => r.id),
                   }),
                 });
-                if (res.ok) setSynthesis((await res.json()) as CompareSynthesis);
+                if (!res.ok) throw Error();
+                setSynthesis(await res.json());
+              } catch {
+                setFailed(true);
               } finally {
                 setSynthBusy(false);
               }
             }}
           >
-            <Sparkles size={14} /> {synthBusy ? "正在拆解差异…" : "AI 深度对比结论"}
+            <Sparkles size={14} /> {synthBusy ? "正在拆解差异…" : "生成对比摘要"}
           </button>
         )}
         {rows.length >= 2 && (
@@ -140,6 +150,7 @@ export function CompareView({
           {rows.length} / 3 份案卷 · {saving ? "正在保存选择…" : "选择跨设备保存"}
         </span>
       </div>
+      {failed && <p role="alert">对比未完成，请核对所选案卷并重试。</p>}
       {synthesis && rows.length >= 2 && (
         <section className={hub.reportCard} aria-label="竞品自动深度对比结论">
           <div className={hub.reportHead}>
@@ -177,9 +188,7 @@ export function CompareView({
                 </div>
                 <p style={{ margin: 0, fontSize: 13 }}>{f.text}</p>
                 {f.verifyMetric && (
-                  <small style={{ color: "var(--ui-muted)" }}>
-                    待验证指标：{f.verifyMetric}
-                  </small>
+                  <small style={{ color: "var(--ui-muted)" }}>待验证指标：{f.verifyMetric}</small>
                 )}
               </div>
             ))}

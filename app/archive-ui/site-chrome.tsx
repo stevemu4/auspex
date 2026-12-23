@@ -235,18 +235,15 @@ export function SiteHeader({
         </form>
         <div className={s.quickLinks}>
           {visible.slice(0, 6).map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              prefetch={false}
-              onClick={() => quick.current?.close()}
-            >
+            <Link key={href} href={href} prefetch={false} onClick={() => quick.current?.close()}>
               {label} <ArrowUpRight size={13} />
             </Link>
           ))}
-          <Link href="/design-lab" prefetch={false} onClick={() => quick.current?.close()}>
-            视觉方向实验室 <ArrowUpRight size={13} />
-          </Link>
+          {process.env.NODE_ENV === "development" && (
+            <Link href="/design-lab" prefetch={false} onClick={() => quick.current?.close()}>
+              视觉方向实验室 <ArrowUpRight size={13} />
+            </Link>
+          )}
         </div>
       </dialog>
       <header className={s.header + " " + s.roomHeader}>
@@ -350,10 +347,12 @@ export function SiteHeader({
                   <ArrowUpRight size={15} />
                 </Link>
               ))}
-              <Link href="/design-lab" prefetch={false} onClick={() => modules.current?.close()}>
-                视觉方向实验室
-                <ArrowUpRight size={15} />
-              </Link>
+              {process.env.NODE_ENV === "development" && (
+                <Link href="/design-lab" prefetch={false} onClick={() => modules.current?.close()}>
+                  视觉方向实验室
+                  <ArrowUpRight size={15} />
+                </Link>
+              )}
             </nav>
           </dialog>
           {(viewer?.canEditArchive ?? viewer?.isAdmin) &&

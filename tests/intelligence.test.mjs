@@ -61,7 +61,15 @@ const samplePackaging = [
     details: "250g 天青特种艺术纸，击凸冰裂纹 + 哑金烫印",
     access: "¥42 双杯",
     urls: ["https://example.com"],
-    photos: [{ id: "img1", caption: "纸袋", credit: "c", group: false, rating: { visual: [94, 96, 93], style: "国风水墨" } }],
+    photos: [
+      {
+        id: "img1",
+        caption: "纸袋",
+        credit: "c",
+        group: false,
+        rating: { visual: [94, 96, 93], style: "国风水墨" },
+      },
+    ],
     origin: "主题包材",
     linked: true,
   },
@@ -84,7 +92,7 @@ test("Intelligence 2.0: executive radar aggregates thresholds, crafts, and citat
     today: "2026-12-23",
   });
   assert.equal(radar.kpis.totalCases, 2);
-  assert.equal(radar.kpis.medianThresholdYuan, 42);
+  assert.equal(radar.kpis.medianThresholdYuan, 40.5);
   assert.ok(radar.signals.length >= 2);
   assert.ok(radar.trends.topCrafts.some((c) => c.label === "特种艺术纸"));
 });
@@ -97,7 +105,7 @@ test("Intelligence 2.0: cross-module research separates facts, graded inferences
   });
   assert.ok(report.citations.length >= 2);
   assert.ok(report.findings.some((f) => f.layer === "客观事实"));
-  assert.ok(report.findings.some((f) => f.layer === "模型推断" && f.confidence));
+  assert.ok(report.findings.some((f) => f.layer === "样本解读" && f.confidence));
   assert.ok(report.findings.some((f) => f.layer === "创意建议" && f.verifyMetric));
 });
 

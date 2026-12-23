@@ -3,15 +3,11 @@ import { inCalendarMonth } from "../../lib/archive/calendar-view";
 import { archiveSearchUrl } from "../../lib/archive/search-state";
 import { brandColor } from "../../lib/archive/brand-colors";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Sparkles, BarChart3, Lightbulb, Copy, Download, Check, Search } from "lucide-react";
 import type { CaseSummary } from "../../lib/archive/domain";
-import type {
-  ExecutiveRadar,
-  ForwardBrief,
-  ResearchReport,
-} from "../../lib/intelligence/engine";
+import type { ExecutiveRadar, ForwardBrief, ResearchReport } from "../../lib/intelligence/engine";
 import s from "./archive.module.css";
 import hub from "./intelligence-hub.module.css";
 
@@ -42,7 +38,7 @@ export function ArchiveSearch({
   const [tab, setTab] = useState<HubTab>(
     sp.get("tab") === "concept" ? "concept" : sp.get("tab") === "trends" ? "trends" : "research",
   );
-  const [report, setReport] = useState<ResearchReport | null>(null);
+  const [lastReport, setReport] = useState<ResearchReport | null>(null);
   const [researchBusy, setResearchBusy] = useState(false);
   const [radar, setRadar] = useState<ExecutiveRadar | null>(null);
 
@@ -52,7 +48,13 @@ export function ArchiveSearch({
   const [season, setSeason] = useState("2027 春季樱花/青柚档");
   const [targetThreshold, setTargetThreshold] = useState("¥39 双杯套餐");
   const [focusIp, setFocusIp] = useState("东方器物 / 独立插画");
-  const [brief, setBrief] = useState<ForwardBrief | null>(null);
+  const [lastBrief, setBrief] = useState<{ key: string; value: ForwardBrief } | null>(null);
+  const briefKey = JSON.stringify([goal, category, season, targetThreshold, focusIp, selected]);
+  const brief = lastBrief?.key === briefKey ? lastBrief.value : null;
+  const report = lastReport?.question === query.trim() ? lastReport : null;
+  const [error, setError] = useState("");
+  const [retry, reload] = useState(0);
+  const request = useRef(0);
   const [conceptBusy, setConceptBusy] = useState(false);
   const [copiedMd, setCopiedMd] = useState(false);
 
@@ -68,32 +70,47 @@ export function ArchiveSearch({
 
   useEffect(() => {
     if (tab !== "trends" || radar) return;
-    fetch("/api/intelligence", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setRadar(d as ExecutiveRadar);
+    const ctrl = new AbortController();
+    fetch("/api/intelligence", { cache: "no-store", signal: ctrl.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
       })
-      .catch(() => {});
-  }, [tab, radar]);
+      .then((d) => {
+        if (!ctrl.signal.aborted) setRadar(d);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setError("趋势数据加载失败，暂无法核对全量记录。");
+      });
+    return () => ctrl.abort();
+  }, [tab, radar, retry]);
 
   async function runAiResearch(q: string) {
-    const trimmed = q.trim();
-    if (!trimmed) return;
+    const question = q.trim();
+    if (!question) return;
+    const id = ++request.current;
     setResearchBusy(true);
+    setError("");
+    setReport(null);
     try {
       const res = await fetch("/api/intelligence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "research", question: trimmed }),
+        body: JSON.stringify({ action: "research", question }),
       });
-      if (res.ok) setReport((await res.json()) as ResearchReport);
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (id === request.current) setReport(data);
+    } catch {
+      if (id === request.current) setError("研判未完成，请检查连接后重新检索。");
     } finally {
-      setResearchBusy(false);
+      if (id === request.current) setResearchBusy(false);
     }
   }
-
   async function runConceptGenerator() {
     setConceptBusy(true);
+    setError("");
+    setBrief(null);
     try {
       const res = await fetch("/api/intelligence", {
         method: "POST",
@@ -108,12 +125,14 @@ export function ArchiveSearch({
           referenceCaseIds: selected,
         }),
       });
-      if (res.ok) setBrief((await res.json()) as ForwardBrief);
+      if (!res.ok) throw Error();
+      setBrief({ key: briefKey, value: await res.json() });
+    } catch {
+      setError("草案生成失败，请核对下方案卷选择并重试。");
     } finally {
       setConceptBusy(false);
     }
   }
-
   function exportBrief(download: boolean) {
     if (!brief) return;
     if (download) {
@@ -153,18 +172,33 @@ export function ArchiveSearch({
   });
 
   const promptPresets = [
-    "冬季双杯联名门槛与保温袋策略",
+    "双杯 保温袋",
     "宋韵青瓷 特种纸 烫金包装",
-    "近期消费者求返场与排队痛点",
-    "2026-12",
+    "返场 排队",
+    new Date().toISOString().slice(0, 7),
   ];
 
   return (
     <>
       <div className={s.eyebrow}>INTELLIGENCE & RESEARCH HUB · 智能研究中枢</div>
-      <h1>智能研究与企划工作台</h1>
+      <h1>研究与企划工作台</h1>
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          {tab === "trends" && (
+            <button
+              onClick={() => {
+                setError("");
+                reload((x) => x + 1);
+              }}
+            >
+              重试
+            </button>
+          )}
+        </p>
+      )}
       <p className={s.muted}>
-        打通案卷库、包材图鉴与小红书官号舆情——支持跨模块引文研究问答、行业门槛与工艺规律拆解、以及有证据出处的正向企划生成。
+        按关键词查找可见案卷、包材与官号记录。统计基于当前样本，企划草案供打样讨论。
       </p>
 
       <div className={hub.hubTabs} role="tablist" aria-label="研究模式切换">
@@ -172,15 +206,21 @@ export function ArchiveSearch({
           type="button"
           className={hub.hubTab}
           data-active={tab === "research"}
-          onClick={() => setTab("research")}
+          onClick={() => {
+            setError("");
+            setTab("research");
+          }}
         >
-          <Search size={14} /> 跨库检索与 AI 问答
+          <Search size={14} /> 跨库研究
         </button>
         <button
           type="button"
           className={hub.hubTab}
           data-active={tab === "trends"}
-          onClick={() => setTab("trends")}
+          onClick={() => {
+            setError("");
+            setTab("trends");
+          }}
         >
           <BarChart3 size={14} /> 跨品牌规律与趋势
         </button>
@@ -188,7 +228,10 @@ export function ArchiveSearch({
           type="button"
           className={hub.hubTab}
           data-active={tab === "concept"}
-          onClick={() => setTab("concept")}
+          onClick={() => {
+            setError("");
+            setTab("concept");
+          }}
         >
           <Lightbulb size={14} /> 正向企划 & 概念生成
         </button>
@@ -198,18 +241,26 @@ export function ArchiveSearch({
       {tab === "trends" && (
         <section>
           {!radar ? (
-            <p className={s.muted}>正在汇总跨品牌门槛、IP、包材工艺与消费者原声…</p>
+            error ? null : (
+              <p className={s.muted}>正在汇总跨品牌门槛、IP、包材工艺与消费者原声…</p>
+            )
           ) : (
             <div className={hub.trendsGrid}>
               <div className={hub.trendBox}>
                 <h3>价格与参与门槛分布</h3>
                 {radar.trends.thresholdDistribution.map((b) => {
-                  const max = Math.max(...radar.trends.thresholdDistribution.map((x) => x.count), 1);
+                  const max = Math.max(
+                    ...radar.trends.thresholdDistribution.map((x) => x.count),
+                    1,
+                  );
                   return (
                     <div key={b.label} className={hub.barRow}>
                       <span>{b.label}</span>
                       <div className={hub.barTrack}>
-                        <div className={hub.barFill} style={{ width: `${(b.count / max) * 100}%` }} />
+                        <div
+                          className={hub.barFill}
+                          style={{ width: `${(b.count / max) * 100}%` }}
+                        />
                       </div>
                       <strong>{b.count}</strong>
                     </div>
@@ -224,7 +275,10 @@ export function ArchiveSearch({
                     <div key={b.label} className={hub.barRow}>
                       <span>{b.label}</span>
                       <div className={hub.barTrack}>
-                        <div className={hub.barFill} style={{ width: `${(b.count / max) * 100}%`, background: "#a96814" }} />
+                        <div
+                          className={hub.barFill}
+                          style={{ width: `${(b.count / max) * 100}%`, background: "#a96814" }}
+                        />
                       </div>
                       <strong>{b.count}</strong>
                     </div>
@@ -242,7 +296,10 @@ export function ArchiveSearch({
                       <div key={b.label} className={hub.barRow}>
                         <span>{b.label}</span>
                         <div className={hub.barTrack}>
-                          <div className={hub.barFill} style={{ width: `${(b.count / max) * 100}%` }} />
+                          <div
+                            className={hub.barFill}
+                            style={{ width: `${(b.count / max) * 100}%` }}
+                          />
                         </div>
                         <strong>{b.count}</strong>
                       </div>
@@ -289,7 +346,7 @@ export function ArchiveSearch({
             <div>
               <h2 style={{ margin: "0 0 4px", fontSize: 16 }}>从商业情报到正向企划草案</h2>
               <p className={s.muted} style={{ margin: 0 }}>
-                结合库内真实竞品案卷、高分包材工艺与消费者原声，生成带可点击出处与待验证试点指标的企划草案。
+                按所选案卷或品类、档期和门槛关键词寻找参考。无匹配时仅生成待验证的灵感模板。
                 {selected.length > 0 ? ` 当前已绑定对比台中的 ${selected.length} 份参考案卷。` : ""}
               </p>
             </div>
@@ -308,13 +365,11 @@ export function ArchiveSearch({
               </label>
               <label>
                 目标双杯/礼遇门槛
-                <select value={targetThreshold} onChange={(e) => setTargetThreshold(e.target.value)}>
-                  <option value="¥29 轻门槛双杯">¥29 轻门槛双杯</option>
-                  <option value="¥36 联名双杯">¥36 联名双杯</option>
-                  <option value="¥39 双杯套餐">¥39 双杯套餐</option>
-                  <option value="¥45 礼遇保温袋档">¥45 礼遇保温袋档</option>
-                  <option value="¥58+ 限定礼盒">¥58+ 限定礼盒</option>
-                </select>
+                <input
+                  maxLength={40}
+                  value={targetThreshold}
+                  onChange={(e) => setTargetThreshold(e.target.value)}
+                />
               </label>
               <label>
                 IP / 视觉方向倾向
@@ -328,7 +383,7 @@ export function ArchiveSearch({
                 disabled={conceptBusy}
                 onClick={() => void runConceptGenerator()}
               >
-                <Sparkles size={14} /> {conceptBusy ? "正在基于库内证据生成草案…" : "生成有据可查的正向企划草案"}
+                <Sparkles size={14} /> {conceptBusy ? "正在基于库内证据生成草案…" : "生成企划草案"}
               </button>
             </div>
           </div>
@@ -341,11 +396,19 @@ export function ArchiveSearch({
                   <small className={s.muted}>{brief.engineNote}</small>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button type="button" className={hub.secondaryBtn} onClick={() => exportBrief(false)}>
+                  <button
+                    type="button"
+                    className={hub.secondaryBtn}
+                    onClick={() => exportBrief(false)}
+                  >
                     {copiedMd ? <Check size={13} /> : <Copy size={13} />}
                     {copiedMd ? "已复制" : "复制 Markdown"}
                   </button>
-                  <button type="button" className={hub.primaryBtn} onClick={() => exportBrief(true)}>
+                  <button
+                    type="button"
+                    className={hub.primaryBtn}
+                    onClick={() => exportBrief(true)}
+                  >
                     <Download size={13} /> 导出企划文档
                   </button>
                 </div>
@@ -358,12 +421,16 @@ export function ArchiveSearch({
                       <span className={hub.layerPill}>候选方案 0{c.rank} · 可验证假设</span>
                       <span className={hub.engineTag}>依据等级：{c.confidence}</span>
                       {c.citations.map((code) => (
-                        <span key={code} className={hub.engineTag}>出处 {code}</span>
+                        <span key={code} className={hub.engineTag}>
+                          出处 {code}
+                        </span>
                       ))}
                     </div>
                     <strong>{c.name}</strong>
                     <p style={{ margin: 0, fontSize: 13 }}>{c.positioning}</p>
-                    <p style={{ margin: 0, fontSize: 12, color: "var(--ui-muted)" }}>抓手：{c.hook}</p>
+                    <p style={{ margin: 0, fontSize: 12, color: "var(--ui-muted)" }}>
+                      抓手：{c.hook}
+                    </p>
                   </div>
                 ))}
 
@@ -373,25 +440,30 @@ export function ArchiveSearch({
                   </div>
                   <p style={{ margin: 0, fontSize: 13 }}>{brief.mechanismSpec}</p>
                   <p style={{ margin: 0, fontSize: 12, color: "var(--ui-muted)" }}>
-                    推荐形态：{brief.packagingSpec.recommendedForms.join(" ｜ ")} · 高频参考工艺：{brief.packagingSpec.recommendedCrafts.join("、")}
+                    推荐形态：{brief.packagingSpec.recommendedForms.join(" ｜ ")} · 参考工艺线索：
+                    {brief.packagingSpec.recommendedCrafts.join("、")}
                   </p>
                 </div>
 
                 {brief.riskWatchlist.map((r, i) => (
-                  <div key={i} className={hub.findingItem} data-layer="模型推断">
+                  <div key={i} className={hub.findingItem} data-layer="样本解读">
                     <div className={hub.findingBadges}>
                       <span className={hub.layerPill}>风险与避坑提示</span>
                     </div>
                     <p style={{ margin: 0, fontSize: 13 }}>{r.text}</p>
                     {r.verifyMetric && (
-                      <small style={{ color: "var(--ui-muted)" }}>建议试点验证指标：{r.verifyMetric}</small>
+                      <small style={{ color: "var(--ui-muted)" }}>
+                        建议试点验证指标：{r.verifyMetric}
+                      </small>
                     )}
                   </div>
                 ))}
               </div>
 
               <div>
-                <strong style={{ fontSize: 12, display: "block", marginBottom: 6 }}>试点验证 Checklist：</strong>
+                <strong style={{ fontSize: 12, display: "block", marginBottom: 6 }}>
+                  试点验证 Checklist：
+                </strong>
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--ui-muted)" }}>
                   {brief.pilotMetrics.map((m) => (
                     <li key={m}>{m}</li>
@@ -519,7 +591,9 @@ export function ArchiveSearch({
           )}
 
           <p className={`${s.muted} ${s.tabular}`}>
-            {hits.length ? `直接匹配 ${hits.length} 份案卷；点击查看原始依据。` : "暂无直接关键词匹配的案卷，可尝试点击「跨库智能研判」扩展召回。"}
+            {hits.length
+              ? `直接匹配 ${hits.length} 份案卷；点击查看原始依据。`
+              : "暂无直接关键词匹配的案卷，可尝试点击「跨库智能研判」扩展召回。"}
           </p>
           <div className={s.selectionLine} role="status">
             <span>

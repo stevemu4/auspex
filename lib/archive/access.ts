@@ -106,6 +106,7 @@ export function failure(e: unknown) {
     SPEND_LEDGER_UNAVAILABLE: [503, "费用台账暂不可用，已停止付费调用"],
     DEEPSEEK_BALANCE_EXHAUSTED: [429, "模型余额不足，已暂停付费步骤"],
     QUOTA_EXCEEDED: [429, "今日投料额度已用完"],
+    INCOMPLETE_ARCHIVE: [503, "部分案卷未能核对，请重试"],
     IMAGE_DISABLED: [503, "尚未配置图片识别模型，请先粘贴文字"],
     IMAGE_TOO_LARGE: [413, "单张图片请控制在 4 MB 内"],
     INVALID_IMAGE: [400, "仅支持有效的 PNG、JPEG、WebP 图片"],

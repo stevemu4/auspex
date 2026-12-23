@@ -78,7 +78,7 @@
   gap: 6px;
 }
 
-.findingItem[data-layer="模型推断"] {
+.findingItem[data-layer="样本解读"] {
   border-left-color: var(--ui-amber, #a96814);
 }
 
@@ -102,7 +102,7 @@
   color: var(--ui-accent-strong);
 }
 
-.findingItem[data-layer="模型推断"] .layerPill {
+.findingItem[data-layer="样本解读"] .layerPill {
   background: var(--ui-amber-soft);
   color: #7c4a0a;
 }

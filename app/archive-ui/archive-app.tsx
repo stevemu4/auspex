@@ -620,7 +620,7 @@ function ArchiveContent({
             />
             {viewer.privateRooms && (
               <Link
-                href={`/merch/packaging?q=${encodeURIComponent(detail.brandName)}`}
+                href={`/merch/packaging?project=${encodeURIComponent(detail.id)}`}
                 prefetch={false}
                 style={{ fontSize: 12 }}
               >
