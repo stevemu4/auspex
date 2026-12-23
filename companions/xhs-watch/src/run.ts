@@ -190,16 +190,18 @@ export async function runOnce(cfg: Config, opts: RunOptions = {}): Promise<RunSu
     if(all.length!==pending.length)summary.error ||= "笔记作者待核";
     if (pending.length) {
       const results = await pushNotes(pending, { target: cfg.ingestTarget, url: cfg.ingestUrl, token: cfg.ingestToken, timeScale: cfg.timeScale, log: console.log });
-      for (const r of results) store.setPushResult(r.noteId, r.status, r.status === 'ok' ? nowIso() : null);
+      for (const r of results) store.setPushResult(r.noteId, r.status, r.status === 'ok' ? nowIso() : null, r.permanent===true);
       summary.pushed = results.filter(r => r.status === 'ok').length;
       const failed = results.filter(r => r.status === 'failed').length;
       if (failed) {
         summary.error ||= `${failed} 条笔记推送失败`;
-        await notify(cfg, 'warn', '有笔记没推送成功', `${failed} 条推送到 ${cfg.ingestTarget === 'auspex' ? 'AUSPEX' : 'AIHOT'} 失败，下次运行会自动补推`);
+        await notify(cfg, 'warn', '有笔记没推送成功', `${failed} 条推送到 ${cfg.ingestTarget === 'auspex' ? 'AUSPEX' : 'AIHOT'} 失败，临时故障将重试，隔离记录请查看巡检报告`);
       }
     }
   }
 
+  const isolated = store.quarantinedPushes().length;
+  if (isolated) summary.error ||= `有 ${isolated} 条笔记隔离待核，详见巡检报告`;
   // 3. 健康检查与提醒
   if (!summary.aborted && !summary.error && summary.accountsOk === 0) {
     summary.error = '所有账号都没读到笔记';

@@ -118,8 +118,11 @@ export class Store {
   quarantinedPushes(maxAttempts = 5): NoteRecord[] {
     return (this.db.prepare(`SELECT * FROM notes WHERE push_status = 'failed' AND COALESCE(push_attempts, 0) >= ? ORDER BY first_seen_at`).all(maxAttempts) as Row[]).map(rowToNote);
   }
-  setPushResult(noteId: string, status: PushStatus, at: string | null) {
-    this.db.prepare(`UPDATE notes SET push_status = ?, pushed_at = COALESCE(?, pushed_at), push_attempts = CASE WHEN ? = 'failed' THEN COALESCE(push_attempts, 0) + 1 ELSE COALESCE(push_attempts, 0) END WHERE note_id = ?`).run(status, at, status, noteId);
+  requeuePush(noteId: string) {
+    return this.db.prepare("UPDATE notes SET push_attempts=0, push_status='pending' WHERE note_id=? AND push_status='failed' AND push_attempts>=5").run(noteId).changes===1;
+  }
+  setPushResult(noteId: string, status: PushStatus, at: string | null, permanent = true) {
+    this.db.prepare(`UPDATE notes SET push_status = ?, pushed_at = COALESCE(?, pushed_at), push_attempts = CASE WHEN ? = 'failed' AND ?=1 THEN push_attempts + 1 WHEN ?='ok' THEN 0 ELSE push_attempts END WHERE note_id = ? AND push_status IN ('pending','failed')`).run(status, at, status, Number(permanent), status, noteId);
   }
   recent(limit = 60): NoteRecord[] {
     return (this.db.prepare(`SELECT * FROM notes WHERE push_status NOT IN ('skipped_baseline') ORDER BY COALESCE(published_at, first_seen_at) DESC LIMIT ?`).all(limit) as Row[]).map(rowToNote);

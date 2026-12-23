@@ -63,6 +63,7 @@ export function sameCheck(run: Run | null, receipt: CheckReceipt | null) {
 }
 export type Board = {
   windows?: { due: number; missed: number };
+  quarantined?: number;
   sourcePending?: number;
   receipt?: CheckReceipt;
   scheduled: Run | null;
@@ -126,10 +127,7 @@ function signatureOf(file: string, day: string) {
     }),
   ].join("/");
 }
-export function readBrandBoard(
-  end: string,
-  file = defaultXhsDbPath(),
-): Board {
+export function readBrandBoard(end: string, file = defaultXhsDbPath()): Board {
   const signature = signatureOf(file, end);
   if (previousBoard?.signature === signature && Date.now() < previousBoard.expires)
     return { ...previousBoard.board };
@@ -138,10 +136,7 @@ export function readBrandBoard(
     previousBoard = { signature, expires: Date.now() + 180000, board };
   return { ...board };
 }
-function readSnapshot(
-  end: string,
-  file = defaultXhsDbPath(),
-): Board {
+function readSnapshot(end: string, file = defaultXhsDbPath()): Board {
   const db = new DatabaseSync(file, { readOnly: true });
   const until = Date.parse(end + "T00:00:00+08:00") + 86400000;
   const monthStart = new Date(end.slice(0, 7) + "-01T00:00:00Z");
@@ -290,6 +285,18 @@ function readSnapshot(
       windows: tables.has("note_snapshots")
         ? windowCounts(db, new Date(Math.min(Date.now(), until - 1)).toISOString())
         : undefined,
+      quarantined: db
+        .prepare("PRAGMA table_info(notes)")
+        .all()
+        .some((c) => c.name === "push_attempts")
+        ? Number(
+            db
+              .prepare(
+                "SELECT count(*) n FROM notes WHERE push_status='failed' AND push_attempts>=5",
+              )
+              .get()?.n,
+          )
+        : 0,
       sourcePending: tables.has("note_sources")
         ? Number(
             db

@@ -15,6 +15,7 @@ export function writeReport(cfg: Config, store: Store): string {
   let session:{state:string;checkedAt:string}|null=null;
   try{session=JSON.parse(readFileSync(join(cfg.dataDir,'session-health.json'),'utf8'));}catch{}
   const sessionLabels:Record<string,string>={authenticated:'已确认登录，可复用现有登录资料','login-required':'页面明确要求登录',blocked:'访问受限或要求验证，不能据此判断登录资料已过期',unknown:'状态尚不明确，先检查页面加载，不要反复登录'};
+  const isolated=store.quarantinedPushes();
   const last = runs[0];
   const health = !last ? '还没有运行记录' : last.error ? `上次运行出错：${last.error}` : `上次运行正常 · ${when(last.finishedAt)}`;
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -31,6 +32,7 @@ td small{color:var(--muted)}a{color:inherit}.error{color:var(--bad)}.tbl{overflo
 <h1>xhs-watch</h1><p style="color:var(--muted);margin:0 0 16px">生成于 ${esc(when(new Date().toISOString()))} · 盯 ${cfg.accounts.length} 个账号</p>
 <div class="health">${esc(health)}</div>
 ${session&&sessionLabels[session.state]?`<p>最近登录检查：${esc(sessionLabels[session.state])} · ${esc(when(session.checkedAt))}。这不是采集完成记录。</p>`:""}
+${isolated.length?`<p class="error">隔离待核 ${isolated.length} 条。修正内容后按 ID 执行 requeue.ts，下一轮重新核验作者并补投。</p><pre>${isolated.map(n=>esc(n.noteId)).join('\n')}</pre>`:''}
 <h2>最近提醒</h2><div class="tbl"><table><tr><th>时间</th><th>内容</th></tr>${events.map(e => `<tr><td>${esc(when(e.at))}</td><td class="${e.level === 'error' ? 'error' : ''}"><b>${esc(e.title)}</b><br><small>${esc(e.message)}</small></td></tr>`).join('') || '<tr><td colspan="2">暂无</td></tr>'}</table></div>
 <h2>最近笔记</h2><div class="tbl"><table><tr><th>品牌</th><th>笔记</th><th>发布</th><th>状态</th></tr>${notes.map(n => `<tr><td>${esc(n.brand)}</td><td><a href="${esc(n.url)}" target="_blank" rel="noreferrer">${esc(n.title || n.body.slice(0, 30) || n.noteId)}</a>${n.body ? `<br><small>${esc(n.body.slice(0, 80))}${n.body.length > 80 ? '…' : ''}</small>` : ''}</td><td>${esc(n.publishedAt ? when(n.publishedAt) : n.publishedRaw || '—')}</td><td>${esc(STATUS[n.pushStatus] ?? n.pushStatus)}</td></tr>`).join('') || '<tr><td colspan="4">暂无</td></tr>'}</table></div>
 <h2>运行记录</h2><div class="tbl"><table><tr><th>开始</th><th>模式</th><th>账号 成功/失败</th><th>新笔记</th><th>推送</th><th>错误</th></tr>${runs.map(r => `<tr><td>${esc(when(r.startedAt))}</td><td>${esc(r.mode)}</td><td>${r.accountsOk} / ${r.accountsFailed}</td><td>${r.newNotes}</td><td>${r.pushed}</td><td class="error">${esc(r.error ?? '')}</td></tr>`).join('') || '<tr><td colspan="6">暂无</td></tr>'}</table></div>

@@ -9,7 +9,7 @@ export interface PushOptions {
   fetchImpl?: typeof fetch;
   log?: (msg: string) => void;
 }
-export interface PushOutcome { noteId: string; status: PushStatus }
+export interface PushOutcome { noteId: string; status: PushStatus; permanent?: boolean }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -89,7 +89,9 @@ async function pushAuspex(notes: NoteRecord[], opts: PushOptions): Promise<PushO
   let denied = false;
   for (const n of notes) {
     let status: PushStatus = 'failed';
-    if (!denied) for (let attempt = 0; attempt < 4; attempt++) {
+    if (denied) break;
+    let permanent = false;
+    for (let attempt = 0; attempt < 4; attempt++) {
       let response: Response | null = null;
       try {
         response = await fetcher(opts.url, {
@@ -106,6 +108,7 @@ async function pushAuspex(notes: NoteRecord[], opts: PushOptions): Promise<PushO
       } catch { opts.log?.(`AUSPEX 推送未取得有效回执：${n.noteId}`); }
       if (response && [400, 401, 403, 404, 409, 413, 503].includes(response.status)) {
         opts.log?.(`AUSPEX 拒绝接收（${response.status}）：${n.noteId}`);
+        permanent = [400,409,413].includes(response.status);
         denied = [401, 404, 503].includes(response.status);
         break;
       }
@@ -113,7 +116,7 @@ async function pushAuspex(notes: NoteRecord[], opts: PushOptions): Promise<PushO
       const delay = response?.status === 429 ? Math.min(120, Number(response.headers.get('retry-after')) || 60) * 1000 : 1000 * 2 ** attempt;
       await sleep(delay * (opts.timeScale ?? 1));
     }
-    outcomes.push({ noteId: n.noteId, status });
+    outcomes.push({ noteId: n.noteId, status, permanent });
   }
   return outcomes;
 }

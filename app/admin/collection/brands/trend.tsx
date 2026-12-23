@@ -595,6 +595,9 @@ export function Trend({
             全看板近 7 天 · 窗内待采 {board.windows.due} 次 · 已过窗未记录 {board.windows.missed} 次
           </p>
         )}
+        {!!board.quarantined && (
+          <p role="alert">隔离待核 {board.quarantined} 条。请运维根据巡检报告核对内容并补投。</p>
+        )}
         {!!board.sourcePending && (
           <p>全看板有 {board.sourcePending} 条待推笔记缺少作者凭据，已暂停补推，需人工核对。</p>
         )}
