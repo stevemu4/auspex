@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "../../archive-ui/site-chrome";
 import { archivePageContext } from "../../archive-ui/server";
@@ -27,6 +28,17 @@ export default async function PackagingPage() {
         }
       : undefined;
   });
+  const scope = createHash("sha256")
+    .update(
+      JSON.stringify([
+        ctx.user.id,
+        ctx.ownerId,
+        ctx.canEdit,
+        ctx.policy?.selection,
+        ctx.policy?.caseIds,
+      ]),
+    )
+    .digest("hex");
   return (
     <>
       <SiteHeader
@@ -39,7 +51,7 @@ export default async function PackagingPage() {
           canEditArchive: ctx.canEdit,
         }}
       />
-      <Library initial={rows} through={catalog.checkedThrough} />
+      <Library key={scope} scope={scope} initial={rows} through={catalog.checkedThrough} />
     </>
   );
 }

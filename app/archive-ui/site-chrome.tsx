@@ -183,6 +183,10 @@ export function SiteHeader({
     try {
       const r = await fetch("/api/auth/logout", { method: "POST" });
       if (!r.ok) throw new Error("退出失败，请重试。");
+      try {
+        for (const k of Object.keys(localStorage))
+          if (k.startsWith("auspex-packaging-board-v2:")) localStorage.removeItem(k);
+      } catch {}
       router.push("/login");
       router.refresh();
     } catch (e) {
@@ -441,7 +445,9 @@ export function SiteHeader({
         </div>
       </header>
       {preview && (
-        <div className={s.preview + " " + s.previewRoom}>本地预览 · 当前为隔离测试环境</div>
+        <div className={s.preview + " " + s.previewRoom}>
+          本机整合版 · 演示案卷与巡检数据 · 不连接生产库
+        </div>
       )}
     </>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   Upload,
@@ -31,7 +31,6 @@ import {
   mergeRows,
   packagingProfile,
   ranked,
-  score,
   type Entry,
   type Hit,
 } from "../../../lib/packaging/library";
@@ -39,17 +38,25 @@ import { COLOR_SWATCHES, dominantColors, matchesColorSwatch } from "../../../lib
 import s from "./library.module.css";
 
 type ViewMode = "gallery" | "compact" | "projects" | "trends";
-const MOODBOARD_KEY = "auspex-packaging-moodboard-v1";
+const prefix = "auspex-packaging-board-v2:";
 
-function loadMoodboard(): { name: string; ids: string[]; notes: Record<string, string> } {
-  if (typeof window === "undefined") return { name: "新茶饮包材灵感板", ids: [], notes: {} };
+function loadMoodboard(key: string): {
+  name: string;
+  ids: string[];
+  notes: Record<string, string>;
+} {
+  if (!key || typeof window === "undefined")
+    return { name: "新茶饮包材灵感板", ids: [], notes: {} };
   try {
-    const raw = window.localStorage.getItem(MOODBOARD_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return { name: "新茶饮包材灵感板", ids: [], notes: {} };
     const parsed = JSON.parse(raw);
     return {
-      name: typeof parsed.name === "string" && parsed.name.trim() ? parsed.name : "新茶饮包材灵感板",
-      ids: Array.isArray(parsed.ids) ? parsed.ids.filter((x: unknown) => typeof x === "string") : [],
+      name:
+        typeof parsed.name === "string" && parsed.name.trim() ? parsed.name : "新茶饮包材灵感板",
+      ids: Array.isArray(parsed.ids)
+        ? parsed.ids.filter((x: unknown) => typeof x === "string")
+        : [],
       notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
     };
   } catch {
@@ -60,16 +67,25 @@ function loadMoodboard(): { name: string; ids: string[]; notes: Record<string, s
 export default function PackagingLibrary({
   initial,
   through,
+  scope,
 }: {
+  scope: string;
   initial: Entry[];
   through?: string;
 }) {
-  const router = useRouter();
+  const storageKey = prefix + scope;
   const params = useSearchParams();
 
   const [extra, setExtra] = useState<Entry[]>([]);
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   const [syncWarning, setSyncWarning] = useState("");
+  const [syncState, setSyncState] = useState<"loading" | "ready" | "failed">("loading");
+  const [retry, setRetry] = useState(0);
+  const [facets, showFacets] = useState(false);
+  const [year, setYear] = useState(params.get("year") || "");
+  const [project, setProject] = useState(params.get("project") || "");
+  const [itemFilter, setItemFilter] = useState(params.get("item") || "");
+  const [pageSize, showMore] = useState(24);
 
   // URL-synced filters
   const [queryInput, setQueryInput] = useState(params.get("q") || "");
@@ -82,15 +98,19 @@ export default function PackagingLibrary({
   const [photoFilter, setPhotoFilter] = useState(params.get("photo") || "all");
   const [sortBy, setSortBy] = useState(params.get("sort") || "");
   const [viewMode, setViewMode] = useState<ViewMode>(
-    (["gallery", "compact", "projects", "trends"].includes(params.get("view") || "")
+    ["gallery", "compact", "projects", "trends"].includes(params.get("view") || "")
       ? (params.get("view") as ViewMode)
-      : "gallery"),
+      : "gallery",
   );
 
   // Visual search state
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [searchModeLabel, setSearchModeLabel] = useState("");
-  const [similarSource, setSimilarSource] = useState<{ label: string; thumbUrl: string; photoId?: string } | null>(null);
+  const [similarSource, setSimilarSource] = useState<{
+    label: string;
+    thumbUrl: string;
+    photoId?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const abortRef = useRef<AbortController | null>(null);
@@ -101,34 +121,95 @@ export default function PackagingLibrary({
   const [compareOpen, setCompareOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailPhotoIdx, setDetailPhotoIdx] = useState(0);
-  const [moodboard, setMoodboard] = useState(() => loadMoodboard());
+  const [moodboard, setMoodboard] = useState(() => loadMoodboard(""));
   const [moodOpen, setMoodOpen] = useState(false);
   const [copiedBrief, setCopiedBrief] = useState(false);
 
-  // Hydrate live archive packaging entries on mount
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMoodOpen(false);
+        setCompareOpen(false);
+        setDetailId(null);
+      }
+    }
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, []);
+  const [storageReady, ready] = useState(false);
+  const [storageError, storageFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/merch/packaging", { cache: "no-store", signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data || controller.signal.aborted) return;
-        if (Array.isArray(data.rows)) setExtra(data.rows);
-        if (Array.isArray(data.visible)) setVisibleIds(data.visible);
-        if (data.missing > 0) setSyncWarning(`另有 ${data.missing} 份案卷未能同步，请稍后刷新核对。`);
+      .then(async (r) => {
+        if (!r.ok) {
+          if ([401, 403].includes(r.status)) {
+            try {
+              localStorage.removeItem(storageKey);
+            } catch {}
+            window.location.replace("/");
+          }
+          throw Error();
+        }
+        const data = await r.json();
+        if (controller.signal.aborted) return;
+        if (
+          !Array.isArray(data.rows) ||
+          !Array.isArray(data.ids) ||
+          !Number.isInteger(data.missing)
+        )
+          throw Error();
+        setExtra(data.rows);
+        setVisibleIds(data.ids);
+        setSyncState(data.missing ? "failed" : "ready");
+        setSyncWarning(data.missing ? `另有 ${data.missing} 份案卷未核对，结果不完整。` : "");
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSyncState("failed");
+          setSyncWarning("同步失败，仅显示已加载记录，结果可能不完整。");
+        }
+      });
     return () => controller.abort();
-  }, []);
-
-  // Persist moodboard to localStorage
+  }, [retry, storageKey]);
   useEffect(() => {
+    let active = true;
     try {
-      window.localStorage.setItem(MOODBOARD_KEY, JSON.stringify(moodboard));
+      for (const k of Object.keys(localStorage))
+        if (k.startsWith(prefix) && k !== storageKey) localStorage.removeItem(k);
+    } catch {}
+    queueMicrotask(() => {
+      if (active) {
+        setMoodboard(loadMoodboard(storageKey));
+        ready(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
+  useEffect(() => {
+    if (!storageReady || syncState !== "ready") return;
+    try {
+      const visible = new Set([...initial, ...extra].map((x) => x.id));
+      const ids = moodboard.ids.filter((id) => visible.has(id));
+      const notes = Object.fromEntries(
+        ids
+          .filter((id) => typeof moodboard.notes[id] === "string")
+          .map((id) => [id, moodboard.notes[id]]),
+      );
+      localStorage.setItem(storageKey, JSON.stringify({ ...moodboard, ids, notes }));
     } catch {
-      /* ignore quota */
+      queueMicrotask(() => storageFailed(true));
     }
-  }, [moodboard]);
-
+  }, [storageReady, storageKey, syncState, initial, extra, moodboard]);
+  useEffect(() => {
+    const url = similarSource?.thumbUrl;
+    return () => {
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
+  }, [similarSource]);
+  useEffect(() => () => abortRef.current?.abort(), []);
   // Sync key filters to URL without page reload
   useEffect(() => {
     const next = new URLSearchParams();
@@ -139,9 +220,28 @@ export default function PackagingLibrary({
     if (craftFilter) next.set("craft", craftFilter);
     if (colorFilter) next.set("color", colorFilter);
     if (viewMode !== "gallery") next.set("view", viewMode);
+    if (year) next.set("year", year);
+    if (photoFilter !== "all") next.set("photo", photoFilter);
+    if (sortBy) next.set("sort", sortBy);
+    if (project) next.set("project", project);
+    if (itemFilter) next.set("item", itemFilter);
     const qs = next.toString();
-    router.replace(qs ? `/merch/packaging?${qs}` : "/merch/packaging", { scroll: false });
-  }, [activeQuery, formFilter, brandFilter, styleFilter, craftFilter, colorFilter, viewMode, router]);
+    const path = qs ? "/merch/packaging?" + qs : "/merch/packaging";
+    if (location.pathname + location.search !== path) history.replaceState(null, "", path);
+  }, [
+    activeQuery,
+    formFilter,
+    brandFilter,
+    styleFilter,
+    craftFilter,
+    colorFilter,
+    viewMode,
+    year,
+    photoFilter,
+    sortBy,
+    project,
+    itemFilter,
+  ]);
 
   const merged = useMemo(
     () => mergeRows(initial, extra, new Set(visibleIds)),
@@ -178,6 +278,7 @@ export default function PackagingLibrary({
     setActiveQuery(q);
     setNotice("");
     if (!q) {
+      setBusy(false);
       setHits(null);
       setSearchModeLabel("");
       return;
@@ -192,6 +293,7 @@ export default function PackagingLibrary({
         body: JSON.stringify({ query: q }),
         signal: ctrl.signal,
       });
+      if (ctrl.signal.aborted) return;
       if (!res.ok) {
         setHits(null);
         setSearchModeLabel("关键词精准匹配");
@@ -199,6 +301,7 @@ export default function PackagingLibrary({
         return;
       }
       const data = await res.json();
+      if (ctrl.signal.aborted) return;
       setHits(Array.isArray(data.hits) ? data.hits : null);
       setSearchModeLabel(
         data.mode === "clip-text"
@@ -225,6 +328,8 @@ export default function PackagingLibrary({
     setNotice("");
     setActiveQuery("");
     setQueryInput("");
+    setHits(null);
+    setSearchModeLabel("");
     setSimilarSource({
       label: `${entry.brand} · ${entry.name}`,
       thumbUrl: `/api/merch/photo/${encodeURIComponent(photoId)}?size=thumb`,
@@ -237,14 +342,18 @@ export default function PackagingLibrary({
         body: JSON.stringify({ photo: photoId }),
         signal: ctrl.signal,
       });
+      if (ctrl.signal.aborted) return;
       if (!res.ok) {
         setHits(null);
         setNotice("当前环境未启用相似向量检索。");
         return;
       }
       const data = await res.json();
+      if (ctrl.signal.aborted) return;
       setHits(Array.isArray(data.hits) ? data.hits : null);
       setSearchModeLabel("以图找相似（向量余弦相似度）");
+    } catch {
+      if (!ctrl.signal.aborted) setNotice("相似检索失败，请重试。");
     } finally {
       if (!ctrl.signal.aborted) setBusy(false);
     }
@@ -259,6 +368,8 @@ export default function PackagingLibrary({
     setActiveQuery("");
     setQueryInput("");
     const previewUrl = URL.createObjectURL(file);
+    setHits(null);
+    setSearchModeLabel("");
     setSimilarSource({ label: `上传参考图：${file.name}`, thumbUrl: previewUrl });
     try {
       const fd = new FormData();
@@ -268,21 +379,28 @@ export default function PackagingLibrary({
         body: fd,
         signal: ctrl.signal,
       });
+      if (ctrl.signal.aborted) return;
       if (!res.ok) {
         setHits(null);
         setNotice("图片解析失败或索引未就绪，请尝试 4MB 以内的 PNG/JPG/WebP 图片。");
         return;
       }
       const data = await res.json();
+      if (ctrl.signal.aborted) return;
       setHits(Array.isArray(data.hits) ? data.hits : null);
-      const cols = dominantColors(data.palette).map((c) => c.label).join(" / ");
-      setSearchModeLabel(`上传图片以图搜图 · 提取主色：${cols || "中性色"}`);
+      const cols = dominantColors(data.palette)
+        .map((c) => c.label)
+        .join(" / ");
+      setSearchModeLabel(`仅按配色匹配 · 主色：${cols || "中性色"}`);
+    } catch {
+      if (!ctrl.signal.aborted) setNotice("配色检索失败，请重试。");
     } finally {
       if (!ctrl.signal.aborted) setBusy(false);
     }
   }
 
   function clearSearch() {
+    setBusy(false);
     abortRef.current?.abort();
     setQueryInput("");
     setActiveQuery("");
@@ -295,13 +413,18 @@ export default function PackagingLibrary({
   // Filtered & ranked rows
   const filtered = useMemo(() => {
     let base: Entry[];
+    if (similarSource && !hits) return [];
     if (similarSource && hits) {
       const hitMap = new Map(hits.map((h) => [h.id, h.value]));
       base = merged
-        .filter((r) => !similarSource.photoId || !r.photos.some((p) => p.id === similarSource.photoId))
+        .filter(
+          (r) => !similarSource.photoId || !r.photos.some((p) => p.id === similarSource.photoId),
+        )
         .map((r) => {
-          const bestVal = Math.max(...r.photos.map((p) => hitMap.get(p.id) ?? -1), -1);
-          return { r, bestVal };
+          const photos = [...r.photos].sort(
+            (a, b) => (hitMap.get(b.id) ?? -1) - (hitMap.get(a.id) ?? -1),
+          );
+          return { r: { ...r, photos }, bestVal: hitMap.get(photos[0]?.id) ?? -1 };
         })
         .filter((x) => x.bestVal > 0.15)
         .sort((a, b) => b.bestVal - a.bestVal)
@@ -322,18 +445,24 @@ export default function PackagingLibrary({
     }
 
     return base.filter((r) => {
+      if (year && !r.date.startsWith(year)) return false;
+      if (project && r.project !== project) return false;
+      if (itemFilter && r.id !== itemFilter) return false;
       if (formFilter !== "全部" && family(r.form) !== formFilter) return false;
       if (brandFilter && r.brand !== brandFilter) return false;
       const prof = packagingProfile(r);
       if (styleFilter && !prof.styles.includes(styleFilter)) return false;
       if (
         craftFilter &&
-        ![...prof.taxonomy.materials, ...prof.taxonomy.crafts, ...prof.taxonomy.structures].includes(
-          craftFilter,
-        )
+        ![
+          ...prof.taxonomy.materials,
+          ...prof.taxonomy.crafts,
+          ...prof.taxonomy.structures,
+        ].includes(craftFilter)
       )
         return false;
-      if (colorFilter && !matchesColorSwatch(r.photos[0]?.rating?.palette, colorFilter)) return false;
+      if (colorFilter && !matchesColorSwatch(r.photos[0]?.rating?.palette, colorFilter))
+        return false;
       if (photoFilter === "solo" && (!r.photos.length || r.photos[0].group)) return false;
       if (photoFilter === "group" && (!r.photos.length || !r.photos[0].group)) return false;
       if (photoFilter === "with" && !r.photos.length) return false;
@@ -352,11 +481,25 @@ export default function PackagingLibrary({
     craftFilter,
     colorFilter,
     photoFilter,
+    year,
+    project,
+    itemFilter,
   ]);
 
   // Project grouping
   const projectGroups = useMemo(() => {
-    const map = new Map<string, { key: string; brand: string; title: string; date: string; linked: boolean; project: string; items: Entry[] }>();
+    const map = new Map<
+      string,
+      {
+        key: string;
+        brand: string;
+        title: string;
+        date: string;
+        linked: boolean;
+        project: string;
+        items: Entry[];
+      }
+    >();
     for (const r of filtered) {
       const k = `${r.brand}::${r.project}`;
       const g = map.get(k) || {
@@ -379,9 +522,12 @@ export default function PackagingLibrary({
     const byBrand = new Map<string, Record<string, number>>();
     const craftCounts = new Map<string, number>();
     const styleCounts = new Map<string, number>();
-    for (const r of merged) {
+    for (const r of filtered) {
       const row = byBrand.get(r.brand) || {};
-      const f = family(r.form);
+      const type = family(r.form);
+      const f = ["纸袋", "饮品杯", "杯套", "保温袋", "手提袋", "包装盒"].includes(type)
+        ? type
+        : "其他";
       row[f] = (row[f] || 0) + 1;
       row._total = (row._total || 0) + 1;
       byBrand.set(r.brand, row);
@@ -396,7 +542,7 @@ export default function PackagingLibrary({
       topCrafts: [...craftCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
       topStyles: [...styleCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
     };
-  }, [merged]);
+  }, [filtered]);
 
   const toggleCompare = (id: string) => {
     setCompareIds((prev) =>
@@ -411,12 +557,16 @@ export default function PackagingLibrary({
     }));
   };
 
-  const detailEntry = detailId ? merged.find((r) => r.id === detailId) || null : null;
+  const lookup = useMemo(
+    () => new Map([...merged, ...filtered].map((r) => [r.id, r])),
+    [merged, filtered],
+  );
+  const detailEntry = detailId ? lookup.get(detailId) : null;
   const compareEntries = compareIds
-    .map((id) => merged.find((r) => r.id === id))
+    .map((id) => lookup.get(id))
     .filter((x): x is Entry => Boolean(x));
   const moodEntries = moodboard.ids
-    .map((id) => merged.find((r) => r.id === id))
+    .map((id) => lookup.get(id))
     .filter((x): x is Entry => Boolean(x));
 
   function exportMoodBrief(download: boolean) {
@@ -443,20 +593,13 @@ export default function PackagingLibrary({
         <div>
           <div className={s.kicker}>PACKAGING CURATION & VISUAL INTELLIGENCE · 2.0</div>
           <h1>包材图鉴</h1>
-          <p>
-            面向包装设计师、品牌策划与产品研发的新茶饮包材研究库——原比例无裁切呈现饮品杯、纸袋、杯套、保温袋与礼盒，
-            支持视觉与色彩检索、上传图片以图搜图、材质工艺解构、最多 6 款视觉对比墙与灵感板 Brief 导出。
-          </p>
+          <p>按品牌和项目找包装灵感，挑选最多六款对比，导出带来源的设计简报。</p>
         </div>
         <div className={s.headActions}>
           <Link className={s.btn} href="/merch">
             周边策划室 <ArrowUpRight size={14} />
           </Link>
-          <button
-            type="button"
-            className={s.btnAmber}
-            onClick={() => setMoodOpen(true)}
-          >
+          <button type="button" className={s.btnAmber} onClick={() => setMoodOpen(true)}>
             <Bookmark size={14} /> 灵感板 ({moodEntries.length})
           </button>
           <button
@@ -470,13 +613,10 @@ export default function PackagingLibrary({
         </div>
       </header>
 
-      <div className={s.disclaimer}>
-        <span>
-          <strong>评价口径说明：</strong>视觉分档（S/A/B/C）仅基于参考图主体清晰度、视觉记忆点与版式色彩秩序，
-          与「资料完备度」完全分离；分档用于高效挑选设计参考，<strong>不直接等同于设计水平、消费者喜好或商业销量</strong>。
-        </span>
-        {through && <small>清单核对至 {through}</small>}
-      </div>
+      <details className={s.help}>
+        <summary>评分与数据说明 {through && " · 清单至 " + through}</summary>
+        视觉分只反映当前图库内参考图的相对清晰度、辨识度和版式配色。资料完整度不影响分数。项目配图不作单品评分，文字提取的工艺线索须核样。
+      </details>
 
       <section className={s.searchPanel} aria-label="视觉与工艺检索">
         <form
@@ -513,9 +653,9 @@ export default function PackagingLibrary({
             className={s.btn}
             onClick={() => fileRef.current?.click()}
             disabled={busy}
-            title="上传本地竞品图或小红书截图查找相似色彩与风格包材"
+            title="选择 PNG、JPEG 或 WebP，按主色匹配，不判断形状和材质"
           >
-            <Upload size={14} /> 以图搜图
+            <Upload size={14} /> 按图找配色
           </button>
           <input
             ref={fileRef}
@@ -524,7 +664,8 @@ export default function PackagingLibrary({
             hidden
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) void runUploadSearch(file);
+              if (file && file.size > 4194304) setNotice("请使用不超过 4 MB 的参考图。");
+              else if (file) void runUploadSearch(file);
               e.target.value = "";
             }}
           />
@@ -534,18 +675,18 @@ export default function PackagingLibrary({
           <div className={s.uploadBanner}>
             <img src={similarSource.thumbUrl} alt={similarSource.label} />
             <div style={{ flex: 1 }}>
-              <strong>以图找相似：{similarSource.label}</strong>
+              <strong>参考图 · {similarSource.label}</strong>
               <div>{searchModeLabel}</div>
             </div>
             <button type="button" className={s.btn} onClick={clearSearch}>
-              退出以图搜图
+              退出图片检索
             </button>
           </div>
         )}
 
         <div className={s.tabsRow}>
           <div className={s.formTabs} role="tablist" aria-label="包材品类">
-            {["全部", ...families.slice(0, -1)].map((f) => {
+            {["全部", ...families].map((f) => {
               const cnt = f === "全部" ? merged.length : facetOptions.formCounts.get(f) || 0;
               return (
                 <button
@@ -596,9 +737,30 @@ export default function PackagingLibrary({
           </div>
         </div>
 
-        <div className={s.facetsRow}>
+        <button
+          type="button"
+          className={s.mobileFilters}
+          aria-expanded={facets}
+          onClick={() => showFacets((v) => !v)}
+        >
+          {facets ? "收起筛选" : "更多筛选与排序"}
+        </button>
+        <div className={s.facetsRow} data-open={facets}>
+          <select aria-label="按年份筛选" value={year} onChange={(e) => setYear(e.target.value)}>
+            <option value="">全部年份</option>
+            {[...new Set(merged.map((r) => r.date.slice(0, 4)).filter((v) => /^\d{4}$/.test(v)))]
+              .sort()
+              .reverse()
+              .map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+          </select>
           <SlidersHorizontal size={14} style={{ color: "var(--ui-muted)" }} />
-          <select aria-label="按品牌筛选" value={brandFilter} onChange={(e) => setBrandFilter(e.target.value)}>
+          <select
+            aria-label="按品牌筛选"
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+          >
             <option value="">全部品牌</option>
             {facetOptions.brands.map((b) => (
               <option key={b} value={b}>
@@ -606,7 +768,11 @@ export default function PackagingLibrary({
               </option>
             ))}
           </select>
-          <select aria-label="按视觉风格筛选" value={styleFilter} onChange={(e) => setStyleFilter(e.target.value)}>
+          <select
+            aria-label="按视觉风格筛选"
+            value={styleFilter}
+            onChange={(e) => setStyleFilter(e.target.value)}
+          >
             <option value="">全部风格</option>
             {facetOptions.styles.map((st) => (
               <option key={st} value={st}>
@@ -614,7 +780,11 @@ export default function PackagingLibrary({
               </option>
             ))}
           </select>
-          <select aria-label="按材质工艺筛选" value={craftFilter} onChange={(e) => setCraftFilter(e.target.value)}>
+          <select
+            aria-label="按材质工艺筛选"
+            value={craftFilter}
+            onChange={(e) => setCraftFilter(e.target.value)}
+          >
             <option value="">全部材质与工艺</option>
             {facetOptions.crafts.map((c) => (
               <option key={c} value={c}>
@@ -622,7 +792,11 @@ export default function PackagingLibrary({
               </option>
             ))}
           </select>
-          <select aria-label="按配图类型筛选" value={photoFilter} onChange={(e) => setPhotoFilter(e.target.value)}>
+          <select
+            aria-label="按配图类型筛选"
+            value={photoFilter}
+            onChange={(e) => setPhotoFilter(e.target.value)}
+          >
             <option value="all">全部配图状态</option>
             <option value="solo">仅单品实拍</option>
             <option value="group">仅项目合照</option>
@@ -654,19 +828,49 @@ export default function PackagingLibrary({
       </section>
 
       {notice && <div className={s.notice}>{notice}</div>}
-      {syncWarning && <div className={s.notice}>{syncWarning}</div>}
+      {storageError && <p role="alert">浏览器无法保存灵感板，请及时导出。</p>}
+      {syncWarning && (
+        <div role="alert" className={s.notice}>
+          {syncWarning}{" "}
+          <button
+            className={s.btn}
+            onClick={() => {
+              setSyncState("loading");
+              setSyncWarning("");
+              setRetry((n) => n + 1);
+            }}
+          >
+            重试
+          </button>
+        </div>
+      )}
 
       <div className={s.statusBar}>
         <span>
           当前展示 <strong>{filtered.length}</strong> 件包材（库内共 {merged.length} 件）
-          {searchModeLabel ? ` · 检索方式：${searchModeLabel}` : ""}
+          {syncState === "loading" ? " · 核对中" : " · 已核对 " + visibleIds.length + " 份案卷"}
+          {project ? " · 限当前项目" : itemFilter ? " · 指定包材" : ""}
+          {searchModeLabel ? ` · 检索方式 · ${searchModeLabel}` : ""}
         </span>
-        {(formFilter !== "全部" || brandFilter || styleFilter || craftFilter || colorFilter || photoFilter !== "all") && (
+        {(year ||
+          project ||
+          itemFilter ||
+          sortBy ||
+          formFilter !== "全部" ||
+          brandFilter ||
+          styleFilter ||
+          craftFilter ||
+          colorFilter ||
+          photoFilter !== "all") && (
           <button
             type="button"
             className={s.btn}
             onClick={() => {
               setFormFilter("全部");
+              setYear("");
+              setProject("");
+              setItemFilter("");
+              setSortBy("");
               setBrandFilter("");
               setStyleFilter("");
               setCraftFilter("");
@@ -683,7 +887,7 @@ export default function PackagingLibrary({
       {viewMode === "trends" ? (
         <section className={s.trendGrid}>
           <div className={s.trendCard}>
-            <h2>品牌 × 包材形态分布矩阵</h2>
+            <h2>品牌 × 包材形态 · 当前筛选</h2>
             <p>跨品牌观察饮品杯、纸袋、保温袋、杯套与礼盒的投入重心，识别品类空白。</p>
             <table className={s.matrixTable}>
               <thead>
@@ -695,20 +899,26 @@ export default function PackagingLibrary({
                   <th>保温袋</th>
                   <th>手提袋</th>
                   <th>包装盒</th>
+                  <th>其他</th>
                   <th>合计</th>
                 </tr>
               </thead>
               <tbody>
                 {trends.brandRows.map(([brand, counts]) => (
                   <tr key={brand}>
-                    <td><strong>{brand}</strong></td>
+                    <td>
+                      <strong>{brand}</strong>
+                    </td>
                     <td>{counts["纸袋"] || "—"}</td>
                     <td>{counts["饮品杯"] || "—"}</td>
                     <td>{counts["杯套"] || "—"}</td>
                     <td>{counts["保温袋"] || "—"}</td>
                     <td>{counts["手提袋"] || "—"}</td>
                     <td>{counts["包装盒"] || "—"}</td>
-                    <td><strong>{counts._total || 0}</strong></td>
+                    <td>{counts["其他"] || "—"}</td>
+                    <td>
+                      <strong>{counts._total || 0}</strong>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -716,7 +926,7 @@ export default function PackagingLibrary({
           </div>
           <div style={{ display: "grid", gap: 16 }}>
             <div className={s.trendCard}>
-              <h2>高频材质与工艺采用排行</h2>
+              <h2>材质与工艺线索</h2>
               <p>从已收录包材描述中结构化提取的工艺热词（可点击筛选）。</p>
               {trends.topCrafts.map(([label, count]) => {
                 const max = trends.topCrafts[0]?.[1] || 1;
@@ -724,7 +934,15 @@ export default function PackagingLibrary({
                   <div key={label} className={s.barRow}>
                     <button
                       type="button"
-                      style={{ textAlign: "left", background: "none", border: 0, cursor: "pointer", padding: 0, color: "var(--ui-ink)", fontWeight: 500 }}
+                      style={{
+                        textAlign: "left",
+                        background: "none",
+                        border: 0,
+                        cursor: "pointer",
+                        padding: 0,
+                        color: "var(--ui-ink)",
+                        fontWeight: 500,
+                      }}
                       onClick={() => {
                         setCraftFilter(label);
                         setViewMode("gallery");
@@ -749,7 +967,15 @@ export default function PackagingLibrary({
                   <div key={label} className={s.barRow}>
                     <button
                       type="button"
-                      style={{ textAlign: "left", background: "none", border: 0, cursor: "pointer", padding: 0, color: "var(--ui-ink)", fontWeight: 500 }}
+                      style={{
+                        textAlign: "left",
+                        background: "none",
+                        border: 0,
+                        cursor: "pointer",
+                        padding: 0,
+                        color: "var(--ui-ink)",
+                        fontWeight: 500,
+                      }}
                       onClick={() => {
                         setStyleFilter(label);
                         setViewMode("gallery");
@@ -758,7 +984,10 @@ export default function PackagingLibrary({
                       {label}
                     </button>
                     <div className={s.barTrack}>
-                      <div className={s.barFill} style={{ width: `${(count / max) * 100}%`, background: "#a96814" }} />
+                      <div
+                        className={s.barFill}
+                        style={{ width: `${(count / max) * 100}%`, background: "#a96814" }}
+                      />
                     </div>
                     <strong>{count}</strong>
                   </div>
@@ -770,7 +999,7 @@ export default function PackagingLibrary({
       ) : viewMode === "projects" ? (
         /* VIEW 3: Project Sets */
         <section className={s.projectList}>
-          {projectGroups.map((g) => (
+          {projectGroups.slice(0, pageSize).map((g) => (
             <article key={g.key} className={s.projectCard}>
               <div className={s.projectHead}>
                 <div>
@@ -800,7 +1029,12 @@ export default function PackagingLibrary({
                         }}
                       >
                         {photo ? (
-                          <img src={imagePath(photo, true)} alt={item.name} loading="lazy" decoding="async" />
+                          <img
+                            src={imagePath(photo, true)}
+                            alt={item.name}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <div className={s.noPhoto}>暂无单品图</div>
                         )}
@@ -812,7 +1046,9 @@ export default function PackagingLibrary({
                       </div>
                       <div className={s.cardBody}>
                         <strong className={s.cardTitle}>{item.name}</strong>
-                        <small style={{ color: "var(--ui-muted)" }}>{item.form} · {item.access || "门槛见案卷"}</small>
+                        <small style={{ color: "var(--ui-muted)" }}>
+                          {item.form} · {item.access || "门槛见案卷"}
+                        </small>
                       </div>
                     </div>
                   );
@@ -825,17 +1061,32 @@ export default function PackagingLibrary({
         /* VIEW 1 & 2: Uncropped Curatorial Gallery or Compact Grid */
         <section className={viewMode === "gallery" ? s.gallery : s.compactGrid}>
           {filtered.length === 0 ? (
-            <div style={{ gridColumn: "1/-1", padding: 48, textAlign: "center", background: "#fff", border: "1px solid var(--ui-line)", borderRadius: 8 }}>
+            <div
+              style={{
+                gridColumn: "1/-1",
+                padding: 48,
+                textAlign: "center",
+                background: "#fff",
+                border: "1px solid var(--ui-line)",
+                borderRadius: 8,
+              }}
+            >
               <ImageIcon size={28} style={{ color: "var(--ui-muted)", marginBottom: 8 }} />
-              <p style={{ margin: 0, color: "var(--ui-muted)" }}>当前筛选条件下暂无匹配的包材记录，试试放宽色系或工艺条件。</p>
+              <p style={{ margin: 0, color: "var(--ui-muted)" }}>
+                当前筛选条件下暂无匹配的包材记录，试试放宽色系或工艺条件。
+              </p>
             </div>
           ) : (
-            filtered.map((item) => {
+            filtered.slice(0, pageSize).map((item) => {
               const photo = item.photos[0];
               const prof = packagingProfile(item);
               const inCompare = compareIds.includes(item.id);
               const inMood = moodboard.ids.includes(item.id);
-              const craftTags = [...prof.taxonomy.materials, ...prof.taxonomy.crafts, ...prof.taxonomy.structures].slice(0, 3);
+              const craftTags = [
+                ...prof.taxonomy.materials,
+                ...prof.taxonomy.crafts,
+                ...prof.taxonomy.structures,
+              ].slice(0, 3);
               return (
                 <article key={item.id} className={s.card} data-selected={inCompare}>
                   <div
@@ -846,20 +1097,31 @@ export default function PackagingLibrary({
                     }}
                   >
                     {photo ? (
-                      <img src={imagePath(photo, true)} alt={item.name} loading="lazy" decoding="async" />
+                      <img
+                        src={imagePath(photo, true)}
+                        alt={item.name}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     ) : (
                       <div className={s.noPhoto}>暂无单品配图 · 仅文本记录</div>
                     )}
                     {photo?.group && <span className={s.groupPill}>项目合照</span>}
                     {prof.tier && (
-                      <span className={s.tierBadge} data-tier={prof.tier} title="参考图视觉分档（不含资料分）">
+                      <span
+                        className={s.tierBadge}
+                        data-tier={prof.tier}
+                        title="参考图视觉分档（不含资料分）"
+                      >
                         {prof.tier} 档 · {prof.visualScore}
                       </span>
                     )}
                   </div>
                   <div className={s.cardBody}>
                     <div className={s.cardTopMeta}>
-                      <span className={s.brandTag}>{item.brand} · {item.form}</span>
+                      <span className={s.brandTag}>
+                        {item.brand} · {item.form}
+                      </span>
                       <span>{formatPackagingDate(item.date)}</span>
                     </div>
                     <h3
@@ -875,13 +1137,20 @@ export default function PackagingLibrary({
 
                     <div className={s.tagsLine}>
                       {prof.styles.slice(0, 1).map((st) => (
-                        <span key={st} className={s.styleChip}>{st}</span>
+                        <span key={st} className={s.styleChip}>
+                          {st}
+                        </span>
                       ))}
                       {craftTags.map((c) => (
-                        <span key={c} className={s.craftChip}>{c}</span>
+                        <span key={c} className={s.craftChip}>
+                          {c}
+                        </span>
                       ))}
                       {prof.colors.length > 0 && (
-                        <span className={s.colorDots} title={`主色：${prof.colors.map((c) => c.label).join("、")}`}>
+                        <span
+                          className={s.colorDots}
+                          title={`主色：${prof.colors.map((c) => c.label).join("、")}`}
+                        >
                           {prof.colors.map((c) => (
                             <span key={c.id} className={s.colorDot} style={{ background: c.hex }} />
                           ))}
@@ -931,154 +1200,229 @@ export default function PackagingLibrary({
         </section>
       )}
 
-      {/* Floating Bottom Action Dock */}
-      {(compareEntries.length > 0 || moodEntries.length > 0) && (
+      {viewMode !== "trends" &&
+        (viewMode === "projects" ? projectGroups.length : filtered.length) > pageSize && (
+          <button className={s.load} onClick={() => showMore((n) => n + 24)}>
+            加载更多
+          </button>
+        )}
+      {compareEntries.length > 0 && (
         <div className={s.dock} role="region" aria-label="对比与灵感板快捷托盘">
           {compareEntries.length > 0 && (
             <>
-              <span>已选对比 <strong>{compareEntries.length}/6</strong></span>
-              <button type="button" data-primary="true" disabled={compareEntries.length < 2} onClick={() => setCompareOpen(true)}>
+              <span>
+                已选对比 <strong>{compareEntries.length}/6</strong>
+              </span>
+              <button
+                type="button"
+                data-primary="true"
+                disabled={compareEntries.length < 2}
+                onClick={() => setCompareOpen(true)}
+              >
                 <Columns2 size={13} /> 打开对比墙
               </button>
-              <button type="button" onClick={() => setCompareIds([])}>清空对比</button>
+              <button type="button" onClick={() => setCompareIds([])}>
+                清空对比
+              </button>
             </>
-          )}
-          {moodEntries.length > 0 && (
-            <button type="button" onClick={() => setMoodOpen(true)}>
-              <Bookmark size={13} /> 灵感板 ({moodEntries.length}) · 导出 Brief
-            </button>
           )}
         </div>
       )}
 
       {/* Detail Modal */}
-      {detailEntry && (() => {
-        const prof = packagingProfile(detailEntry, detailEntry.photos[detailPhotoIdx]);
-        const activePhoto = detailEntry.photos[detailPhotoIdx];
-        const legacyScore = score(detailEntry, activePhoto);
-        return (
-          <div className={s.backdrop} onClick={() => setDetailId(null)}>
-            <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={detailEntry.name}>
-              <div className={s.modalHead}>
-                <div>
-                  <span className={s.brandTag}>{detailEntry.brand} · {detailEntry.form}</span>{" "}
-                  <small style={{ color: "var(--ui-muted)" }}>{formatPackagingDate(detailEntry.date)}</small>
-                  <h2 style={{ marginTop: 6 }}>{detailEntry.name}</h2>
+      {detailEntry &&
+        (() => {
+          const prof = packagingProfile(detailEntry, detailEntry.photos[detailPhotoIdx]);
+          const activePhoto = detailEntry.photos[detailPhotoIdx];
+
+          return (
+            <div className={s.backdrop} onClick={() => setDetailId(null)}>
+              <div
+                className={s.modal}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-label={detailEntry.name}
+              >
+                <div className={s.modalHead}>
+                  <div>
+                    <span className={s.brandTag}>
+                      {detailEntry.brand} · {detailEntry.form}
+                    </span>{" "}
+                    <small style={{ color: "var(--ui-muted)" }}>
+                      {formatPackagingDate(detailEntry.date)}
+                    </small>
+                    <h2 style={{ marginTop: 6 }}>{detailEntry.name}</h2>
+                  </div>
+                  <button type="button" className={s.btn} onClick={() => setDetailId(null)}>
+                    <X size={15} /> 关闭
+                  </button>
                 </div>
-                <button type="button" className={s.btn} onClick={() => setDetailId(null)}>
-                  <X size={15} /> 关闭
-                </button>
-              </div>
-              <div className={s.detailLayout}>
-                <div>
-                  <div className={s.detailImgBox}>
-                    {activePhoto ? (
-                      <img src={imagePath(activePhoto, false)} alt={detailEntry.name} />
-                    ) : (
-                      <div className={s.noPhoto}>暂无高清配图</div>
+                <div className={s.detailLayout}>
+                  <div>
+                    <div className={s.detailImgBox}>
+                      {activePhoto ? (
+                        <img src={imagePath(activePhoto, false)} alt={detailEntry.name} />
+                      ) : (
+                        <div className={s.noPhoto}>暂无高清配图</div>
+                      )}
+                    </div>
+                    {detailEntry.photos.length > 1 && (
+                      <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
+                        {detailEntry.photos.map((p, idx) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={s.tabBtn}
+                            data-active={idx === detailPhotoIdx}
+                            onClick={() => setDetailPhotoIdx(idx)}
+                          >
+                            图 {idx + 1}
+                            {p.group ? " (合照)" : ""}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  {detailEntry.photos.length > 1 && (
-                    <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-                      {detailEntry.photos.map((p, idx) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          className={s.tabBtn}
-                          data-active={idx === detailPhotoIdx}
-                          onClick={() => setDetailPhotoIdx(idx)}
-                        >
-                          图 {idx + 1}{p.group ? " (合照)" : ""}
-                        </button>
-                      ))}
+                  <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
+                    <div>
+                      <small style={{ color: "var(--ui-muted)" }}>所属活动 / IP</small>
+                      <p style={{ margin: "4px 0 0", fontWeight: 600 }}>
+                        {detailEntry.title}
+                        {detailEntry.entity ? ` · ${detailEntry.entity}` : ""}
+                      </p>
                     </div>
-                  )}
-                </div>
-                <div style={{ display: "grid", gap: 14, alignContent: "start" }}>
-                  <div>
-                    <small style={{ color: "var(--ui-muted)" }}>所属活动 / IP</small>
-                    <p style={{ margin: "4px 0 0", fontWeight: 600 }}>
-                      {detailEntry.title}
-                      {detailEntry.entity ? ` · ${detailEntry.entity}` : ""}
-                    </p>
-                  </div>
-                  <div>
-                    <small style={{ color: "var(--ui-muted)" }}>包材与工艺说明</small>
-                    <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.6 }}>
-                      {detailEntry.details || "暂无详细工艺描述"}
-                    </p>
-                  </div>
-                  <div>
-                    <small style={{ color: "var(--ui-muted)" }}>获取门槛与渠道</small>
-                    <p style={{ margin: "4px 0 0", fontSize: 13 }}>{detailEntry.access || "未记录"}</p>
-                  </div>
+                    <div>
+                      <small style={{ color: "var(--ui-muted)" }}>包材与工艺说明</small>
+                      <p style={{ margin: "4px 0 0", fontSize: 13, lineHeight: 1.6 }}>
+                        {detailEntry.details || "暂无详细工艺描述"}
+                      </p>
+                    </div>
+                    <div>
+                      <small style={{ color: "var(--ui-muted)" }}>获取门槛与渠道</small>
+                      <p style={{ margin: "4px 0 0", fontSize: 13 }}>
+                        {detailEntry.access || "未记录"}
+                      </p>
+                    </div>
 
-                  {/* Decoupled Layer 1: Visual Reference Assessment */}
-                  <div style={{ padding: 12, background: "#faf9f5", border: "1px solid var(--ui-line)", borderRadius: 6 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                      <strong>A. 参考图视觉评价（不含资料分）</strong>
-                      <span style={{ fontWeight: 700, color: "var(--ui-accent)" }}>{prof.tierLabel}</span>
-                    </div>
-                    {prof.dimensions.length > 0 ? (
-                      prof.dimensions.map((d) => (
-                        <div key={d.label} className={s.barRow}>
-                          <span>{d.label}</span>
-                          <div className={s.barTrack}>
-                            <div className={s.barFill} style={{ width: `${d.score}%` }} />
+                    {/* Decoupled Layer 1: Visual Reference Assessment */}
+                    <div
+                      style={{
+                        padding: 12,
+                        background: "#faf9f5",
+                        border: "1px solid var(--ui-line)",
+                        borderRadius: 6,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <strong>A. 参考图视觉评价（不含资料分）</strong>
+                        <span style={{ fontWeight: 700, color: "var(--ui-accent)" }}>
+                          {prof.tierLabel}
+                        </span>
+                      </div>
+                      {prof.dimensions.length > 0 ? (
+                        prof.dimensions.map((d) => (
+                          <div key={d.label} className={s.barRow}>
+                            <span>{d.label}</span>
+                            <div className={s.barTrack}>
+                              <div className={s.barFill} style={{ width: `${d.score}%` }} />
+                            </div>
+                            <span>{d.score}</span>
                           </div>
-                          <span>{d.score}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <small style={{ color: "var(--ui-muted)" }}>当前为案卷实拍或无单品索引图，暂不计视觉分。</small>
-                    )}
-                    {legacyScore !== null && (
-                      <small style={{ display: "block", marginTop: 6, color: "var(--ui-muted)" }}>
-                        旧版兼容综合分参考：{legacyScore}/100（仅供历史对照）
-                      </small>
-                    )}
-                  </div>
-
-                  {/* Decoupled Layer 2: Evidence & Taxonomy */}
-                  <div style={{ display: "grid", gap: 6 }}>
-                    <strong style={{ fontSize: 13 }}>B. 资料完备度与工艺标签</strong>
-                    <div className={s.tagsLine}>
-                      {prof.evidenceBadges.map((b) => (
-                        <span key={b} className={s.brandTag}>{b}</span>
-                      ))}
-                      {prof.styles.map((st) => (
-                        <span key={st} className={s.styleChip}>{st}</span>
-                      ))}
-                      {[...prof.taxonomy.materials, ...prof.taxonomy.crafts, ...prof.taxonomy.structures].map((c) => (
-                        <span key={c} className={s.craftChip}>{c}</span>
+                        ))
+                      ) : (
+                        <small style={{ color: "var(--ui-muted)" }}>
+                          当前为案卷实拍或无单品索引图，暂不计视觉分。
+                        </small>
+                      )}
+                      {detailEntry.urls.map((url, i) => (
+                        <a
+                          key={url}
+                          style={{ display: "inline-block", marginRight: 12 }}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          href={url}
+                        >
+                          原始来源 {i + 1} ↗
+                        </a>
                       ))}
                     </div>
-                  </div>
 
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 8 }}>
-                    <button type="button" className={s.btnAmber} onClick={() => toggleMood(detailEntry.id)}>
-                      <Bookmark size={14} /> {moodboard.ids.includes(detailEntry.id) ? "移出灵感板" : "加入灵感板"}
-                    </button>
-                    <button type="button" className={s.btn} onClick={() => toggleCompare(detailEntry.id)}>
-                      <Columns2 size={14} /> {compareIds.includes(detailEntry.id) ? "移出对比墙" : "加入对比墙"}
-                    </button>
-                    {detailEntry.linked && (
-                      <Link className={s.btnPrimary} href={`/c/${encodeURIComponent(detailEntry.project)}`}>
-                        查看原始案卷 <ArrowUpRight size={14} />
-                      </Link>
-                    )}
+                    {/* Decoupled Layer 2: Evidence & Taxonomy */}
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <strong style={{ fontSize: 13 }}>B. 资料完备度与工艺标签</strong>
+                      <div className={s.tagsLine}>
+                        {prof.evidenceBadges.map((b) => (
+                          <span key={b} className={s.brandTag}>
+                            {b}
+                          </span>
+                        ))}
+                        {prof.styles.map((st) => (
+                          <span key={st} className={s.styleChip}>
+                            {st}
+                          </span>
+                        ))}
+                        {[
+                          ...prof.taxonomy.materials,
+                          ...prof.taxonomy.crafts,
+                          ...prof.taxonomy.structures,
+                        ].map((c) => (
+                          <span key={c} className={s.craftChip}>
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 8 }}>
+                      <button
+                        type="button"
+                        className={s.btnAmber}
+                        onClick={() => toggleMood(detailEntry.id)}
+                      >
+                        <Bookmark size={14} />{" "}
+                        {moodboard.ids.includes(detailEntry.id) ? "移出灵感板" : "加入灵感板"}
+                      </button>
+                      <button
+                        type="button"
+                        className={s.btn}
+                        onClick={() => toggleCompare(detailEntry.id)}
+                      >
+                        <Columns2 size={14} />{" "}
+                        {compareIds.includes(detailEntry.id) ? "移出对比墙" : "加入对比墙"}
+                      </button>
+                      {detailEntry.linked && (
+                        <Link
+                          className={s.btnPrimary}
+                          href={`/c/${encodeURIComponent(detailEntry.project)}`}
+                        >
+                          查看原始案卷 <ArrowUpRight size={14} />
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
       {/* 2-6 Item Visual Comparison Wall Modal */}
       {compareOpen && (
         <div className={s.backdrop} onClick={() => setCompareOpen(false)}>
-          <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="多款包材视觉对比墙">
+          <div
+            className={s.modal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="多款包材视觉对比墙"
+          >
             <div className={s.modalHead}>
               <h2>多款包材视觉对比墙（{compareEntries.length} 款）</h2>
               <button type="button" className={s.btn} onClick={() => setCompareOpen(false)}>
@@ -1104,22 +1448,31 @@ export default function PackagingLibrary({
                       )}
                     </div>
                     <div>
-                      <span className={s.brandTag}>{item.brand} · {item.form}</span>
+                      <span className={s.brandTag}>
+                        {item.brand} · {item.form}
+                      </span>
                       <h3 style={{ margin: "6px 0 4px", fontSize: 14 }}>{item.name}</h3>
-                      <small style={{ color: "var(--ui-muted)" }}>{item.title} · {formatPackagingDate(item.date)}</small>
+                      <small style={{ color: "var(--ui-muted)" }}>
+                        {item.title} · {formatPackagingDate(item.date)}
+                      </small>
                     </div>
                     <div style={{ fontSize: 12 }}>
-                      <strong>获取门槛：</strong>{item.access || "未记录"}
+                      <strong>获取门槛：</strong>
+                      {item.access || "未记录"}
                     </div>
                     <div style={{ fontSize: 12, color: "var(--ui-muted)", lineHeight: 1.5 }}>
                       {item.details || "暂无工艺描述"}
                     </div>
                     <div className={s.tagsLine}>
                       {prof.styles.map((st) => (
-                        <span key={st} className={s.styleChip}>{st}</span>
+                        <span key={st} className={s.styleChip}>
+                          {st}
+                        </span>
                       ))}
                       {[...prof.taxonomy.materials, ...prof.taxonomy.crafts].map((c) => (
-                        <span key={c} className={s.craftChip}>{c}</span>
+                        <span key={c} className={s.craftChip}>
+                          {c}
+                        </span>
                       ))}
                     </div>
                     <button type="button" className={s.btn} onClick={() => toggleCompare(item.id)}>
@@ -1136,7 +1489,13 @@ export default function PackagingLibrary({
       {/* Persistent Moodboard / Brief Export Drawer */}
       {moodOpen && (
         <div className={s.backdrop} onClick={() => setMoodOpen(false)}>
-          <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="包材灵感板与企划 Brief 导出">
+          <div
+            className={s.modal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="包材灵感板与企划 Brief 导出"
+          >
             <div className={s.modalHead}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1 }}>
                 <Bookmark size={18} />
@@ -1144,7 +1503,14 @@ export default function PackagingLibrary({
                   value={moodboard.name}
                   onChange={(e) => setMoodboard((prev) => ({ ...prev, name: e.target.value }))}
                   aria-label="灵感板名称"
-                  style={{ fontSize: 17, fontWeight: 700, border: "1px solid var(--ui-line)", borderRadius: 5, padding: "4px 8px", width: "min(360px, 60vw)" }}
+                  style={{
+                    fontSize: 17,
+                    fontWeight: 700,
+                    border: "1px solid var(--ui-line)",
+                    borderRadius: 5,
+                    padding: "4px 8px",
+                    width: "min(360px, 60vw)",
+                  }}
                 />
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -1172,7 +1538,8 @@ export default function PackagingLibrary({
             </div>
             {moodEntries.length === 0 ? (
               <p style={{ color: "var(--ui-muted)", padding: "32px 0", textAlign: "center" }}>
-                灵感板还是空的。点击任意包材卡片上的「灵感板」即可收藏参考图、添加设计师批注并一键导出打样 Brief。
+                灵感板还是空的。点击任意包材卡片上的「灵感板」即可收藏参考图、添加设计师批注并一键导出打样
+                Brief。
               </p>
             ) : (
               <div>
@@ -1184,8 +1551,12 @@ export default function PackagingLibrary({
                       <div className={s.noPhoto}>无图</div>
                     )}
                     <div>
-                      <strong>{item.brand} · {item.name}</strong>{" "}
-                      <small style={{ color: "var(--ui-muted)" }}>({item.form} · {formatPackagingDate(item.date)})</small>
+                      <strong>
+                        {item.brand} · {item.name}
+                      </strong>{" "}
+                      <small style={{ color: "var(--ui-muted)" }}>
+                        ({item.form} · {formatPackagingDate(item.date)})
+                      </small>
                       <textarea
                         rows={2}
                         placeholder="添加设计师批注（例如：可借鉴宽底结构与哑金烫印，打样时测试 230g 白卡替代成本）…"
