@@ -80,7 +80,14 @@ test("Intelligence 2.0: confidence ceiling downgrades 推定 without >=2 indepen
   assert.equal(enforceConfidenceCeiling("推定", [], valid), "臆测");
   assert.equal(enforceConfidenceCeiling("推定", ["C01"], valid), "推测");
   assert.equal(enforceConfidenceCeiling("推定", ["C01", "C01"], valid), "推测");
-  assert.equal(enforceConfidenceCeiling("推定", ["C01", "C02"], valid), "推定");
+  assert.equal(enforceConfidenceCeiling("推定", ["C01", "C02"], valid), "推测");
+  const sources = new Map([
+    ["C01", "original"],
+    ["C02", "original"],
+  ]);
+  assert.equal(enforceConfidenceCeiling("推定", ["C01", "C02"], valid, sources), "推测");
+  sources.set("C02", "independent");
+  assert.equal(enforceConfidenceCeiling("推定", ["C01", "C02"], valid, sources), "推定");
   assert.equal(extractYuan("¥39 双杯套餐"), 39);
   assert.equal(extractYuan("42元礼遇"), 42);
 });

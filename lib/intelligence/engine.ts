@@ -119,15 +119,19 @@ export type ForwardBrief = {
   markdown: string;
 };
 
-/** Programmatic epistemic ceiling: 推定 requires >=2 distinct independent source citations. */
+/** Citation labels alone never establish independence. Only count verified source keys. */
 export function enforceConfidenceCeiling(
   requested: ConfidenceTier,
   citationCodes: string[],
   validCodes: Set<string>,
+  verifiedSources: ReadonlyMap<string, string> = new Map(),
 ): ConfidenceTier {
   const uniqueValid = [...new Set(citationCodes.filter((c) => validCodes.has(c)))];
   if (uniqueValid.length === 0) return "臆测";
-  if (requested === "推定" && uniqueValid.length < 2) return "推测";
+  const sources = new Set(
+    uniqueValid.map((code) => verifiedSources.get(code)?.trim()).filter(Boolean),
+  );
+  if (requested === "推定" && sources.size < 2) return "推测";
   return requested;
 }
 
@@ -272,9 +276,9 @@ export function buildExecutiveRadar({
     signals.push({
       id: `sig-xhs-${top.id}`,
       severity: "high",
-      tag: `社媒爆发 · ${ratio}× 中位数`,
-      title: `${top.brand}「${top.title.slice(0, 32)}」触发高互动爆发`,
-      summary: `小红书官号单帖获 ${top.likes ?? 0} 赞、${top.collects ?? 0} 藏，为有点赞记录样本中位数的 ${ratio} 倍。`,
+      tag: `点赞样本 · ${ratio}× 中位数`,
+      title: `${top.brand}「${top.title.slice(0, 32)}」点赞数高于样本中位数`,
+      summary: `小红书官号单帖获 ${top.likes ?? 0} 赞、${top.collects ?? 0} 藏，为点赞数大于零的样本中位数的 ${ratio} 倍。`,
       layer: "客观事实",
       citations: cites,
     });
