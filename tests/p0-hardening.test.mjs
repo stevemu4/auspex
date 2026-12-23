@@ -9,7 +9,10 @@ import { Store } from "../companions/xhs-watch/src/store.ts";
 test("P0: tiered fastModel defaults to planModel and honors explicit RBB_FAST_MODEL", () => {
   assert.equal(planModel({}), "deepseek-v4-pro");
   assert.equal(fastModel({}), "deepseek-v4-pro");
-  assert.equal(fastModel({ RBB_MODEL: "deepseek-v4-pro", RBB_FAST_MODEL: "deepseek-flash" }), "deepseek-flash");
+  assert.equal(
+    fastModel({ RBB_MODEL: "deepseek-v4-pro", RBB_FAST_MODEL: "deepseek-flash" }),
+    "deepseek-flash",
+  );
 });
 
 test("P0: spendEnabled defaults on and collectionBudgetShare reserves interactive headroom", () => {

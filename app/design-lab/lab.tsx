@@ -332,17 +332,21 @@ export function DesignLabClient() {
                         </div>
                         <strong>柠野「冬日青柚」宽底双杯保温袋二次补货引发晒图</strong>
                         <p>
-                          事实：¥39 双杯套餐附赠覆铝膜宽底保温袋；推断 [推定]：宽底可复用结构显著提升单客携带传播率。
+                          事实：¥39 双杯套餐附赠覆铝膜宽底保温袋；推断
+                          [推定]：宽底可复用结构显著提升单客携带传播率。
                         </p>
                       </div>
                       <div className={s.signalRow}>
                         <div className={s.tagLine}>
                           <span className={s.badgeSignal}>工艺趋势 · 2.8× 爆发</span>
-                          <span className={s.badgeFact}>出处：包材 pkg_sw_bag_04 + 案卷 demo-case-02</span>
+                          <span className={s.badgeFact}>
+                            出处：包材 pkg_sw_bag_04 + 案卷 demo-case-02
+                          </span>
                         </div>
                         <strong>山雾茶社「宋韵青瓷」特种纸击凸 + 哑金成为冬季礼遇标杆</strong>
                         <p>
-                          事实：¥42 双杯礼遇配 250g 天青特种纸袋；建议 [可验证假设]：节气/年货档可测试小批量触感特种纸提升溢价。
+                          事实：¥42 双杯礼遇配 250g 天青特种纸袋；建议
+                          [可验证假设]：节气/年货档可测试小批量触感特种纸提升溢价。
                         </p>
                       </div>
                     </div>
@@ -357,7 +361,9 @@ export function DesignLabClient() {
                       </div>
                       <div className={s.signalRow}>
                         <strong>消费者原声 Top 2：晒周边（64） / 求返场（36）</strong>
-                        <p>青果集与昼间咖啡高峰期出现「吐槽排队（30）」负面集中，需关注提前点单分流。</p>
+                        <p>
+                          青果集与昼间咖啡高峰期出现「吐槽排队（30）」负面集中，需关注提前点单分流。
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -376,21 +382,29 @@ export function DesignLabClient() {
                         <span className={s.badgeFact}>客观事实 · 已核实</span>
                         <span>来源：官方公众号 + 门店实拍</span>
                       </div>
-                      <strong>机制与门槛：单杯 ¥22 享青瓷纸杯；¥42 双杯礼遇赠烫金冰裂纹纸袋与金属书签</strong>
-                      <p>包材工艺：250g 天青色肌理特种艺术纸、击凸冰裂纹、哑金烫印、双层中空隔热杯。</p>
+                      <strong>
+                        机制与门槛：单杯 ¥22 享青瓷纸杯；¥42 双杯礼遇赠烫金冰裂纹纸袋与金属书签
+                      </strong>
+                      <p>
+                        包材工艺：250g 天青色肌理特种艺术纸、击凸冰裂纹、哑金烫印、双层中空隔热杯。
+                      </p>
                     </div>
                     <div className={s.signalRow}>
                       <div className={s.tagLine}>
                         <span className={s.badgeSignal}>模型推断 · 推定（双源交叉印证）</span>
                       </div>
                       <strong>以高触感特种纸袋承接 ¥42 礼遇门槛，拉升冬茶节礼客单价</strong>
-                      <p>引用证据：官方机制文案 + 小红书 6,250 赞开箱笔记（「喝完都舍不得扔」）。</p>
+                      <p>
+                        引用证据：官方机制文案 + 小红书 6,250 赞开箱笔记（「喝完都舍不得扔」）。
+                      </p>
                     </div>
                     <div className={s.signalRow}>
                       <div className={s.tagLine}>
                         <span className={s.badgeSignal}>创意建议 · 可验证假设</span>
                       </div>
-                      <strong>可参考「单杯轻体验 + 双杯高质感纸袋」双梯队结构，先在 10 家核心商圈店试点</strong>
+                      <strong>
+                        可参考「单杯轻体验 + 双杯高质感纸袋」双梯队结构，先在 10 家核心商圈店试点
+                      </strong>
                       <p>待验证指标：双杯套餐占比提升幅度与单店包材核销天数。</p>
                     </div>
                   </div>
@@ -420,7 +434,9 @@ export function DesignLabClient() {
                       </div>
                       <div className={s.pkgMeta}>
                         <div className={s.tagLine}>
-                          <span className={s.badgeFact}>{p.brand} · {p.form}</span>
+                          <span className={s.badgeFact}>
+                            {p.brand} · {p.form}
+                          </span>
                           {dir !== "legacy" && <span className={s.badgeSignal}>{p.tier}</span>}
                         </div>
                         <strong>{p.name}</strong>
@@ -455,25 +471,40 @@ export function DesignLabClient() {
           </thead>
           <tbody>
             <tr>
-              <td><strong>品牌辨识度</strong></td>
+              <td>
+                <strong>品牌辨识度</strong>
+              </td>
               <td>回归 Templum 墨纸琥珀，独一无二</td>
               <td>偏通用金融/研发终端</td>
               <td>偏生活方式图库</td>
-              <td><CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />采用方向 A 品牌体系与色标</td>
+              <td>
+                <CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />
+                采用方向 A 品牌体系与色标
+              </td>
             </tr>
             <tr>
-              <td><strong>商研决策效率</strong></td>
+              <td>
+                <strong>商研决策效率</strong>
+              </td>
               <td>阅读舒适但缺快捷指令</td>
               <td>⌘K + 分屏 + 密度最高</td>
               <td>探索感强但密度偏低</td>
-              <td><CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />融合方向 B ⌘K 全局指令与首页异动简报</td>
+              <td>
+                <CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />
+                融合方向 B ⌘K 全局指令与首页异动简报
+              </td>
             </tr>
             <tr>
-              <td><strong>包材与视觉体验</strong></td>
+              <td>
+                <strong>包材与视觉体验</strong>
+              </td>
               <td>排版克制高级</td>
               <td>略显冰冷</td>
               <td>原比例不裁切 + 灵感板最佳</td>
-              <td><CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />在包材图鉴 2.0 完整引入方向 C 原比例画廊与灵感板</td>
+              <td>
+                <CheckCircle2 size={13} style={{ display: "inline", marginRight: 4 }} />
+                在包材图鉴 2.0 完整引入方向 C 原比例画廊与灵感板
+              </td>
             </tr>
           </tbody>
         </table>

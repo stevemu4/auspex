@@ -47,8 +47,3 @@
    - Enforced high-contrast white-on-teal button styling in `app/archive-ui/intelligence-hub.module.css`.
    - Tightened mobile responsive containment (`overflow-x: clip`, `min(260px, 100%)` grids, flex-wrap search bar, compact mobile header) across `app/base.css`, `app/archive-ui/site-chrome.module.css`, `app/archive-ui/executive-radar.module.css`, `app/merch/packaging/library.module.css`, and `app/archive-ui/archive-search.tsx`.
    - Re-verified across 11 live Desktop (1440px) & Mobile (500px) Chrome screenshots + 17 live HTTP/API assertions.
-
-
-
-
-
