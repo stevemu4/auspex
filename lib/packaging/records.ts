@@ -139,8 +139,11 @@ export function fromCase(c: CaseRecord): Entry[] {
 }
 // Cache only a small derived projection of immutable versions. Re-read grants on each request.
 const cache = new Map<string, Entry[]>();
-export async function archiveEntries(repo: SharedArchiveRepository) {
-  const allowed = await repo.list();
+export async function archiveEntries(
+  repo: SharedArchiveRepository,
+  snapshot?: Awaited<ReturnType<SharedArchiveRepository["list"]>>,
+) {
+  const allowed = snapshot ?? (await repo.list());
   const rows: Entry[] = [];
   const ids: string[] = [];
   const todo: { key: string; cacheKey: string; id: string; version: number }[] = [];

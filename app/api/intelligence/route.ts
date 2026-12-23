@@ -25,24 +25,22 @@ async function loadAuthorizedContext() {
 
   let packaging: PackagingEntry[] = [];
   if (ownsPrivateRooms(ctx.user)) {
-    {
-      const { catalog, photos } = merchFor(ctx);
-      const index = await visualIndex();
-      packaging = catalogEntries(catalog.rows, photos, (id) => {
-        const item = index?.get(id);
-        return item
-          ? {
-              visual: item.visual,
-              style: item.style,
-              secondaryStyle: item.secondaryStyle,
-              palette: item.palette,
-            }
-          : undefined;
-      });
-      const live = await archiveEntries(ctx.repo);
-      if (live.missing) throw Error("INCOMPLETE_ARCHIVE");
-      packaging = mergeRows(packaging, live.rows, new Set(live.ids));
-    }
+    const { catalog, photos } = merchFor(ctx);
+    const index = await visualIndex();
+    packaging = catalogEntries(catalog.rows, photos, (id) => {
+      const item = index?.get(id);
+      return item
+        ? {
+            visual: item.visual,
+            style: item.style,
+            secondaryStyle: item.secondaryStyle,
+            palette: item.palette,
+          }
+        : undefined;
+    });
+    const live = await archiveEntries(ctx.repo, cases);
+    if (live.missing) throw Error("INCOMPLETE_ARCHIVE");
+    packaging = mergeRows(packaging, live.rows, new Set(live.ids));
   }
 
   let xhsBoard: Board | null = null;
@@ -86,9 +84,13 @@ export async function POST(request: Request) {
     }
 
     if (action === "compare") {
-      const ids = Array.isArray(body?.caseIds)
-        ? body.caseIds.filter((x): x is string => typeof x === "string").slice(0, 6)
-        : [];
+      if (
+        !Array.isArray(body?.caseIds) ||
+        body.caseIds.length > 6 ||
+        body.caseIds.some((v) => typeof v !== "string")
+      )
+        throw Error("INVALID_FIELDS");
+      const ids = body.caseIds as string[];
       const selected = ids
         .map((id) => cases.find((c) => c.id === id))
         .filter((c): c is (typeof cases)[number] => Boolean(c));
