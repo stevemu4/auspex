@@ -2,6 +2,10 @@
 
 - **Base**: Product `1e7fa76` · Ops `1c83c4b`
 
+> 此处保留 Gemini 候选版的历史记录。整合版以 [包材图鉴](./packaging-library.md) 和实际代码为准。私有图片每次重验证，配色上传只比较颜色。跨库研究使用本地检索与样本统计，企划是灵感草案。
+>
+> 部署时每个环境单独设置 `AUSPEX_PUBLIC_ORIGIN` 为本站 HTTPS 来源（不带路径）。采集默认在全局当日已用金额到达上限的 75% 时停止，不能当作独立账户。巡检升级前先停写并备份 SQLite。五次明确的永久拒绝后隔离，可在核实原因后从 companions/xhs-watch 目录运行 `node --experimental-strip-types src/requeue.ts <数据库路径> <笔记ID>` 逐条恢复。该命令只重新排队。
+
 ## Commits & Modules
 
 1. `fix(p0): enforce brief spend gate, add tiered fast model, collection budget partition, 2027 holiday hook, CSRF check & XHS retry cap`
