@@ -94,7 +94,7 @@ test("brief reconstruction agent repairs malformed stage JSON, checkpoints, and 
     env: {
       RBB_AGENT_SECRET: secret,
       RBB_KEY: "test-model-key",
-      RBB_MODEL: "deepseek-chat",
+      RBB_MODEL: "deepseek-v4-pro",
       RBB_UPSTREAM: "https://example.com/v1/chat/completions",
     },
     store,

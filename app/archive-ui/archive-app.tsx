@@ -83,6 +83,37 @@ export function ArchiveApp(props: {
   const path = usePathname();
   return <ArchiveContent key={path} {...props} />;
 }
+function CompareToggleButton({
+  id,
+  active,
+  disabled,
+  onToggle,
+}: {
+  id: string;
+  active: boolean;
+  disabled: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(id)}
+      disabled={disabled}
+      style={{
+        border: "1px solid var(--ui-line)",
+        background: active ? "var(--ui-accent)" : "#fff",
+        color: active ? "#fff" : "var(--ui-ink)",
+        borderRadius: 5,
+        padding: "4px 10px",
+        fontSize: 12,
+        cursor: "pointer",
+      }}
+    >
+      {active ? "✓ 已选入对比" : "+ 加入对比"}
+    </button>
+  );
+}
+
 function ArchiveContent({
   viewer,
   preview = false,
@@ -581,22 +612,12 @@ function ArchiveContent({
             <Link href={`/b/${encodeURIComponent(detail.brandId)}`} prefetch={false}>
               品牌动作 / {detail.brandName} ↗
             </Link>
-            <button
-              type="button"
-              onClick={() => select(detail.id)}
+            <CompareToggleButton
+              id={detail.id}
+              active={inCompare}
               disabled={savingSelection}
-              style={{
-                border: "1px solid var(--ui-line)",
-                background: inCompare ? "var(--ui-accent)" : "#fff",
-                color: inCompare ? "#fff" : "var(--ui-ink)",
-                borderRadius: 5,
-                padding: "4px 10px",
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-            >
-              {inCompare ? "✓ 已选入对比" : "+ 加入对比"}
-            </button>
+              onToggle={select}
+            />
             {viewer.privateRooms && (
               <Link
                 href={`/merch/packaging?q=${encodeURIComponent(detail.brandName)}`}
