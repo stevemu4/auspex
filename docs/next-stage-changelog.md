@@ -13,3 +13,9 @@
    - Added default-OFF UUID allowlist (`AUSPEX_PRIVATE_ROOM_MEMBER_IDS`) and dev-only preview opt-in (`AUSPEX_PREVIEW_PRIVATE_ROOMS=1`) in `lib/archive/private-rooms.ts`, preserving strict production single-owner default.
    - Added `push_attempts` cap (`maxAttempts = 5`) and `quarantinedPushes()` in `companions/xhs-watch/src/store.ts` to prevent permanent 4xx rejections from poisoning every patrol cycle.
    - Added regression suite `tests/p0-hardening.test.mjs` (50/50 targeted tests + `tsc --noEmit` passing).
+
+2. `feat(dev,perf): add ETag photo caching and full anonymized local preview seeder`
+   - Added `ETag`, `If-None-Match` (`304`), and `Cache-Control: private, max-age=86400, must-revalidate` to `app/api/merch/photo/[id]/route.ts`.
+   - Added dev-only (`previewEnabled()`) demo data fallback loaders in `lib/merch/catalog.ts` and `lib/archive/xhs-board.ts` without touching any production dataset files.
+   - Added `scripts/seed-demo-all.mjs` (`npm run seed:demo`) and `npm run preview:full` to generate anonymized brands, multi-stage campaigns, illustrated WebP/JPG packaging artworks, deterministic AI index, XHS SQLite board, and collection inbox strictly under `.archive-preview/`.
+

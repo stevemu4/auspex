@@ -13,6 +13,8 @@
     "test": "npm run build && node --test --experimental-strip-types tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "preview": "AUSPEX_LOCAL_PREVIEW=1 WATCHPACK_POLLING=true next dev --webpack --hostname 127.0.0.1 --port 3198",
+    "preview:full": "AUSPEX_LOCAL_PREVIEW=1 AUSPEX_PREVIEW_PRIVATE_ROOMS=1 WATCHPACK_POLLING=true next dev --webpack --hostname 127.0.0.1 --port 3198",
+    "seed:demo": "node --experimental-strip-types scripts/seed-demo-all.mjs",
     "test:unit": "node --test --experimental-strip-types tests/*.test.mjs",
     "test:datasets": "node --test --experimental-strip-types tests/datasets/*.test.mjs",
     "preview:images": "node scripts/preview-images.mjs",

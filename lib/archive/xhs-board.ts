@@ -1,7 +1,15 @@
 import { windowCounts } from "../../companions/xhs-watch/src/trend-store.ts";
-import { statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
+import { previewEnabled } from "./store.ts";
+
+function defaultXhsDbPath() {
+  const prod = resolve(process.cwd(), "../jobs/xhs/data/xhs.db");
+  if (existsSync(prod) || !previewEnabled()) return prod;
+  const demo = resolve(process.cwd(), ".archive-preview/xhs.db");
+  return existsSync(demo) ? demo : prod;
+}
 
 export type Note = {
   id: string;
@@ -120,7 +128,7 @@ function signatureOf(file: string, day: string) {
 }
 export function readBrandBoard(
   end: string,
-  file = resolve(process.cwd(), "../jobs/xhs/data/xhs.db"),
+  file = defaultXhsDbPath(),
 ): Board {
   const signature = signatureOf(file, end);
   if (previousBoard?.signature === signature && Date.now() < previousBoard.expires)
@@ -132,7 +140,7 @@ export function readBrandBoard(
 }
 function readSnapshot(
   end: string,
-  file = resolve(process.cwd(), "../jobs/xhs/data/xhs.db"),
+  file = defaultXhsDbPath(),
 ): Board {
   const db = new DatabaseSync(file, { readOnly: true });
   const until = Date.parse(end + "T00:00:00+08:00") + 86400000;
