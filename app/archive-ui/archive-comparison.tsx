@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CaseSummary } from "../../lib/archive/domain";
 import type { Index } from "./archive-app";
+import { Sparkles, Copy, Check } from "lucide-react";
+import type { CompareSynthesis } from "../../lib/intelligence/engine";
+import hub from "./intelligence-hub.module.css";
 import s from "./archive.module.css";
 
 const stageNames = ["速记", "证据", "反推", "回验"];
@@ -38,6 +41,9 @@ export function CompareView({
   const [limit, setLimit] = useState(12);
   const [copied, setCopied] = useState(false);
   const [removed, setRemoved] = useState<CaseSummary | null>(null);
+  const [synthesis, setSynthesis] = useState<CompareSynthesis | null>(null);
+  const [synthBusy, setSynthBusy] = useState(false);
+  const [copiedSynth, setCopiedSynth] = useState(false);
   const undoTimer = useRef<number | null>(null);
   const copyTimer = useRef<number | null>(null);
 
@@ -103,12 +109,83 @@ export function CompareView({
       <div className={s.head}>
         <h1>对比台</h1>
         {rows.length >= 2 && (
+          <button
+            type="button"
+            className={hub.primaryBtn}
+            disabled={synthBusy}
+            onClick={async () => {
+              setSynthBusy(true);
+              try {
+                const res = await fetch("/api/intelligence", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "compare",
+                    caseIds: rows.map((r) => r.id),
+                  }),
+                });
+                if (res.ok) setSynthesis((await res.json()) as CompareSynthesis);
+              } finally {
+                setSynthBusy(false);
+              }
+            }}
+          >
+            <Sparkles size={14} /> {synthBusy ? "正在拆解差异…" : "AI 深度对比结论"}
+          </button>
+        )}
+        {rows.length >= 2 && (
           <ResearchNotes key={discussionKey(rows)} rows={rows} saving={saving} />
         )}
         <span className={cn("muted", "tabular")}>
           {rows.length} / 3 份案卷 · {saving ? "正在保存选择…" : "选择跨设备保存"}
         </span>
       </div>
+      {synthesis && rows.length >= 2 && (
+        <section className={hub.reportCard} aria-label="竞品自动深度对比结论">
+          <div className={hub.reportHead}>
+            <div>
+              <h2>竞品自动深度对比结论</h2>
+              <small className={s.muted}>{synthesis.summary}</small>
+            </div>
+            <button
+              type="button"
+              className={hub.secondaryBtn}
+              onClick={() => {
+                navigator.clipboard?.writeText(synthesis.markdown).then(() => {
+                  setCopiedSynth(true);
+                  setTimeout(() => setCopiedSynth(false), 1800);
+                });
+              }}
+            >
+              {copiedSynth ? <Check size={13} /> : <Copy size={13} />}
+              {copiedSynth ? "已复制会议纪要" : "复制对比纪要"}
+            </button>
+          </div>
+          <div className={hub.findingList}>
+            {synthesis.findings.map((f, idx) => (
+              <div key={idx} className={hub.findingItem} data-layer={f.layer}>
+                <div className={hub.findingBadges}>
+                  <span className={hub.layerPill}>
+                    {f.layer}
+                    {f.confidence ? ` · ${f.confidence}` : ""}
+                  </span>
+                  {f.citations.map((code) => (
+                    <span key={code} className={hub.engineTag}>
+                      出处 [{code}]
+                    </span>
+                  ))}
+                </div>
+                <p style={{ margin: 0, fontSize: 13 }}>{f.text}</p>
+                {f.verifyMetric && (
+                  <small style={{ color: "var(--ui-muted)" }}>
+                    待验证指标：{f.verifyMetric}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {canUndo && removed && (
         <p className={cn("status", "undoBar")} role="status">
           已移出「{removed.title}」

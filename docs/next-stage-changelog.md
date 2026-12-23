@@ -35,5 +35,14 @@
    - Rebuilt `app/merch/packaging/library.tsx` & `library.module.css`: uncropped curatorial gallery, compact grid, project sets, cross-brand packaging trend matrix, URL-synced multi-facet filters (style, color swatches, craft/material, solo vs group), 2–6 item comparison wall, and persistent Moodboard with Brief export.
    - Added `tests/packaging-v2.test.mjs` and verified 100% pass alongside existing `tests/packaging.test.mjs`.
 
+5. `feat(ai): deliver Cross-Module Intelligence 2.0 (Executive Signal Radar, /ask Research & Concept Hub, and Compare AI Matrix)`
+   - Built `lib/intelligence/engine.ts` with strict 3-layer epistemic separation (`客观事实 [可点击出处]` / `模型推断 [推定|推测|臆测]` / `创意建议 [可验证假设 + 试点指标]`) and programmatic `enforceConfidenceCeiling()` (`推定` requires >= 2 independent sources).
+   - Added RBAC-scoped `GET/POST /api/intelligence` (`app/api/intelligence/route.ts`) unifying Archive Cases, Packaging Library (private-room gated), and XHS Brand Board (admin gated).
+   - Embedded collapsible `ExecutiveRadarBanner` (`app/archive-ui/executive-radar.tsx`) at the top of `/` Home Research Desk for conclusion-first commercial signal triage.
+   - Transformed `/ask` (`app/archive-ui/archive-search.tsx`) into a 3-tab Intelligent Research & Innovation Hub: Cross-Module Cited Q&A + Archive Search, Cross-Brand Trends Dashboard (Thresholds, IP mix, Packaging Crafts, XHS Consumer Voice), and Evidence-Grounded Forward Campaign & Packaging Concept Generator with Markdown export.
+   - Added 1-click "AI 深度对比结论" matrix synthesis & meeting brief copy to `/compare` (`app/archive-ui/archive-comparison.tsx`).
+   - Added `tests/intelligence.test.mjs` verifying confidence ceilings, radar aggregation, research layering, competitor matrix, and forward brief generation.
+
+
 
 

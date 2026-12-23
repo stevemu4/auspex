@@ -1,0 +1,240 @@
+.hubTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.hubTab {
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  color: var(--ui-ink);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hubTab[data-active="true"] {
+  background: #17191c;
+  border-color: #17191c;
+  color: #f5f3ee;
+  font-weight: 600;
+}
+
+.reportCard {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 18px;
+  margin: 16px 0 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.reportHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-rim);
+}
+
+.reportHead h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.engineTag {
+  font-family: var(--ui-num);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f5f3ee;
+  border: 1px solid var(--ui-line);
+  color: var(--ui-muted);
+}
+
+.findingList {
+  display: grid;
+  gap: 10px;
+}
+
+.findingItem {
+  padding: 12px 14px;
+  border: 1px solid var(--ui-rim);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: 6px;
+  background: #faf9f5;
+  display: grid;
+  gap: 6px;
+}
+
+.findingItem[data-layer="模型推断"] {
+  border-left-color: var(--ui-amber, #a96814);
+}
+
+.findingItem[data-layer="创意建议"] {
+  border-left-color: #4f46e5;
+}
+
+.findingBadges {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.layerPill {
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-weight: 700;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
+}
+
+.findingItem[data-layer="模型推断"] .layerPill {
+  background: var(--ui-amber-soft);
+  color: #7c4a0a;
+}
+
+.findingItem[data-layer="创意建议"] .layerPill {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.citeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.citeLink {
+  font-family: var(--ui-num);
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  color: var(--ui-accent-strong);
+  text-decoration: none;
+}
+
+.citeLink:hover {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.trendsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.trendBox {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.trendBox h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 120px 1fr 44px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.barTrack {
+  height: 8px;
+  background: #eeebe3;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--ui-accent);
+  border-radius: 4px;
+}
+
+.conceptForm {
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.formGrid label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.formGrid input,
+.formGrid select {
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--ui-ink);
+  background: #faf9f5;
+}
+
+.primaryBtn {
+  border: 1px solid var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.primaryBtn:hover {
+  background: var(--ui-accent-strong);
+}
+
+.secondaryBtn {
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  color: var(--ui-ink);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

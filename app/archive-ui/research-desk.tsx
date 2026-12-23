@@ -32,6 +32,7 @@ import { CabinetCache } from "./cabinet-cache";
 import { brandColor } from "../../lib/archive/brand-colors";
 import { activityDate, activityTimeKey, sourceUrl } from "../../lib/archive/activity-view";
 import type { Brand, CaseRecord, Evidence } from "../../lib/archive/domain";
+import { ExecutiveRadarBanner } from "./executive-radar";
 import s from "./research-desk.module.css";
 
 const modes = ["desk", "list", "room"] as const;
@@ -216,6 +217,7 @@ export function ResearchDesk({
   return (
     <div className={s.scroll} data-desk>
       <div className={s.desk}>
+        <ExecutiveRadarBanner />
         <div className={s.top}>
           <div>
             <small>BRAND RESEARCH</small>
