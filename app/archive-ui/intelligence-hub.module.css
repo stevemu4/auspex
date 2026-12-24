@@ -22,8 +22,8 @@
 }
 
 .hubTab[data-active="true"] {
-  background: var(--ui-nav);
-  border-color: var(--ui-nav);
+  background: var(--ui-accent-strong);
+  border-color: var(--ui-accent-strong);
   color: #fff;
   font-weight: 600;
 }
@@ -209,8 +209,8 @@
 }
 
 .primaryBtn {
-  border: 1px solid var(--ui-accent) !important;
-  background: var(--ui-accent) !important;
+  border: 1px solid var(--ui-accent-strong) !important;
+  background: var(--ui-accent-strong) !important;
   color: #ffffff !important;
   border-radius: 6px;
   padding: 8px 14px;
@@ -224,7 +224,7 @@
 }
 
 .primaryBtn:hover {
-  background: var(--ui-accent-strong) !important;
+  background: var(--ui-action-hover) !important;
   color: #ffffff !important;
 }
 

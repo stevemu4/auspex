@@ -54,47 +54,57 @@ select {
   --ui-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ui-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
-  /* Company palette shared by navigation and workspaces. */
-  --ui-bg-solid: #f3f6f4;
-  --ui-bg: linear-gradient(#f3f6f4, #f6f7f5);
-  --ui-surface: #f5f7f5;
+  /* Original AUSPEX glass palette. */
+  --ui-surface: #f5f8fc;
   --ui-surface-strong: #ffffff;
-  --ui-surface-elevated: #fff;
+  --ui-surface-elevated: rgba(255, 255, 255, 0.94);
   --ui-backdrop: rgba(20, 36, 54, 0.24);
-  --ui-ink: #172e32;
-  --ui-muted: #536966;
-  --ui-line: #d8e1de;
-  --ui-rim: #dce5e1;
-  --ui-field: white;
-  --ui-glass: #fff;
-  --ui-edge: none;
-  --ui-shadow: 0 3px 12px #163c3110;
-  --ui-shadow-float: 0 20px 60px rgba(24, 42, 66, 0.16);
-  --ui-accent-strong: #006452;
-  --ui-accent: #007660;
-  --ui-accent-soft: #ddf3ea;
-  --ui-amber: var(--ui-warning);
-  --ui-amber-soft: var(--ui-warning-soft);
+  --ui-accent-strong: #0866b7;
+  --ui-accent-soft: #e4efff;
   --ui-success: #3c6858;
   --ui-success-soft: #dfebe4;
   --ui-warning: #986317;
   --ui-warning-soft: #f8efdc;
   --ui-danger: #a23b2c;
   --ui-danger-soft: #f8e8e4;
-  --ui-nav: #152c2c;
-  --ui-nav-active: #2c4946;
-  --ui-mint: #9befcb;
-  --ui-mint-ink: #123530;
-  --ui-photo-mat: #eaedf3;
+  --ui-ink: #243448;
+  --ui-muted: #63758b;
+  --ui-accent: #147bd1;
+  --ui-line: #b7c9da70;
+  --ui-rim: #ffffffc9;
+  --ui-glass: linear-gradient(130deg, #ffffffba, #ffffff65 65%, #ffffff8a);
+  --ui-field: #ffffffb3;
+  --ui-edge: inset 0 1px 0 #fff, inset 0 -1px 0 #ffffff66;
+  --ui-shadow: 0 10px 34px #45688812;
+  --ui-shadow-float: 0 20px 60px rgba(24, 42, 66, 0.16);
+  --ui-bg-solid: #edf4fa;
+  --ui-bg:
+    radial-gradient(ellipse at 5% 8%, #cce9f5aa, transparent 54%),
+    radial-gradient(ellipse at 95% 25%, #e1d7f7a6, transparent 50%),
+    linear-gradient(135deg, #edf4fa, #e8edf5 58%, #f1f5f8);
+  --ui-amber: var(--ui-warning);
+  --ui-amber-soft: var(--ui-warning-soft);
+  --ui-photo-mat: #edf3fa;
+  --ui-action-hover: #064d8a;
+  --ui-accent-line: #98bfdf;
+  --ui-glass-card: linear-gradient(130deg, #ffffffed, #ffffffa8);
 }
 
 body {
-  background: var(--ui-bg-solid) var(--ui-bg);
+  background: var(--ui-bg-solid);
   color: var(--ui-ink);
   font-family: var(--ui-font);
   font-size: var(--ui-font-base);
   line-height: 1.55;
   isolation: isolate;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ui-bg);
 }
 *,
 *::before,

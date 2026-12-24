@@ -230,7 +230,7 @@
   cursor: pointer;
 }
 .monthNav > button:hover {
-  background: #ecf3f1;
+  background: var(--ui-surface);
 }
 .monthNav input {
   width: 125px;
@@ -289,7 +289,7 @@
   width: 12px;
   height: 12px;
   margin: 0;
-  accent-color: #5c8d80;
+  accent-color: #537ea8;
 }
 .monthOnly {
   display: flex;
@@ -615,7 +615,7 @@
   color: #294653;
   margin-bottom: 9px;
   letter-spacing: 0.025em;
-  border-left: 3px solid var(--brand-color, #5c8d80);
+  border-left: 3px solid var(--brand-color, #537ea8);
   padding-left: 9px;
 }
 .playbook dd,
@@ -746,7 +746,7 @@
 }
 .empty button,
 .loading button {
-  background: #e7f1eb;
+  background: var(--ui-accent-soft);
   border: 0;
   border-radius: 7px;
   padding: 9px 14px;
@@ -1004,8 +1004,8 @@
   bottom: 0;
   left: calc(var(--col) * var(--today));
   width: var(--col);
-  background: #3f7a6d0d;
-  box-shadow: inset 0 2px #3f7a6d;
+  background: var(--ui-accent-strong) 0d;
+  box-shadow: inset 0 2px var(--ui-accent-strong);
   pointer-events: none;
 }
 .day {
@@ -1041,7 +1041,7 @@
   margin-left: -7px;
 }
 .day[aria-current="date"] time {
-  background: #3f7a6d;
+  background: var(--ui-accent-strong);
   color: #fff;
   font-weight: 600;
   padding: 0 7px;
@@ -1249,7 +1249,7 @@
   width: 18px;
   height: 10px;
   border-radius: 3px;
-  background: #c9ddd6;
+  background: #cbdcf1;
 }
 .legend span:nth-child(2) i {
   background: #fff;
@@ -1257,12 +1257,12 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, #cfe1da 4px 6px);
 }
 .legend span:nth-child(3) i {
-  background: #c9ddd6;
+  background: #cbdcf1;
   box-shadow: inset 0 0 0 1px #c49a6c;
 }
 .legend span:nth-child(4) i {
   border-radius: 3px 0 0 3px;
-  background: linear-gradient(90deg, #c9ddd6 60%, #c9ddd600);
+  background: linear-gradient(90deg, #cbdcf1 60%, #cbdcf100);
 }
 .calendarFooter .clear,
 .reports {
@@ -1640,9 +1640,9 @@
 
 /* Local keyframes for CSS Modules scoping */
 .page {
-  --text: #172e32;
-  --muted: #526963;
-  --line: #d8e4de;
+  --text: var(--ui-ink);
+  --muted: #4d6178;
+  --line: var(--ui-line);
 }
 .page .calendar,
 .page .activityRow {
@@ -1652,12 +1652,12 @@
   border-radius: 12px;
 }
 .page .viewSwitch {
-  background: #e8f0ed;
+  background: #dce9f8;
   border-radius: 9px;
 }
 .page .monthNav .viewSwitch button[aria-pressed="true"],
 .page .brands button[aria-pressed="true"] {
-  background: #114b42;
+  background: var(--ui-accent-strong);
   color: #fff;
   box-shadow: none;
 }
@@ -1679,7 +1679,7 @@
   gap: 12px;
 }
 .page[data-view="list"] .activityRow:is(:hover, :focus-visible) {
-  background: #f0fbf6;
+  background: var(--ui-surface);
   border-color: var(--ui-accent);
 }
 .page .monthHeader h2 span {

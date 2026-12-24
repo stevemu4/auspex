@@ -114,7 +114,7 @@
 }
 .field dt small {
   font-size: 12px;
-  color: #528377;
+  color: var(--ui-accent-strong);
 }
 .field dd,
 .materialNote dd {
@@ -527,8 +527,8 @@
 
 /* === Dark mode & tactile consistency === */
 .detail.detail {
-  --muted: #526963;
-  --line: #d5e0dc;
+  --muted: #4d6178;
+  --line: var(--ui-line);
   color: var(--ui-ink);
 }
 .detail .hero {
@@ -556,14 +556,14 @@
 }
 .jump a:last-child,
 .jump a:hover {
-  background: #e2f5eb;
+  background: var(--ui-accent-soft);
   color: var(--ui-accent-strong);
 }
 .detail h2 {
   scroll-margin: 135px;
 }
 .detail .source[open] {
-  background: #edf8f1;
+  background: var(--ui-surface);
   border-radius: 8px;
   padding-inline: 12px;
 }

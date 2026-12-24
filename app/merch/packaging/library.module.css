@@ -69,18 +69,18 @@
 }
 
 .btnPrimary {
-  background: var(--ui-accent);
-  border-color: var(--ui-accent);
+  background: var(--ui-accent-strong);
+  border-color: var(--ui-accent-strong);
   color: #fff;
 }
 
 .btnPrimary:hover {
-  background: var(--ui-accent-strong);
+  background: var(--ui-action-hover);
 }
 
 .btnSoft {
   background: var(--ui-accent-soft);
-  border-color: #9ecbbf;
+  border-color: var(--ui-accent-line);
   color: var(--ui-accent-strong);
 }
 
@@ -101,7 +101,8 @@
 }
 
 .searchPanel {
-  background: #fff;
+  background: var(--ui-glass-card);
+  box-shadow: var(--ui-edge), var(--ui-shadow);
   border: 1px solid var(--ui-line);
   border-radius: 8px;
   padding: 14px;
@@ -128,7 +129,7 @@
 }
 
 .searchInputWrap:focus-within {
-  border-color: var(--ui-accent);
+  border-color: var(--ui-accent-strong);
   background: #fff;
 }
 
@@ -148,7 +149,7 @@
   gap: 12px;
   padding: 8px 12px;
   background: var(--ui-accent-soft);
-  border: 1px solid #bfd8cf;
+  border: 1px solid var(--ui-accent-line);
   border-radius: 6px;
   font-size: 12px;
   color: var(--ui-accent-strong);
@@ -197,9 +198,9 @@
 }
 
 .tabBtn[data-active="true"] {
-  background: var(--ui-nav);
+  background: var(--ui-accent-strong);
   color: #fff;
-  border-color: var(--ui-mint-ink);
+  border-color: var(--ui-accent-strong);
   font-weight: 600;
 }
 
@@ -245,7 +246,7 @@
 }
 
 .swatchBtn[data-active="true"] {
-  border-color: var(--ui-mint-ink);
+  border-color: var(--ui-accent-strong);
   transform: scale(1.14);
 }
 
@@ -296,12 +297,12 @@
 }
 
 .card:hover {
-  border-color: #88a99e;
-  box-shadow: 0 8px 24px rgba(21, 44, 44, 0.06);
+  border-color: var(--ui-accent-line);
+  box-shadow: 0 8px 24px rgba(24, 42, 66, 0.06);
 }
 
 .card[data-selected="true"] {
-  border-color: var(--ui-accent);
+  border-color: var(--ui-accent-strong);
   box-shadow: 0 0 0 1px var(--ui-accent);
 }
 
@@ -351,17 +352,17 @@
   font-weight: 700;
   padding: 3px 7px;
   border-radius: 4px;
-  background: rgba(21, 44, 44, 0.86);
+  background: rgba(24, 42, 66, 0.86);
   color: #fff;
 }
 
 .tierBadge[data-tier="S"] {
-  background: #075343;
+  background: #154679;
   color: #fff;
 }
 
 .tierBadge[data-tier="A"] {
-  background: var(--ui-accent);
+  background: var(--ui-accent-strong);
   color: #fff;
 }
 
@@ -495,7 +496,7 @@
 
 .cardAction[data-active="true"] {
   background: var(--ui-accent-soft);
-  border-color: var(--ui-accent);
+  border-color: var(--ui-accent-strong);
   color: var(--ui-accent-strong);
   font-weight: 600;
 }
@@ -602,9 +603,9 @@
   bottom: 16px;
   transform: translateX(-50%);
   z-index: 40;
-  background: var(--ui-nav);
+  background: #203b5a;
   color: #fff;
-  border: 1px solid #31514b;
+  border: 1px solid #34567b;
   border-radius: 10px;
   padding: 10px 16px;
   display: flex;
@@ -620,8 +621,8 @@
   padding: 6px 12px;
   font-size: 12px;
   cursor: pointer;
-  border: 1px solid #537a70;
-  background: var(--ui-nav-active);
+  border: 1px solid #6289aa;
+  background: #30537a;
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -629,9 +630,9 @@
 }
 
 .dock button[data-primary="true"] {
-  background: var(--ui-mint);
-  border-color: var(--ui-mint);
-  color: var(--ui-mint-ink);
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
   font-weight: 600;
 }
 
@@ -639,7 +640,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(21, 44, 44, 0.56);
+  background: rgba(24, 42, 66, 0.56);
   z-index: 60;
   display: flex;
   align-items: center;
@@ -767,7 +768,7 @@
 .mobileFilters {
   border: 1px solid var(--ui-line);
   background: #fff;
-  color: var(--ui-accent);
+  color: var(--ui-accent-strong);
   padding: 10px 18px;
   font-weight: 600;
   cursor: pointer;

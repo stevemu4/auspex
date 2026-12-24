@@ -4585,11 +4585,11 @@ textarea:focus-visible {
   border-radius: 14px;
 }
 .integrated-workbench .evidence-stepper button.active {
-  background: #e3f4ea;
-  border-color: #a6cbbc;
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-line);
 }
 .integrated-workbench .evidence-stepper button.active > span:first-child {
-  background: #006451;
+  background: var(--ui-accent-strong);
   color: white;
 }
 .integrated-workbench .editor-header {
@@ -4631,7 +4631,7 @@ textarea:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #153e37;
+    background: var(--ui-accent-strong);
     color: white;
     padding: 11px 14px;
     border: none;

@@ -1,5 +1,6 @@
 .radar {
-  background: #ffffff;
+  background: var(--ui-glass);
+  box-shadow: var(--ui-edge), var(--ui-shadow);
   border: 1px solid var(--ui-line);
   border-radius: 8px;
   padding: 16px 18px;
@@ -15,7 +16,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--ui-rim);
+  border-bottom: 1px solid var(--ui-line);
 }
 
 .kicker {
@@ -55,7 +56,7 @@
 
 .linkBtn:hover {
   border-color: var(--ui-ink);
-  background: #fff;
+  background: var(--ui-field);
 }
 
 .kpiStrip {
@@ -75,7 +76,7 @@
 .kpi small {
   display: block;
   font-size: 11px;
-  color: var(--ui-muted);
+  color: #506580;
 }
 
 .kpi strong {
@@ -97,7 +98,7 @@
   border: 1px solid var(--ui-line);
   border-left: 3px solid var(--ui-accent);
   border-radius: 6px;
-  background: #fff;
+  background: var(--ui-field);
   display: grid;
   gap: 6px;
   align-content: start;
@@ -122,7 +123,7 @@
   border-radius: 3px;
   font-weight: 600;
   background: var(--ui-surface);
-  color: var(--ui-muted);
+  color: #506580;
 }
 
 .layerTag {
@@ -141,7 +142,7 @@
 .signalCard p {
   margin: 0;
   font-size: 12px;
-  color: var(--ui-muted);
+  color: #506580;
   line-height: 1.5;
 }
 
@@ -170,7 +171,7 @@
 .scopeFoot {
   margin-top: 10px;
   font-size: 11px;
-  color: var(--ui-muted);
+  color: #506580;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;

@@ -1695,24 +1695,24 @@
 .root,
 .root.cabinetTheme {
   --ink: var(--ui-ink);
-  --ink2: #395652;
+  --ink2: #39516d;
   --muted: var(--ui-muted);
-  --steel: #f1f5f3;
+  --steel: var(--ui-surface);
   --line: var(--ui-line);
-  --sheet: #fff;
+  --sheet: var(--ui-field);
   background: var(--ui-bg);
 }
 .root > header :focus-visible {
-  outline: 2px solid #89eac3;
+  outline: 2px solid var(--ui-accent-strong);
   outline-offset: -2px;
 }
 .root .col,
 .root .sheet,
 .root .tableWrap,
 .root .hits {
-  backdrop-filter: none;
-  border: 1px solid var(--ui-line);
-  box-shadow: none;
+  background: var(--ui-glass-card);
+  border: 1px solid var(--ui-rim);
+  box-shadow: var(--ui-shadow);
   border-radius: 12px;
 }
 .root .eyebrow {
@@ -1772,7 +1772,7 @@
   margin-bottom: 6px;
 }
 .root .tableWrap thead th {
-  background: #e8f0ed;
+  background: #eaf2fb;
   vertical-align: top;
 }
 .root .tableWrap thead a {
@@ -1780,49 +1780,49 @@
   font-weight: 600;
 }
 .root .tableWrap tbody td {
-  border-left: 1px solid #e4ebe8;
+  border-left: 1px solid var(--ui-line);
 }
 .root .tableWrap tbody tr:hover {
-  background: #f7faf9;
+  background: var(--ui-surface);
 }
 .root .diff {
-  background: #eff9f3;
-  color: #124c40;
+  background: #edf5ff;
+  color: #194975;
   font-weight: 500;
 }
 .deltaMark {
   margin-left: 7px;
   display: inline-block;
   font-size: 11px;
-  color: #006451;
-  background: #d9f3e7;
+  color: var(--ui-accent-strong);
+  background: var(--ui-accent-soft);
   padding: 2px 6px;
   border-radius: 4px;
 }
 .root .pickHit {
   color: var(--ui-accent-strong);
-  border-color: #b8d5ca;
+  border-color: var(--ui-accent-line);
   background: #fff;
 }
 .root .pickHit[aria-pressed="true"] {
-  background: #e1f3eb;
+  background: var(--ui-accent-soft);
 }
 .root .selectionLine {
-  background: #123432;
+  background: #193857;
   color: #fff;
   padding: 11px 16px;
   margin-top: 12px;
   border-radius: 10px;
 }
 .root .selectionLine a {
-  color: #aff0d2;
+  color: #badaff;
 }
 .root .hits {
   padding: 0;
   overflow: hidden;
 }
 .root .hits li:hover {
-  background: #f5faf7;
+  background: var(--ui-surface);
 }
 .root .hits a {
   font-weight: 500;
@@ -1832,7 +1832,7 @@
 }
 @media (max-width: 700px) {
   .root .tableWrap th:first-child {
-    background: #f3f7f5;
+    background: var(--ui-surface);
   }
   .deltaMark {
     margin: 0;
@@ -1882,7 +1882,7 @@
 .root .col {
   scroll-margin-top: 135px;
   padding: 19px;
-  border-top: 3px solid #197966;
+  border-top: 3px solid var(--ui-accent-strong);
 }
 .root .col:nth-child(2) {
   border-top-color: #bd7a2c;
@@ -1895,8 +1895,8 @@
   padding-bottom: 10px;
 }
 .root .planPanel {
-  background: #e7f2eb;
-  border: 1px solid #ccdfd6;
+  background: #ecf5ff;
+  border: 1px solid var(--ui-line);
   border-radius: 12px;
   padding: 16px 21px;
 }
@@ -1908,8 +1908,8 @@
   font-size: 13px;
 }
 .root .inlineEditor {
-  background: #f2f7f5;
-  border-color: #aecbc0;
+  background: var(--ui-surface);
+  border-color: var(--ui-accent-line);
 }
 @media (max-width: 760px) {
   .jumps {
@@ -1959,8 +1959,8 @@
   max-width: 210px;
   min-width: 0;
   font-size: 12px;
-  border: 1px solid #51736d;
-  background: #274541;
+  border: 1px solid #6289aa;
+  background: #30537a;
   color: white;
   border-radius: 6px;
   padding: 5px 10px;
@@ -2007,16 +2007,16 @@
 }
 .root a.btn:not(.ghost),
 .root button.btn:not(.ghost):enabled {
-  background: #006451;
+  background: var(--ui-accent-strong);
   color: white;
 }
 .root a.btn:not(.ghost):hover,
 .root button.btn:not(.ghost):enabled:hover {
-  background: #004d40;
+  background: var(--ui-action-hover);
   color: white;
 }
 .root .btn:not(.ghost):focus-visible {
-  outline: 2px solid #006451;
+  outline: 2px solid var(--ui-accent-strong);
   outline-offset: 3px;
 }
 .root .tray button {

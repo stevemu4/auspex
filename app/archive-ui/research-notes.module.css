@@ -12,9 +12,9 @@ button.launch.launch,
 }
 button.launch.launch,
 .sheet footer button:last-child {
-  background: #006451;
+  background: var(--ui-accent-strong);
   color: white;
-  border-color: #006451;
+  border-color: var(--ui-accent-strong);
 }
 .sheet {
   width: min(1060px, 96vw);
@@ -27,7 +27,7 @@ button.launch.launch,
   overscroll-behavior: contain;
 }
 .sheet::backdrop {
-  background: #0d2525aa;
+  background: #1424368a;
   backdrop-filter: blur(4px);
 }
 .sheet header,
@@ -52,7 +52,7 @@ button.launch.launch,
 .sheet > p,
 .sheet small {
   font-size: 13px;
-  color: #516963;
+  color: #4d6178;
 }
 .sheet label,
 .sheet article {
@@ -78,7 +78,7 @@ button.launch.launch,
   margin: 18px 0;
 }
 .columns article {
-  background: #f2f6f3;
+  background: var(--ui-surface);
   padding: 16px;
   border-radius: 10px;
   overflow-wrap: anywhere;
@@ -93,7 +93,7 @@ button.launch.launch,
 }
 .columns blockquote {
   margin: 6px 0 10px;
-  border-left: 2px solid #53b795;
+  border-left: 2px solid var(--ui-accent);
   padding-left: 10px;
   flex: 1;
   font-weight: 400;
@@ -106,7 +106,7 @@ button.launch.launch,
   overflow-wrap: anywhere;
   font: 14px/1.8 var(--ui-font);
   padding: 16px;
-  background: #f3f6f4;
+  background: var(--ui-bg-solid);
 }
 @media (max-width: 750px) {
   .columns {

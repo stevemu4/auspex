@@ -964,14 +964,14 @@
 }
 .merch-reader .room-actions .packaging-link {
   color: white;
-  background: #086a59;
+  background: var(--ui-accent-strong);
   border-color: transparent;
   text-decoration: none;
   font-weight: 600;
   gap: 7px;
 }
 .merch-reader .room-actions .packaging-link:hover {
-  background: #075343;
+  background: var(--ui-action-hover);
 }
 .merch-reader .packaging-link span {
   font-size: 10px;
