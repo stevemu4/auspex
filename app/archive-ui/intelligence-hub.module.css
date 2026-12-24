@@ -22,9 +22,9 @@
 }
 
 .hubTab[data-active="true"] {
-  background: #17191c;
-  border-color: #17191c;
-  color: #f5f3ee;
+  background: var(--ui-nav);
+  border-color: var(--ui-nav);
+  color: #fff;
   font-weight: 600;
 }
 
@@ -58,7 +58,7 @@
   font-size: 11px;
   padding: 3px 8px;
   border-radius: 4px;
-  background: #f5f3ee;
+  background: var(--ui-bg-solid);
   border: 1px solid var(--ui-line);
   color: var(--ui-muted);
 }
@@ -73,13 +73,13 @@
   border: 1px solid var(--ui-rim);
   border-left: 3px solid var(--ui-accent);
   border-radius: 6px;
-  background: #faf9f5;
+  background: var(--ui-surface);
   display: grid;
   gap: 6px;
 }
 
 .findingItem[data-layer="样本解读"] {
-  border-left-color: var(--ui-amber, #a96814);
+  border-left-color: #517491;
 }
 
 .findingItem[data-layer="创意建议"] {
@@ -103,8 +103,8 @@
 }
 
 .findingItem[data-layer="样本解读"] .layerPill {
-  background: var(--ui-amber-soft);
-  color: #7c4a0a;
+  background: #e8eff6;
+  color: #335775;
 }
 
 .findingItem[data-layer="创意建议"] .layerPill {
@@ -164,7 +164,7 @@
 
 .barTrack {
   height: 8px;
-  background: #eeebe3;
+  background: var(--ui-line);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -205,7 +205,7 @@
   padding: 8px 10px;
   font-size: 13px;
   color: var(--ui-ink);
-  background: #faf9f5;
+  background: var(--ui-surface);
 }
 
 .primaryBtn {

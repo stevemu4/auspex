@@ -80,7 +80,7 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
         每日粉丝显示值 · {fmt(min)} 至 {fmt(max)}
       </figcaption>
       <svg viewBox="0 0 500 96" role="img" aria-label="每日粉丝趋势，间断日期留空">
-        <path d="M12 78H488 M12 14H488" fill="none" stroke="#dfdcd4" strokeWidth="1" />
+        <path d="M12 78H488 M12 14H488" fill="none" stroke="var(--ui-line)" strokeWidth="1" />
         <text x="12" y="11" fontSize="9" fill="#5c626b" fontFamily="var(--ui-num)">
           {fmt(max)}
         </text>
@@ -100,11 +100,16 @@ function FanChart({ points, start, end }: { points: Sample[]; start: string; end
                   y1={xy(prev).y}
                   x2={a.x}
                   y2={a.y}
-                  stroke="#145348"
+                  stroke="var(--ui-accent-strong)"
                   strokeWidth="2.2"
                 />
               )}
-              <circle cx={a.x} cy={a.y} r={isPeak ? 4 : 3} fill={isPeak ? "#a96814" : "#145348"}>
+              <circle
+                cx={a.x}
+                cy={a.y}
+                r={isPeak ? 4 : 3}
+                fill={isPeak ? "var(--ui-accent)" : "var(--ui-accent-strong)"}
+              >
                 <title>{p.day + " · " + p.raw}</title>
               </circle>
             </g>

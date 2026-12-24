@@ -521,9 +521,9 @@
 }
 
 .header.roomHeader {
-  background: #17191c;
-  color: #f5f3ee;
-  border-bottom: 1px solid #2b2f36;
+  background: var(--ui-nav);
+  color: #fff;
+  border-bottom: 1px solid var(--ui-nav);
   box-shadow: none;
   backdrop-filter: none;
   gap: 14px;
@@ -532,13 +532,13 @@
 .header .brand {
   font: 700 16px/1 var(--ui-font);
   letter-spacing: 0.09em;
-  color: #f5f3ee;
+  color: #fff;
 }
 .header .nav a {
   font-size: 13px;
   font-weight: 500;
   padding: 7px 9px;
-  color: #c5c2b9;
+  color: #cfe0da;
   border-radius: 5px;
 }
 .header .nav a:hover,
@@ -549,27 +549,27 @@
 .header .accountTrigger:hover,
 .header .modules:hover,
 .header .cmdTrigger:hover {
-  background: #272b32;
+  background: var(--ui-nav-active);
   color: #ffffff;
 }
 .header .nav a[aria-current="page"] {
-  color: #e4b457;
+  color: #a7f8d2;
 }
 .header .nav a[href="/workbench"]::before {
-  border-color: #3a3f48;
+  border-color: #49605f;
 }
 .header .nav .key {
   background: transparent;
   color: inherit;
-  border-color: #555c68;
+  border-color: #78928c;
 }
 .header .cmdTrigger {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid #383d46;
-  background: #202329;
-  color: #c9c6be;
+  border: 1px solid #45635e;
+  background: #213e3b;
+  color: #cfe0da;
   padding: 5px 8px;
   border-radius: 5px;
   font-size: 12px;
@@ -578,7 +578,7 @@
 .header .cmdTrigger kbd {
   font-family: var(--ui-num);
   font-size: 11px;
-  color: #e4b457;
+  color: #a7f8d2;
 }
 .quickLinks {
   display: flex;
@@ -606,8 +606,8 @@
 }
 .header .ingest,
 .header .badge {
-  background: #d49b38;
-  color: #17191c;
+  background: var(--ui-mint);
+  color: var(--ui-mint-ink);
   border: 0;
   font-weight: 600;
 }
@@ -617,24 +617,24 @@
   padding: 6px 11px;
 }
 .header .ingest:hover {
-  background: #e5b254;
-  color: #17191c;
+  background: #c2f9df;
+  color: var(--ui-mint-ink);
 }
 .header .accountTrigger {
-  color: #f5f3ee;
+  color: #fff;
 }
 .header .adminEntry,
 .header .accountLogin {
-  border: 1px solid #3b4049;
+  border: 1px solid #45635e;
   background: none;
-  color: #f5f3ee;
+  color: #fff;
   padding: 6px 10px;
   border-radius: 5px;
 }
 .header .avatar {
-  background: #283634;
-  color: #e4b457;
-  border-color: #404d4b;
+  background: #31514b;
+  color: #baf3dc;
+  border-color: #537a70;
 }
 .header .accountPanel {
   background: #ffffff;
@@ -642,18 +642,18 @@
   border: 1px solid var(--ui-line);
 }
 .header .navHint {
-  color: #d9d4c8;
+  color: #d7e9e0;
 }
 .header :is(a, button, summary):focus-visible {
-  outline: 2px solid #e4b457;
+  outline: 2px solid #82efd0;
   outline-offset: -2px;
 }
 .preview.previewRoom {
-  background: #ebe7dd;
-  color: #4f4b42;
+  background: #e5eee9;
+  color: #405c57;
   text-align: center;
   padding: 3px 12px;
-  border-bottom: 1px solid #dfdcd4;
+  border-bottom: 1px solid #dbe5e1;
   letter-spacing: 0.03em;
   font-size: 12px;
 }

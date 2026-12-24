@@ -263,7 +263,7 @@ export function SiteHeader({
           >
             <rect x="2" y="2" width="20" height="20" rx="2" />
             <path d="M12 2V22 M2 12H22" />
-            <circle cx="7" cy="7" r="2.1" stroke="none" fill="#d49b38" />
+            <circle cx="7" cy="7" r="2.1" stroke="none" fill="#8deac5" />
           </svg>{" "}
           AUSPEX
         </Link>

@@ -26,7 +26,7 @@ select {
   touch-action: manipulation;
 }
 
-/* AUSPEX Next — Templum Atelier unified design tokens (single source of truth). */
+/* Shared AUSPEX workspace tokens. */
 :root {
   --ui-font: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --ui-num: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -54,39 +54,42 @@ select {
   --ui-ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ui-ease-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
 
-  /* Templum Atelier surface & ink hierarchy: warm stone paper, carbon ink, verified deep teal, signal amber */
-  --ui-bg-solid: #f5f3ee;
-  --ui-bg: #f5f3ee;
-  --ui-surface: #faf9f5;
+  /* Company palette shared by navigation and workspaces. */
+  --ui-bg-solid: #f3f6f4;
+  --ui-bg: linear-gradient(#f3f6f4, #f6f7f5);
+  --ui-surface: #f5f7f5;
   --ui-surface-strong: #ffffff;
-  --ui-surface-elevated: #ffffff;
-  --ui-backdrop: rgba(23, 25, 28, 0.42);
-  --ui-ink: #17191c;
-  --ui-muted: #5c626b;
-  --ui-line: #dfdcd4;
-  --ui-rim: #e8e5dd;
-  --ui-field: #ffffff;
-  --ui-glass: #ffffff;
+  --ui-surface-elevated: #fff;
+  --ui-backdrop: rgba(20, 36, 54, 0.24);
+  --ui-ink: #172e32;
+  --ui-muted: #536966;
+  --ui-line: #d8e1de;
+  --ui-rim: #dce5e1;
+  --ui-field: white;
+  --ui-glass: #fff;
   --ui-edge: none;
-  --ui-shadow: 0 1px 3px rgba(23, 25, 28, 0.045);
-  --ui-shadow-float: 0 18px 44px rgba(23, 25, 28, 0.14);
-
-  /* Semantic accents */
-  --ui-accent-strong: #0f433a;
-  --ui-accent: #145348;
-  --ui-accent-soft: #e4f0ec;
-  --ui-amber: #a96814;
-  --ui-amber-soft: #fbf2e1;
-  --ui-success: #1b6553;
-  --ui-success-soft: #e2f1ec;
-  --ui-warning: #a96814;
-  --ui-warning-soft: #fbf2e1;
-  --ui-danger: #a83327;
-  --ui-danger-soft: #faeae7;
+  --ui-shadow: 0 3px 12px #163c3110;
+  --ui-shadow-float: 0 20px 60px rgba(24, 42, 66, 0.16);
+  --ui-accent-strong: #006452;
+  --ui-accent: #007660;
+  --ui-accent-soft: #ddf3ea;
+  --ui-amber: var(--ui-warning);
+  --ui-amber-soft: var(--ui-warning-soft);
+  --ui-success: #3c6858;
+  --ui-success-soft: #dfebe4;
+  --ui-warning: #986317;
+  --ui-warning-soft: #f8efdc;
+  --ui-danger: #a23b2c;
+  --ui-danger-soft: #f8e8e4;
+  --ui-nav: #152c2c;
+  --ui-nav-active: #2c4946;
+  --ui-mint: #9befcb;
+  --ui-mint-ink: #123530;
+  --ui-photo-mat: #eaedf3;
 }
 
 body {
-  background: var(--ui-bg-solid);
+  background: var(--ui-bg-solid) var(--ui-bg);
   color: var(--ui-ink);
   font-family: var(--ui-font);
   font-size: var(--ui-font-base);

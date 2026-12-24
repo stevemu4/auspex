@@ -277,7 +277,10 @@ export function ArchiveSearch({
                       <div className={hub.barTrack}>
                         <div
                           className={hub.barFill}
-                          style={{ width: `${(b.count / max) * 100}%`, background: "#a96814" }}
+                          style={{
+                            width: `${(b.count / max) * 100}%`,
+                            background: "var(--ui-accent)",
+                          }}
                         />
                       </div>
                       <strong>{b.count}</strong>
@@ -324,7 +327,10 @@ export function ArchiveSearch({
                             className={hub.barFill}
                             style={{
                               width: `${(c.count / max) * 100}%`,
-                              background: c.sentiment === "负" ? "#a83327" : "#145348",
+                              background:
+                                c.sentiment === "负"
+                                  ? "var(--ui-danger)"
+                                  : "var(--ui-accent-strong)",
                             }}
                           />
                         </div>

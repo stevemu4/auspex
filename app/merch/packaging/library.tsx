@@ -614,7 +614,7 @@ export default function PackagingLibrary({
           <Link className={s.btn} href="/merch">
             周边策划室 <ArrowUpRight size={14} />
           </Link>
-          <button type="button" className={s.btnAmber} onClick={() => setMoodOpen(true)}>
+          <button type="button" className={s.btnSoft} onClick={() => setMoodOpen(true)}>
             <Bookmark size={14} /> 灵感板 ({moodEntries.length})
           </button>
           <button
@@ -1002,7 +1002,7 @@ export default function PackagingLibrary({
                     <div className={s.barTrack}>
                       <div
                         className={s.barFill}
-                        style={{ width: `${(count / max) * 100}%`, background: "#a96814" }}
+                        style={{ width: `${(count / max) * 100}%`, background: "var(--ui-accent)" }}
                       />
                     </div>
                     <strong>{count}</strong>
@@ -1325,7 +1325,7 @@ export default function PackagingLibrary({
                     <div
                       style={{
                         padding: 12,
-                        background: "#faf9f5",
+                        background: "var(--ui-surface)",
                         border: "1px solid var(--ui-line)",
                         borderRadius: 6,
                       }}
@@ -1399,7 +1399,7 @@ export default function PackagingLibrary({
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 8 }}>
                       <button
                         type="button"
-                        className={s.btnAmber}
+                        className={s.btnSoft}
                         onClick={() => toggleMood(detailEntry.id)}
                       >
                         <Bookmark size={14} />{" "}
