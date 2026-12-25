@@ -1,4 +1,5 @@
 import type { CaseRecord, Evidence } from "./domain.ts";
+import { conflicts } from "./corrections.ts";
 import { exactDate } from "./calendar-view.ts";
 
 export interface ActivityField {
@@ -44,6 +45,8 @@ export function activityField(
   const confirmed = record.facts.find(
     (f) => keys.includes(f.key) && f.confirmedBy && displayValue(f.value),
   );
+  if (confirmed && conflicts(record.facts, confirmed))
+    return { label, text: "", confirmed: false, evidenceIds: [] };
   const material = keys
     .map((key) => record.material?.find((f) => f.label === key && displayValue(f.value)))
     .find(Boolean);
@@ -144,7 +147,32 @@ export function sourcePublication(e: Evidence) {
 /** One projection for versioned writes, index rebuilds and current comparisons.
  * Never mutate the material, historical runs, or the caller's snapshot. */
 export function projectActivity(record: CaseRecord): CaseRecord {
-  const content = activityContent(record);
+  const clean = { ...record };
+  for (const field of record.factDerived || []) {
+    if (field === "merch" || field === "platforms") clean[field] = [];
+    else delete clean[field];
+  }
+  const content = activityContent(clean);
+  const derived: NonNullable<CaseRecord["factDerived"]> = [];
+  for (const [field, item] of [
+    ["mechanic", content.mechanic],
+    ["threshold", content.threshold],
+    ["ip", content.partner],
+    ["merch", content.merch],
+    ["platforms", content.channels],
+  ] as const)
+    if (item.confirmed) derived.push(field);
+  for (const f of record.facts) {
+    if (!f.confirmedBy || !conflicts(record.facts, f)) continue;
+    if (["门槛", "参与门槛", "购买门槛", "threshold"].includes(f.key)) delete clean.threshold;
+    if (["营销机制", "营销机制／权益", "机制", "mechanic", "门槛与权益"].includes(f.key))
+      delete clean.mechanic;
+    if (["联名对象", "联名 IP", "ip"].includes(f.key)) delete clean.ip;
+    if (["周边", "周边产品", "周边 / 物料"].includes(f.key)) clean.merch = [];
+    if (["平台", "传播与渠道", "渠道／线下动作", "传播渠道"].includes(f.key)) clean.platforms = [];
+  }
+  if (derived.length) clean.factDerived = derived;
+  else delete clean.factDerived;
   // Do not turn a remaining unconfirmed candidate into an authoritative summary.
   const indexed = (field: ActivityField, aliases: string[]) =>
     field.confirmed || !record.facts.some((f) => aliases.includes(f.key));
@@ -156,7 +184,7 @@ export function projectActivity(record: CaseRecord): CaseRecord {
       .filter(Boolean);
   const kind = activityField(record, "IP 类别", [], record.ip?.kind);
   return {
-    ...record,
+    ...clean,
     ...(indexed(content.mechanic, [
       "营销机制",
       "营销机制／权益",

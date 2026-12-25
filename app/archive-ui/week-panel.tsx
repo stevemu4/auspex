@@ -1,4 +1,5 @@
 "use client";
+import { conflicts } from "../../lib/archive/corrections";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarRange, ClipboardCheck, FolderPlus, TimerReset } from "lucide-react";
@@ -147,6 +148,9 @@ export function Review({
         </span>
         <Link href={"/c/" + c.id + "/research"}>研究材料 ↗</Link>
       </div>
+      {c.facts.some((f) => f.confirmedBy && conflicts(c.facts, f)) && (
+        <p role="alert">同一字段存在多个已确认值，请在研究材料中选择采用哪一条。</p>
+      )}
       {rows.length > 0 && (
         <p>
           证实 {n("证实")}　证伪 {n("证伪")}　无从得知 {n("无从得知")}　待核{" "}

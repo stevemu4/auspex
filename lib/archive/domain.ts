@@ -169,6 +169,7 @@ export interface CaseRecord {
   platforms: string[];
   kolNote?: string;
   stage: 0 | 1 | 2 | 3;
+  factDerived?: ("mechanic" | "threshold" | "ip" | "merch" | "platforms")[];
   evidenceCount: number;
   ownerId: string;
   updatedBy?: string;

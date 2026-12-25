@@ -61,3 +61,14 @@ test("删除最后一条已确认门槛不能把候选金额当成已确认值",
   c.facts.shift();
   assert.equal(projectActivity(c).threshold, undefined);
 });
+test("历史冲突不按数组首条取值，重新生成的摘要不保留已删除字段", () => {
+  const c = structuredClone(base);
+  c.facts[1].confirmedBy = "u";
+  c.facts.push({ id: "d", key: "平台", value: "小程序", confirmedBy: "u" });
+  const view = projectActivity(c);
+  assert.equal(view.threshold, undefined);
+  assert.deepEqual(view.platforms, ["小程序"]);
+  const removed = projectActivity({ ...view, facts: [] });
+  assert.deepEqual(removed.platforms, []);
+  assert.deepEqual(removed.merch, []);
+});

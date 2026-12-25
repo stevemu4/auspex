@@ -1,4 +1,5 @@
 "use client";
+import { conflicts } from "../../lib/archive/corrections";
 import { archiveSearchUrl, readSearch } from "../../lib/archive/search-state";
 import { Review } from "./week-panel";
 import { CaseTools, PendingWork } from "./case-tools";
@@ -806,13 +807,13 @@ function ArchiveContent({
                   {editPanel(f.id, "facts", f.evidenceIds)}
                   {canEdit && (
                     <div className={s.factActions}>
-                      {!f.confirmedBy && (
+                      {(!f.confirmedBy || conflicts(detail.facts, f)) && (
                         <button
                           disabled={busy || !!editor}
                           className={cn("btn", "ghost", "small")}
                           onClick={() => change("facts", { action: "confirm", factId: f.id })}
                         >
-                          确认事实（替换同类冲突值）
+                          {conflicts(detail.facts, f) ? "选用此值，替换冲突项" : "确认事实"}
                         </button>
                       )}
                       <button

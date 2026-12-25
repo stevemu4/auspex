@@ -91,6 +91,15 @@ const groups = [
   ["平台", "传播与渠道", "渠道／线下动作", "传播渠道"],
   ["联名对象", "联名 IP", "ip"],
 ];
+export function conflicts(facts: Fact[], f: Fact) {
+  const group = groups.find((g) => g.includes(f.key));
+  return (
+    !!group &&
+    facts.some(
+      (x) => x !== f && x.confirmedBy && group.includes(x.key) && x.value.trim() !== f.value.trim(),
+    )
+  );
+}
 export function reconcile(c: CaseRecord, f: Fact, confirm: boolean) {
   const g = groups.findIndex((keys) => keys.includes(f.key));
   if (g < 0) return;
