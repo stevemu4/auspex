@@ -130,7 +130,7 @@ export async function ingest(
     if (!quota.allowed) throw new Error("QUOTA_EXCEEDED");
     const legacy = !prior && (await repo.store.get(repo.root + `attempts/${id}.json`));
     const uncertain = prior?.stage === "extracting" || !!legacy;
-    const recoveryMessage =
+    let recoveryMessage =
       prior?.recoveryMessage ||
       (uncertain && mode === "model"
         ? "上次自动提取未取得完整结果。原始材料已保留，请核对填写后保存；此次重试不会重复调用模型。"
@@ -140,9 +140,16 @@ export async function ingest(
     let material = prior?.material ?? text;
     if (!prior && url) {
       try {
-        material += "\n" + (await fetchPublicText(url));
+        const body = await fetchPublicText(url);
+        if (!body.trim()) throw Error("EMPTY_SOURCE");
+        material += "\n" + body;
       } catch (error) {
         if (error instanceof Error && error.message === "INVALID_URL") throw error;
+        recoveryMessage =
+          error instanceof Error && error.message === "SOURCE_REQUIRES_LOCAL_CAPTURE"
+            ? "该来源需本机采集。链接已保留，请补充正文或截图。"
+            : "未读取到网页正文。链接已保留，请补充原文或截图后再确认。";
+        if (!text.trim() && !bytes) mode = "manual";
       }
     }
     evidence.text = material;
@@ -150,7 +157,13 @@ export async function ingest(
       draft = prior.draft;
       evidence.verbatim = draft.verbatim;
     } else {
-      await repo.store.put(attemptKey, { fingerprint, stage: "prepared", material });
+      await repo.store.put(attemptKey, {
+        fingerprint,
+        stage: "prepared",
+        material,
+        mode,
+        recoveryMessage,
+      });
       if (mode === "model") {
         // Persist before any paid effect. An interrupted call resumes as an editable
         // manual draft, never another charge with an uncertain previous outcome.

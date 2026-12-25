@@ -83,7 +83,8 @@ export async function fetchPublicText(value: string): Promise<string> {
             Accept: "text/html,text/plain",
             "Accept-Encoding": "identity",
           },
-          lookup: (_host, _opts, cb) => cb(null, address.address, address.family),
+          lookup: (_host, opts, cb) =>
+            opts.all ? cb(null, [address]) : cb(null, address.address, address.family),
           timeout: Math.max(1, deadline - Date.now()),
         },
         (res) => {

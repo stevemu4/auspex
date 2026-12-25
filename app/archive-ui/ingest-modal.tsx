@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect, type ClipboardEvent, type FormEvent } from "react";
 import type { Draft, IngestJob, CaseRecord } from "../../lib/archive/domain";
 import { caseTypes } from "../../lib/archive/domain";
-import { api } from "./archive-api";
+import { api, readReply, connectionMessage } from "./archive-api";
 import s from "./archive.module.css";
 
 const cn = (...names: string[]) =>
@@ -48,6 +48,7 @@ export function IngestModal({
   const [url, setUrl] = useState(pending?.url || "");
   const [files, setFiles] = useState<File[]>([]);
   const [job, setJob] = useState<IngestJob | null>(null);
+  const [typeChosen, chooseType] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -164,6 +165,7 @@ export function IngestModal({
     }
     setConfirmReset(false);
     setHint("");
+    chooseType(false);
     setJob(null);
     setDraft(null);
     requestId.current = crypto.randomUUID();
@@ -179,6 +181,7 @@ export function IngestModal({
     const saved = await api<CaseRecord>("/api/archive/cases/" + caseId);
     setBatchCase(saved);
     setFiles(files.slice(1));
+    chooseType(false);
     setJob(null);
     setDraft(null);
     requestId.current = crypto.randomUUID();
@@ -201,12 +204,14 @@ export function IngestModal({
       form.set("requestId", requestId.current);
       if (files[0]) form.set("file", files[0]);
       const r = await fetch("/api/ingest", { method: "POST", body: form });
-      const data = await r.json();
-      if (data.code === "INGEST_INPUT_CHANGED") {
-        requestId.current = crypto.randomUUID();
-        throw Error("材料已变更，原任务已保留。再次提交将使用新编号。");
-      }
-      if (!r.ok) throw new Error(data.error || "投料失败");
+      const data = await readReply(r).catch((e) => {
+        if (e.code === "INGEST_INPUT_CHANGED") {
+          requestId.current = crypto.randomUUID();
+          throw Error("材料已变更，原任务已保留。再次提交将使用新编号。");
+        }
+        throw e;
+      });
+      chooseType(false);
       if (data.duplicateCaseId) {
         await advanceBatch(data.duplicateCaseId);
         return;
@@ -225,7 +230,7 @@ export function IngestModal({
       });
       setTarget(preferredCase?.id || data.candidates[0]?.id || "new");
     } catch (e) {
-      setError((e as Error).message);
+      setError(connectionMessage(e));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -234,6 +239,10 @@ export function IngestModal({
 
   async function save() {
     if (!job || !draft) return;
+    if (target === "new" && job.mode === "manual" && !typeChosen) {
+      setError("请先选择动作类型，再确认入卷。");
+      return;
+    }
     setBusy(true);
     setError("");
     setHint("");
@@ -272,7 +281,7 @@ export function IngestModal({
       });
       await advanceBatch(result.caseId);
     } catch (e) {
-      setError((e as Error).message);
+      setError(connectionMessage(e));
     } finally {
       setBusy(false);
     }
@@ -476,14 +485,17 @@ export function IngestModal({
               <label>
                 动作类型
                 <select
-                  value={draft.type}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      type: e.target.value as Draft["type"],
-                    })
+                  value={
+                    !typeChosen && target === "new" && job?.mode === "manual" ? "" : draft.type
                   }
+                  onChange={(e) => {
+                    chooseType(true);
+                    setDraft({ ...draft, type: e.target.value as Draft["type"] });
+                  }}
                 >
+                  <option value="" disabled>
+                    请选择动作类型
+                  </option>
                   {caseTypes.map((x) => (
                     <option key={x}>{x}</option>
                   ))}
