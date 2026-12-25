@@ -28,9 +28,19 @@ try {
   await p.locator('a[href="/c/demo-case-07#review"]').first().click();
   await p.getByRole("heading", { name: "判断回验" }).waitFor();
   console.log("OK weekly review");
-  await go("/ask");
+  // The server-rendered input exists before handlers attach on cold dev builds.
+  // Wait for the search effect to normalize the URL before typing.
+  await go("/ask?type=全部");
+  await p.waitForURL(root + "/ask");
   await p.locator("#archive-search").fill("哪些品牌用了保温袋");
-  await p.locator("#archive-search").press("Enter");
+  await p.waitForURL((url) => url.searchParams.get("q") === "哪些品牌用了保温袋");
+  const [reply] = await Promise.all([
+    p.waitForResponse(
+      (res) => res.url() === root + "/api/intelligence" && res.request().method() === "POST",
+    ),
+    p.locator("#archive-search").press("Enter"),
+  ]);
+  assert.equal(reply.status(), 200);
   const article = p.getByLabel("跨模块智能研判结果");
   await article.locator('a[href^="/c/"]').first().click();
   await p.getByText("← 返回检索结果").click();
