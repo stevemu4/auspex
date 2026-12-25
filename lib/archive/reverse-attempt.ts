@@ -114,7 +114,7 @@ export async function recoverableReverse<Q extends { allowed: boolean; reason?: 
     throw Error(attempt.status === "failed" ? "REVERSE_ATTEMPT_FAILED" : "REVERSE_IN_PROGRESS");
   for (let retry = 0; retry < 4; retry++) {
     const current = await repo.get(snapshot.id);
-    if (!current) throw Error("NOT_FOUND");
+    if (!current || current.withdrawnAt) throw Error("NOT_FOUND");
     if (current.runs.some((run) => run.id === requestId)) return current;
     // Keep the original input snapshot, but recheck references against current
     // evidence. Concurrent edits are preserved rather than overwritten.
@@ -122,6 +122,8 @@ export async function recoverableReverse<Q extends { allowed: boolean; reason?: 
       ...attempt.run,
       inferences: checkQuotes(attempt.run.inferences, current.facts, current.evidence),
     });
+    current.signal ??= { reportPublished: false };
+    delete current.signal.reviewedAt;
     current.signal.reviewDueAt = reviewDate(
       current.end || phaseEnd(current.campaign?.events ?? [], current.start),
     );

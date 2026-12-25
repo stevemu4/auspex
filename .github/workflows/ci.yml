@@ -12,6 +12,8 @@ jobs:
             npm: "10.9.2"
           - node: "24"
             npm: "11.13.0"
+          - node: "26"
+            npm: "11.13.0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,3 +31,12 @@ jobs:
       - run: npm ci --prefix companions/xhs-watch
       - run: npm run typecheck --prefix companions/xhs-watch
       - run: npm test --prefix companions/xhs-watch
+      - if: matrix.node == '22'
+        run: |
+          node companions/xhs-watch/node_modules/playwright/cli.js install --with-deps chromium
+          node --experimental-strip-types scripts/seed-demo-all.mjs
+          AUSPEX_LOCAL_PREVIEW=1 AUSPEX_PREVIEW_PRIVATE_ROOMS=1 AUSPEX_PREVIEW_ROLE=admin node node_modules/next/dist/bin/next dev --webpack -H 127.0.0.1 -p 3315 > /tmp/preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3315/api/health/ping
+          node scripts/blue-browser.mjs

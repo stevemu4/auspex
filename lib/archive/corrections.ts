@@ -45,6 +45,14 @@ export function correctCase(c: CaseRecord, b: Record<string, unknown>, brands: B
     (end && (!validDate(end) || end < start || !start))
   )
     throw Error("INVALID_FIELDS");
+  if (
+    title === c.title &&
+    brand.id === c.brandId &&
+    type === c.type &&
+    start === c.start &&
+    end === (c.end || "")
+  )
+    throw Error("INVALID_FIELDS:内容没有变化，无需保存");
   const datesChanged = start !== c.start || end !== (c.end || "");
   if (datesChanged && c.campaign) {
     const phases = c.campaign.events.filter((e) => e.kind !== "报道");
@@ -56,6 +64,7 @@ export function correctCase(c: CaseRecord, b: Record<string, unknown>, brands: B
       throw Error("PHASE_DATE_CONFLICT");
     }
   }
+  if (c.campaign?.category === c.type) c.campaign.category = type;
   Object.assign(c, {
     title,
     brandName: brand.name,

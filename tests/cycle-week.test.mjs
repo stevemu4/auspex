@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { weekView } from "../lib/archive/week.ts";
 test("按中国时间自然周区分收录时间、活动日期、已回验、作废与日期缺失", () => {
   const a = {
+    id: "week-sample",
     start: "2025-01-01",
     createdAt: "2026-12-20T16:00:00Z",
     stage: 2,

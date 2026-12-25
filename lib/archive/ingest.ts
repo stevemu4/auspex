@@ -222,7 +222,10 @@ export async function commit(
 ) {
   const job = await repo.job(id);
   if (!job) throw new Error("NOT_FOUND");
-  if (job.caseId) return { caseId: job.caseId };
+  if (job.caseId) {
+    if (!(await repo.readableCase(job.caseId))) throw Error("NOT_FOUND");
+    return { caseId: job.caseId };
+  }
   const d = validateDraft(body.fields);
   if (!["new", "merge"].includes(String(body.decision))) throw new Error("INVALID_FIELDS");
   const merge = body.decision === "merge";

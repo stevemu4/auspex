@@ -212,7 +212,7 @@ const campaigns = [
     title: "「泰式斑斓手打柠」区域限定返场",
     ip: undefined,
     start: "2026-11-10",
-    end: "2026-12-05",
+    end: "2026-11-24",
     product: "斑斓手打柠檬茶、椰香斑斓冰柠",
     mechanic: "经典人气款返场，小程序领 3 元立减券，购双杯得翠绿斑斓限定纸袋",
     threshold: "¥29 双杯返场",
@@ -225,7 +225,7 @@ const campaigns = [
         label: "区域返场预告",
         kind: "上线",
         date: "2026-11-10",
-        end: "2026-12-05",
+        end: "2026-11-24",
         status: "recorded",
       },
     ],
@@ -236,7 +236,7 @@ const campaigns = [
     type: "渠道",
     title: "「山雾茶礼」企业年货与礼盒预售",
     ip: undefined,
-    start: "2026-12-19",
+    start: "2026-12-22",
     end: "2027-01-20",
     product: "冻干茶粉礼盒、乌龙茶包伴手礼",
     mechanic: "小程序与天猫旗舰店同步开启早鸟 88 折预售，定制丝带手提礼盒",
@@ -249,7 +249,7 @@ const campaigns = [
       {
         label: "年货茶礼早鸟预售开启",
         kind: "上线",
-        date: "2026-12-19",
+        date: "2026-12-22",
         end: "2027-01-20",
         status: "recorded",
       },
@@ -319,7 +319,7 @@ for (const [idx, c] of campaigns.entries()) {
 
   const runId = `run-${c.id}`;
   const runs =
-    idx < 5
+    idx < 5 || c.id === "demo-case-07"
       ? [
           {
             id: runId,
@@ -390,9 +390,18 @@ for (const [idx, c] of campaigns.entries()) {
       evidence: [ev1, ev2, ev3],
       facts,
       runs,
+      dateBasis: "表格记载",
+      signal: {
+        reportPublished: false,
+        reviewDueAt: runs.length
+          ? new Date(Date.parse(c.end) + 30 * 86400000).toISOString().slice(0, 10)
+          : undefined,
+      },
       campaign: {
         category: c.type,
         context: c.packaging,
+        tags: [],
+        gaps: [],
         coverageThrough: "2026-12-23",
         events: c.events.map((e, ei) => ({
           id: `cev-${c.id}-${ei}`,
@@ -402,6 +411,7 @@ for (const [idx, c] of campaigns.entries()) {
           end: e.end,
           status: e.status,
           basis: "text",
+          note: "",
           evidenceIds: [ev1.id],
         })),
       },
@@ -867,7 +877,7 @@ const packagingSpecs = [
     entityType: "渠道礼盒",
     year: 2026,
     month: 12,
-    date: "2026-12-19",
+    date: "2026-12-22",
     access: "¥128 线上早鸟礼盒",
     details: "茶棕色棉感肌理特种纸裱灰板，多层浮雕击凸山峦轮廓 + 细线烫金，配哑光缎带提手。",
     style: "极简留白",
