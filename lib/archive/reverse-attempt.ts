@@ -1,3 +1,4 @@
+import { reviewDate, phaseEnd } from "./corrections.ts";
 import {
   checkQuotes,
   gradeNewInference,
@@ -121,10 +122,9 @@ export async function recoverableReverse<Q extends { allowed: boolean; reason?: 
       ...attempt.run,
       inferences: checkQuotes(attempt.run.inferences, current.facts, current.evidence),
     });
-    if (current.end)
-      current.signal.reviewDueAt = new Date(Date.parse(current.end) + 30 * 86400_000)
-        .toISOString()
-        .slice(0, 10);
+    current.signal.reviewDueAt = reviewDate(
+      current.end || phaseEnd(current.campaign?.events ?? [], current.start),
+    );
     try {
       return await repo.save(current, current.version, requestId);
     } catch (error) {

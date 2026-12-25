@@ -137,9 +137,20 @@ export function enforceConfidenceCeiling(
 
 export function extractYuan(text?: string): number | null {
   if (!text) return null;
-  const m = text
-    .normalize("NFKC")
-    .match(/¥\s*(\d{1,3}(?:\.\d{1,2})?)(?![\d.])|(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s*元/);
+  const value = text.normalize("NFKC");
+  const gates = Array.from(
+    value.matchAll(/满\s*¥?\s*(\d{1,3}(?:\.\d{1,2})?)(?![\d.])\s*(?=元|减|赠|送|享|得|可|$)/g),
+  );
+  if (gates.length > 1) return null;
+  if (
+    !gates.length &&
+    (/折扣|半价|换购|加价|立减|减免|单杯|元起|优惠券|\d+元券|原价|加\s*\d|减\s*\d/.test(value) ||
+      value.match(/\d+(?:\.\d+)?/g)?.length !== 1)
+  )
+    return null;
+  const m =
+    gates[0] ??
+    value.match(/¥\s*(\d{1,3}(?:\.\d{1,2})?)(?![\d.])|(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s*元/);
   if (!m) return null;
   const [whole, fraction = ""] = (m[1] ?? m[2]).split(".");
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));

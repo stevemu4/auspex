@@ -139,6 +139,7 @@ export interface Run {
   status: "success";
 }
 export interface CaseRecord {
+  withdrawnAt?: string;
   campaign?: Campaign;
   id: string;
   brandId: string;

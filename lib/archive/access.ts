@@ -79,6 +79,7 @@ export function failure(e: unknown) {
     INVALID_IMPORT: [400, "导入包格式无效，请检查编号、日期、来源和字段"],
     IMPORT_CONFLICT: [409, "相同编号已有不同版本，请先复核；原案卷未被覆盖"],
     NOT_FOUND: [404, "内容不存在"],
+    PHASE_DATE_CONFLICT: [409, "多阶段案卷请按阶段核对日期，不能覆盖原始时间线"],
     VERSION_CONFLICT: [409, "记录已被其他操作修改，请刷新后重试"],
     REVERSE_RESULT_UNKNOWN: [
       409,

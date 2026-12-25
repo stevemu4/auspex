@@ -1,0 +1,59 @@
+.tools {
+  font-size: 13px;
+  color: #405976;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.tools summary,
+.tools button,
+.tools a {
+  cursor: pointer;
+  color: #0866b7;
+  font-weight: 600;
+}
+.tools button,
+.tools input,
+.tools select {
+  background: white;
+  border: 1px solid #bfd4ea;
+  padding: 9px 13px;
+  border-radius: 8px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.tools form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  background: #f2f7ff;
+  padding: 18px;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.tools label {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: min(160px, 100%);
+}
+.tools label:first-child {
+  flex-basis: 100%;
+}
+.tools p {
+  width: 100%;
+  margin: 0;
+  line-height: 1.6;
+}
+.tools button:hover,
+.tools form button:first-of-type {
+  background: #0866b7;
+  color: white;
+}
+.tools [role="alert"] {
+  color: #a53622;
+}
+.tools button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

@@ -117,7 +117,12 @@ export class SharedArchiveRepository extends BlobCaseRepository {
   }
 
   private visibleCases<T extends Pick<CaseSummary, "id" | "brandName">>(cases: T[]) {
-    return cases.filter((c) => this.allowed(c.id) && !inactiveBrand(c.brandName));
+    return cases.filter(
+      (c) =>
+        this.allowed(c.id) &&
+        !inactiveBrand(c.brandName) &&
+        !(c as { withdrawnAt?: string }).withdrawnAt,
+    );
   }
 
   override async list() {
@@ -126,7 +131,8 @@ export class SharedArchiveRepository extends BlobCaseRepository {
 
   async cabinetDirectory() {
     const [snapshot, preference] = await Promise.all([this.rawDirectory(), this.readPreference()]);
-    const visible = this.visibleCases(snapshot.rows);
+    const hasWithdrawals = await this.store.get(this.root + "has-withdrawals.json");
+    const visible = hasWithdrawals ? await this.list() : this.visibleCases(snapshot.rows);
     const counts: Record<string, number> = Object.create(null);
     for (const row of visible) counts[row.brandId] = (counts[row.brandId] ?? 0) + 1;
     const brands = snapshot.brands
@@ -187,9 +193,21 @@ export class SharedArchiveRepository extends BlobCaseRepository {
     };
   }
 
+  async withdrawn() {
+    requireArchiveEditor(this);
+    return (await super.list())
+      .filter((c) => c.withdrawnAt && this.allowed(c.id) && !inactiveBrand(c.brandName))
+      .map(({ id, title, version }) => ({ id, title, version }));
+  }
+  override async readableCase(id: string) {
+    const c = await super.readableCase(id);
+    return c?.withdrawnAt ? null : c;
+  }
   override async get(id: string) {
     safeId(id);
-    return this.allowed(id) ? super.get(id) : null;
+    if (!this.allowed(id)) return null;
+    const c = await super.get(id);
+    return c?.withdrawnAt && !this.canEdit ? null : c;
   }
 
   override async evidence(id: string, evidenceId: string) {
@@ -215,6 +233,8 @@ export class SharedArchiveRepository extends BlobCaseRepository {
   override async save(...args: Parameters<BlobCaseRepository["save"]>) {
     requireArchiveEditor(this);
     if (args[0].ownerId !== this.ownerId) throw new Error("FORBIDDEN");
+    if (args[0].withdrawnAt)
+      await this.store.put(this.root + "has-withdrawals.json", { active: true });
     return super.save({ ...args[0], updatedBy: this.viewerId }, args[1], args[2]);
   }
 

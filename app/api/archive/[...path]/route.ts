@@ -1,3 +1,4 @@
+import { correctCase, reconcile } from "../../../../lib/archive/corrections";
 import { planModel } from "../../../../shared/plan-config.ts";
 import { traced, storeTelemetrySnapshot } from "../../../../lib/archive/telemetry";
 import { archiveCacheStats } from "../../../../lib/archive/repository";
@@ -18,6 +19,14 @@ async function archiveGet(_request: Request, { params }: { params: Promise<{ pat
     const ctx = await archiveContext();
     const { repo, user } = ctx;
     const p = (await params).path;
+    if (p[0] === "correction-brands") {
+      requireArchiveEditor(ctx);
+      return json(await repo.brands());
+    }
+    if (p[0] === "pending") {
+      requireArchiveEditor(ctx);
+      return json({ drafts: await repo.pendingJobs(), withdrawn: await repo.withdrawn() });
+    }
     if (p.length === 1 && p[0] === "diagnostics") {
       if (!ctx.admin) throw Error("FORBIDDEN");
       return json({ cache: archiveCacheStats(), store: storeTelemetrySnapshot() });
@@ -54,6 +63,14 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
     const c = await repo.get(p[1]);
     if (!c) throw new Error("NOT_FOUND");
     const requestId = safeId(body.requestId);
+    if (p[2] === "restore" || p[2] === "withdraw" || p[2] === "correct") {
+      if (p[2] === "restore") delete c.withdrawnAt;
+      else if (c.withdrawnAt) throw Error("NOT_FOUND");
+      else if (p[2] === "withdraw") c.withdrawnAt = new Date().toISOString();
+      else correctCase(c, body, await repo.brands());
+      return json(visiblePlanLinks(await repo.save(c, Number(body.version), requestId), user.id));
+    }
+    if (c.withdrawnAt) throw Error("NOT_FOUND");
     if (p[2] === "facts") {
       if (body.action === "suggest") {
         const candidates = suggestions(c)
@@ -71,10 +88,10 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
       const f = c.facts.find((f) => f.id === body.factId);
       if (!f) throw new Error("NOT_FOUND");
       if (body.action === "delete") {
-        if (["机制", "mechanic", "营销机制"].includes(f.key)) delete c.mechanic;
-        if (["门槛", "购买门槛", "参与门槛", "threshold"].includes(f.key)) delete c.threshold;
+        reconcile(c, f, false);
         c.facts = c.facts.filter((x) => x.id !== f.id);
       } else if (body.action === "confirm") {
+        reconcile(c, f, true);
         f.confirmedBy = user.id;
       } else if (
         body.action === "edit" &&
@@ -82,6 +99,7 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
         body.value.trim() &&
         body.value.length <= 2000
       ) {
+        reconcile(c, f, false);
         f.value = body.value.trim();
         f.confirmedBy = undefined;
       } else throw new Error("INVALID_FIELDS");

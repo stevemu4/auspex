@@ -1,3 +1,4 @@
+import { phaseEnd } from "../archive/corrections.ts";
 import { literalCandidate } from "../archive/candidates.ts";
 import { resolveCabinet } from "../archive/domain.ts";
 import { digest, type CaseRepository } from "../archive/repository.ts";
@@ -317,6 +318,7 @@ export async function importItem(
       !exactDate(old.start) && first
         ? {
             start: first,
+            end: phaseEnd(phaseEvents, first),
             dateBasis: (proven.find((e) => e.date === first)?.kind === "官宣"
               ? "官宣"
               : "首见") as CaseRecord["dateBasis"],

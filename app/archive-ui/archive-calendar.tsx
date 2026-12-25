@@ -11,7 +11,6 @@ import {
   campaignEvents,
   campaignInMonth,
   campaignSearch,
-  campaignMonth,
   eventOnDay,
   eventInMonth,
   eventDate,
@@ -66,7 +65,7 @@ function CampaignReader({
             <i />
             {item.brandName}
           </span>
-          <span>{item.campaign?.category || "待整理"}</span>
+          <span>{item.campaign?.category || item.type || "待整理"}</span>
         </div>
         <h2>{item.title}</h2>
         <p>{item.campaign?.context}</p>
@@ -197,13 +196,7 @@ export function ArchiveCalendar({
   const params = useSearchParams(),
     today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" });
   const [month, setMonth] = useState(() =>
-    validMonth(params.get("month"))
-      ? params.get("month")!
-      : cases
-          .map(campaignMonth)
-          .filter((m): m is string => !!m)
-          .sort()
-          .at(-1) || today.slice(0, 7),
+    validMonth(params.get("month")) ? params.get("month")! : today.slice(0, 7),
   );
   const [brand, setBrand] = useState(params.get("brand") || ""),
     [query, setQuery] = useState(params.get("q") || ""),
@@ -224,7 +217,7 @@ export function ArchiveCalendar({
   const filtered = cases.filter(
     (c) =>
       (!brand || c.brandId === brand) &&
-      (!category || c.campaign?.category === category) &&
+      (!category || (c.campaign?.category || c.type) === category) &&
       campaignSearch(c, query),
   );
   const monthly = filtered.filter((c) => campaignInMonth(c, month, showReports)),
@@ -449,9 +442,11 @@ export function ArchiveCalendar({
             }}
           >
             <option value="">全部类型</option>
-            {[...new Set(cases.map((c) => c.campaign?.category || "待整理"))].sort().map((t) => (
-              <option key={t}>{t}</option>
-            ))}
+            {[...new Set(cases.map((c) => c.campaign?.category || c.type || "待整理"))]
+              .sort()
+              .map((t) => (
+                <option key={t}>{t}</option>
+              ))}
           </select>
           {(brand || query || category || day || undatedOnly) && (
             <button
@@ -752,7 +747,7 @@ export function ArchiveCalendar({
                         <i />
                         {brandShort(c.brandName)}
                       </span>
-                      <small>{c.campaign?.category || "待整理"}</small>
+                      <small>{c.campaign?.category || c.type || "待整理"}</small>
                     </span>
                     <strong>{c.title}</strong>
                     <span className={s.steps}>

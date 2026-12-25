@@ -1,5 +1,6 @@
 "use client";
 import { archiveSearchUrl, readSearch } from "../../lib/archive/search-state";
+import { CaseTools, PendingWork } from "./case-tools";
 import { PageLoading } from "./navigation-feedback";
 import { ResearchDesk } from "./research-desk";
 import { ActivityDetail } from "./activity-detail";
@@ -466,16 +467,27 @@ function ArchiveContent({
     );
     if (!caseCounts || !index.brands.length) return renderRoom();
     return (
-      <ResearchDesk
-        brands={index.brands}
-        counts={caseCounts}
-        selected={index.preferences.compare}
-        select={select}
-        saving={savingSelection}
-        scope={viewer.email || viewer.displayName}
-        open={setLightbox}
-        renderRoom={renderRoom}
-      />
+      <>
+        {" "}
+        {canEdit && (
+          <PendingWork
+            resume={(id) => {
+              setResumeJobId(id);
+              setIngestOpen(true);
+            }}
+          />
+        )}
+        <ResearchDesk
+          brands={index.brands}
+          counts={caseCounts}
+          selected={index.preferences.compare}
+          select={select}
+          saving={savingSelection}
+          scope={viewer.email || viewer.displayName}
+          open={setLightbox}
+          renderRoom={renderRoom}
+        />
+      </>
     );
   }
   function brandPage() {
@@ -629,6 +641,7 @@ function ArchiveContent({
             )}
           </div>
         </div>
+        {canEdit && <CaseTools key={detail.id + detail.version} record={detail} />}
         <div className={activityStyles.pageGrid}>
           <article className={activityStyles.sheet}>
             <ActivityDetail
@@ -665,6 +678,7 @@ function ArchiveContent({
           <Link href={"/b/" + detail.brandId}>{detail.brandName}</Link> /{" "}
           <Link href={`/c/${detail.id}`}>品牌动作</Link> / <span>研究材料</span>
         </div>
+        {canEdit && <CaseTools key={detail.id + detail.version} record={detail} />}
         <div className={s.dossHead}>
           <div>
             <div className={s.eyebrow}>
@@ -788,7 +802,7 @@ function ArchiveContent({
                           className={cn("btn", "ghost", "small")}
                           onClick={() => change("facts", { action: "confirm", factId: f.id })}
                         >
-                          确认事实
+                          确认事实（替换同类冲突值）
                         </button>
                       )}
                       <button

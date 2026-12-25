@@ -27,7 +27,7 @@ export function selectMonthCases<T extends CaseSummary>(cases: T[], scope: Month
     .filter(
       (c) =>
         (!scope.brand || c.brandId === scope.brand) &&
-        (!scope.category || c.campaign?.category === scope.category) &&
+        (!scope.category || (c.campaign?.category || c.type) === scope.category) &&
         campaignSearch(c, scope.query || "") &&
         campaignInMonth(c, scope.month, scope.showReports),
     )
