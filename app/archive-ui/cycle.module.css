@@ -57,3 +57,162 @@
   opacity: 0.6;
   cursor: wait;
 }
+.week,
+.review {
+  margin: 0 0 20px;
+  background: #fff;
+  border: 1px solid #d5e2ef;
+  border-radius: 16px;
+  padding: 20px 24px 12px;
+  color: #162f4a;
+  font-size: 14px;
+  box-shadow: 0 4px 16px #2865a008;
+  scroll-margin-top: 94px;
+}
+.top,
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.top h2 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.top span,
+.week time,
+.review p,
+.week p {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #4e6580;
+  line-height: 1.75;
+}
+.top a,
+.footer button {
+  margin-left: auto;
+  color: #0866b7;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+.tabs button,
+.footer button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  background: #eff5fc;
+  color: #365877;
+  font-size: 14px;
+  font-weight: 550;
+}
+.tabs button[aria-pressed="true"] {
+  background: #0866b7;
+  color: white;
+}
+.tabs button b {
+  margin-left: auto;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: grid;
+  grid-template-columns: 60px minmax(70px, 12%) 1fr 16px;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #203b58;
+  border-bottom: 1px solid #e6edf6;
+  min-height: 44px;
+}
+.row:hover,
+.judge summary:hover {
+  color: #0866b7;
+}
+.row span,
+.row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.footer button {
+  margin: 5px 0;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.judge {
+  padding: 10px 0;
+  border-top: 1px solid #dde6ef;
+}
+.judge summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.judge input {
+  width: min(480px, 100%);
+}
+.review form {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .week,
+  .review {
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .tabs {
+    gap: 5px;
+    margin: 10px 0 4px;
+  }
+  .tabs button {
+    flex-direction: column-reverse;
+    padding: 8px 0;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .tabs button b {
+    margin: 0;
+    font-size: 19px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .row {
+    grid-template-columns: 42px 62px 1fr 14px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .top {
+    gap: 8px;
+  }
+  .top h2 {
+    font-size: 18px;
+  }
+  .footer {
+    gap: 2px;
+  }
+  .footer button {
+    font-size: 12px;
+  }
+  .tools input,
+  .tools select {
+    font-size: 16px;
+  }
+  .tools {
+    margin: 6px 0;
+  }
+}

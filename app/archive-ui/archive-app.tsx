@@ -1,5 +1,6 @@
 "use client";
 import { archiveSearchUrl, readSearch } from "../../lib/archive/search-state";
+import { Review } from "./week-panel";
 import { CaseTools, PendingWork } from "./case-tools";
 import { PageLoading } from "./navigation-feedback";
 import { ResearchDesk } from "./research-desk";
@@ -465,19 +466,25 @@ function ArchiveContent({
         onIngest={() => setIngestOpen(true)}
       />
     );
-    if (!caseCounts || !index.brands.length) return renderRoom();
+    const pending = canEdit ? (
+      <PendingWork
+        resume={(id) => {
+          setResumeJobId(id);
+          setIngestOpen(true);
+        }}
+      />
+    ) : null;
+    if (!caseCounts || !index.brands.length)
+      return (
+        <>
+          {pending}
+          {renderRoom()}
+        </>
+      );
     return (
       <>
-        {" "}
-        {canEdit && (
-          <PendingWork
-            resume={(id) => {
-              setResumeJobId(id);
-              setIngestOpen(true);
-            }}
-          />
-        )}
         <ResearchDesk
+          pending={pending}
           brands={index.brands}
           counts={caseCounts}
           selected={index.preferences.compare}
@@ -644,6 +651,7 @@ function ArchiveContent({
         {canEdit && <CaseTools key={detail.id + detail.version} record={detail} />}
         <div className={activityStyles.pageGrid}>
           <article className={activityStyles.sheet}>
+            <Review c={detail} busy={busy} edit={canEdit} save={change} />
             <ActivityDetail
               record={detail}
               onAnalyze={() => router.push(`/c/${detail.id}/workbench`)}
@@ -1000,12 +1008,12 @@ function ArchiveContent({
             </h2>
             <div className={s.sig}>
               <span className={s.muted}>公开战报</span>
-              <b>{detail.signal.reportPublished ? "已有来源记录" : "尚未收录"}</b>
+              <b>{detail.signal?.reportPublished ? "已有来源记录" : "尚未收录"}</b>
               <span className={s.muted}>未收录不代表没有发生。</span>
             </div>
             <div className={s.sig}>
               <span className={s.muted}>回验日期</span>
-              <b>{detail.signal.reviewDueAt || "反推后按结束日计算"}</b>
+              <b>{detail.signal?.reviewDueAt || "反推后按结束日计算"}</b>
             </div>
             {[1, 2, 3].map((t) => {
               const h = caseHitRate(detail, t),

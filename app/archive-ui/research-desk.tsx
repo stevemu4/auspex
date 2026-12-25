@@ -32,6 +32,7 @@ import { CabinetCache } from "./cabinet-cache";
 import { brandColor } from "../../lib/archive/brand-colors";
 import { activityDate, activityTimeKey, sourceUrl } from "../../lib/archive/activity-view";
 import type { Brand, CaseRecord, Evidence } from "../../lib/archive/domain";
+import { WeekPanel } from "./week-panel";
 import { ExecutiveRadarBanner } from "./executive-radar";
 import s from "./research-desk.module.css";
 
@@ -44,6 +45,7 @@ function Proof({ record, open }: { record: CaseRecord; open: (e: Evidence) => vo
   const facts = record.facts.filter((f) => f.evidenceIds.includes(e.id));
   return (
     <div className={s.proof}>
+      <ExecutiveRadarBanner />
       <div className={s.line}>
         <strong>
           <Paperclip size={15} /> 来源核对
@@ -99,6 +101,7 @@ export function ResearchDesk({
   scope,
   open,
   renderRoom,
+  pending,
   children,
 }: {
   brands: Brand[];
@@ -108,6 +111,7 @@ export function ResearchDesk({
   saving: boolean;
   scope: string;
   open: (e: Evidence) => void;
+  pending?: ReactNode;
   renderRoom?: () => ReactNode;
   children?: ReactNode;
 }) {
@@ -217,7 +221,7 @@ export function ResearchDesk({
   return (
     <div className={s.scroll} data-desk>
       <div className={s.desk}>
-        <ExecutiveRadarBanner />
+        <WeekPanel>{pending}</WeekPanel>
         <div className={s.top}>
           <div>
             <small>BRAND RESEARCH</small>

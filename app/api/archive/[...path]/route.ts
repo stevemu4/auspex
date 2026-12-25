@@ -1,3 +1,5 @@
+import { dayKey } from "../../../../lib/collection/config";
+import { weekView } from "../../../../lib/archive/week";
 import { correctCase, reconcile } from "../../../../lib/archive/corrections";
 import { planModel } from "../../../../shared/plan-config.ts";
 import { traced, storeTelemetrySnapshot } from "../../../../lib/archive/telemetry";
@@ -19,6 +21,7 @@ async function archiveGet(_request: Request, { params }: { params: Promise<{ pat
     const ctx = await archiveContext();
     const { repo, user } = ctx;
     const p = (await params).path;
+    if (p[0] === "week") return json(weekView(await repo.list(), dayKey()));
     if (p[0] === "correction-brands") {
       requireArchiveEditor(ctx);
       return json(await repo.brands());
@@ -63,6 +66,7 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
     const c = await repo.get(p[1]);
     if (!c) throw new Error("NOT_FOUND");
     const requestId = safeId(body.requestId);
+    c.signal ??= { reportPublished: false };
     if (p[2] === "restore" || p[2] === "withdraw" || p[2] === "correct") {
       if (p[2] === "restore") delete c.withdrawnAt;
       else if (c.withdrawnAt) throw Error("NOT_FOUND");

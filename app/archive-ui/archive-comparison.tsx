@@ -1,4 +1,5 @@
 "use client";
+import { meetingBrief } from "./week-panel";
 import { ResearchNotes } from "./research-notes";
 import { discussionKey } from "../../lib/archive/discussion";
 import Link from "next/link";
@@ -113,6 +114,11 @@ export function CompareView({
       <div className={s.eyebrow}>CASE COMPARISON</div>
       <div className={s.head}>
         <h1>对比台</h1>
+        {rows.length === 3 && (
+          <button type="button" className={hub.primaryBtn} onClick={() => meetingBrief(rows)}>
+            导出周会参考包
+          </button>
+        )}
         {rows.length >= 2 && (
           <button
             type="button"
