@@ -105,7 +105,7 @@ export function activityContent(record: CaseRecord) {
     ["渠道／线下动作", "传播渠道", "平台"],
     record.platforms?.join("、"),
   );
-  const scope = f("适用地区", ["适用地区／渠道", "活动范围", "地区与渠道"]);
+  const scope = f("适用地区", ["适用地区／渠道", "活动范围", "地区与渠道", "地区"]);
   const images = record.evidence.filter((e) => e.kind === "image" && e.blobKey);
   const unknown = f("待核实信息", ["信息边界"]);
   // Keep the imported note intact; present the current attachment state.

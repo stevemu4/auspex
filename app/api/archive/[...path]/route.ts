@@ -21,6 +21,16 @@ async function archiveGet(_request: Request, { params }: { params: Promise<{ pat
     const ctx = await archiveContext();
     const { repo, user } = ctx;
     const p = (await params).path;
+    if (p[0] === "note-link" && p[1]) {
+      if (!ctx.admin) throw Error("FORBIDDEN");
+      requireArchiveEditor(ctx);
+      const job = await repo.job(safeId("xhs-" + safeId(p[1])));
+      if (job?.caseId) {
+        const record = await repo.readableCase(job.caseId);
+        return json(record ? { caseId: record.id } : { unavailable: true });
+      }
+      return json(job?.status === "ready" ? { jobId: job.id } : {});
+    }
     if (p[0] === "week") return json(weekView(await repo.list(), dayKey()));
     if (p[0] === "correction-brands") {
       requireArchiveEditor(ctx);
@@ -91,6 +101,7 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
       }
       const f = c.facts.find((f) => f.id === body.factId);
       if (!f) throw new Error("NOT_FOUND");
+      const prior = c.facts.filter((x) => x.confirmedBy);
       if (body.action === "delete") {
         reconcile(c, f, false);
         c.facts = c.facts.filter((x) => x.id !== f.id);
@@ -109,7 +120,9 @@ async function archivePost(request: Request, { params }: { params: Promise<{ pat
       } else throw new Error("INVALID_FIELDS");
       c.runs = c.runs.map((r) => ({
         ...r,
-        inferences: checkQuotes(r.inferences, c.facts, c.evidence, f.id),
+        inferences: [
+          ...new Set([f.id, ...prior.filter((x) => !x.confirmedBy).map((x) => x.id)]),
+        ].reduce((rows, id) => checkQuotes(rows, c.facts, c.evidence, id), r.inferences),
       }));
       if (c.runs.at(-1)?.inferences.some((i) => i.needsReview)) delete c.signal.reviewedAt;
       return json(visiblePlanLinks(await repo.save(c, Number(body.version), requestId), user.id));

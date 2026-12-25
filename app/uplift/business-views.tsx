@@ -257,7 +257,8 @@ export async function BusinessViews({ ctx, view, q }: { ctx: PageCtx; view: stri
     );
   }
   if (view === "benchmarks") {
-    const launches = caseSignals(await ctx.repo.list()).filter((c) => c.city);
+    const candidates = caseSignals(await ctx.repo.list());
+    const launches = candidates.filter((c) => c.city);
     const filtered = stats.filter(
       (p) =>
         (!q.level || p.level === q.level) &&
@@ -307,6 +308,10 @@ export async function BusinessViews({ ctx, view, q }: { ctx: PageCtx; view: stri
         </section>
         <section className={s.card}>
           <h2>项目目标对账</h2>
+          <p>
+            竞品上新共 {candidates.length} 条，其中 {candidates.length - launches.length}{" "}
+            条因适用地区未知或冲突未纳入同范围对照。同期动作仅供排查，不能据此判断销量变化的原因。
+          </p>
           <p>
             测算台可指定项目 SKU 或全店营业额口径。项目 SKU 实绩可在项目登记里填写 BI
             汇总及依据；全店实绩取同范围的门店日销。

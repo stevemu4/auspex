@@ -1,5 +1,5 @@
 .detail {
-  --muted: #728096;
+  --muted: #506782;
   --line: rgba(110, 137, 166, 0.18);
   color: #263447;
   font-family:
@@ -566,4 +566,29 @@
   background: var(--ui-surface);
   border-radius: 8px;
   padding-inline: 12px;
+}
+@media (max-width: 720px) {
+  .page .backbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .page .backbar > a {
+    white-space: nowrap;
+  }
+  .page .backbar > div {
+    row-gap: 4px !important;
+  }
+  .page .hero {
+    padding: 10px 0 14px;
+  }
+  .page .hero h1 {
+    font-size: 23px;
+  }
+  .page .kicker {
+    margin-bottom: 14px;
+  }
+  .page .sheet {
+    padding: 16px;
+  }
 }

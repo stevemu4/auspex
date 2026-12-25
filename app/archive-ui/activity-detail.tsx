@@ -15,6 +15,7 @@ import { CampaignTimeline } from "./campaign-timeline";
 
 export function ActivityDetail({
   record,
+  review,
   embedded = false,
   headingRef,
   headingId,
@@ -22,6 +23,7 @@ export function ActivityDetail({
   onManage,
 }: {
   record: CaseRecord;
+  review?: React.ReactNode;
   embedded?: boolean;
   headingRef?: Ref<HTMLHeadingElement>;
   headingId?: string;
@@ -122,7 +124,12 @@ export function ActivityDetail({
       <header className={s.hero}>
         <div className={s.kicker}>
           <span>活动档案</span>
-          <span>{record.campaign?.category || record.type}</span>
+          <span>
+            {record.type}
+            {record.campaign?.category && record.campaign.category !== record.type
+              ? " · " + record.campaign.category
+              : ""}
+          </span>
         </div>
         <dl className={s.metadata}>
           <div>
@@ -163,6 +170,7 @@ export function ActivityDetail({
         ) && <a href={"#" + prefix + "-mechanism"}>玩法与传播</a>}
         <a href={"#" + prefix + "-sources"}>日期与来源 ↓</a>
       </nav>
+      {review}
       {record.campaign?.reviewNote && <p>{record.campaign.reviewNote}</p>}
       {missing.length > 0 && (
         <p className={s.missing}>待补：{missing.join("、")}。已有资料见下方。</p>

@@ -446,7 +446,7 @@ export function SiteHeader({
       </header>
       {preview && (
         <div className={s.preview + " " + s.previewRoom}>
-          本机整合版 · 演示案卷与巡检数据 · 不连接生产库
+          初版蓝 · 研究版预览 · 演示数据，与正式站隔离
         </div>
       )}
     </>

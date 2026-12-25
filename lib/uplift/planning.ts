@@ -70,7 +70,10 @@ export function caseSignals(rows: CaseSummary[], calendar = false): CaseSignal[]
       location.match(
         /(广州|深圳|厦门|上海|北京|成都|武汉|杭州|长沙|南京|福州)(?:限定|指定门店|全市门店)/,
       )?.[1];
-    const city = local || (/全国(?:门店|上市|上线|范围)/.test(location) ? "全国" : "");
+    const city =
+      c.areaHint && local && local.replace(/市$/, "") !== c.areaHint
+        ? ""
+        : c.areaHint || local || (/全国(?:门店|上市|上线|范围)/.test(location) ? "全国" : "");
     return [
       {
         id: c.id,

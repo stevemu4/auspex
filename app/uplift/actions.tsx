@@ -151,7 +151,11 @@ export function ImportSales({ version }: { version: number }) {
           accept=".json,.gz"
           aria-label="选择门店日汇总文件"
           disabled={busy}
-          onChange={(e) => void parse([...(e.target.files ?? [])], "daily")}
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = "";
+            void parse(files, "daily");
+          }}
         />
       </label>
       <details className={s.formBox}>
@@ -172,7 +176,11 @@ export function ImportSales({ version }: { version: number }) {
             accept=".xlsx"
             multiple
             disabled={busy}
-            onChange={(e) => void parse([...(e.target.files ?? [])])}
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              void parse(files);
+            }}
           />
         </label>
       </details>

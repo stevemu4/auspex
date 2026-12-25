@@ -228,7 +228,7 @@ export async function commit(
   const merge = body.decision === "merge";
   const caseId = merge ? safeId(String(body.targetCaseId || "")) : "case-" + id;
   const current = merge ? await repo.get(caseId) : null;
-  if (merge && !current) throw new Error("NOT_FOUND");
+  if (merge && (!current || current.withdrawnAt)) throw new Error("NOT_FOUND");
 
   if (current?.evidence.some((e) => e.id === job.evidence.id)) {
     await repo.reindex(caseId);

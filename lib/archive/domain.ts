@@ -196,7 +196,9 @@ export interface BriefLink {
   linkedAt: string;
   evidenceFingerprint?: string;
 }
-export type CaseSummary = Omit<CaseRecord, "evidence" | "facts" | "runs" | "material">;
+export type CaseSummary = Omit<CaseRecord, "evidence" | "facts" | "runs" | "material"> & {
+  areaHint?: string;
+};
 export interface Draft {
   brand: string;
   category: Category;
@@ -247,8 +249,17 @@ export function summary(c: CaseRecord): CaseSummary {
   void evidence;
   void facts;
   void runs;
-  void material;
-  return s;
+  const keys = ["适用地区", "地区", "适用地区／渠道", "活动范围", "地区与渠道"];
+  const raw =
+    facts?.find((f) => f.confirmedBy && keys.includes(f.key))?.value ||
+    material?.find((f) => keys.includes(f.label))?.value ||
+    "";
+  const areaHint = raw
+    .trim()
+    .match(
+      /^(全国|广州|深圳|厦门|上海|北京|成都|武汉|杭州|长沙|南京|福州)(?:市)?(?:指定门店|全市门店|门店|限定)?$/,
+    )?.[1];
+  return areaHint ? { ...s, areaHint } : s;
 }
 export function caseHitRate(c: CaseRecord, tier: number) {
   const rows = new Map(

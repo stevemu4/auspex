@@ -5,15 +5,15 @@
   overflow-wrap: anywhere;
 }
 .tools summary,
-.tools button,
+.tools.tools button,
 .tools a {
   cursor: pointer;
   color: #0866b7;
   font-weight: 600;
 }
-.tools button,
-.tools input,
-.tools select {
+.tools.tools button,
+.tools.tools input,
+.tools.tools select {
   background: white;
   border: 1px solid #bfd4ea;
   padding: 9px 13px;
@@ -45,7 +45,7 @@
   margin: 0;
   line-height: 1.6;
 }
-.tools button:hover,
+.tools.tools button:hover,
 .tools form button:first-of-type {
   background: #0866b7;
   color: white;
@@ -53,7 +53,7 @@
 .tools [role="alert"] {
   color: #a53622;
 }
-.tools button:disabled {
+.tools.tools button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
@@ -76,7 +76,7 @@
   gap: 14px;
   flex-wrap: wrap;
 }
-.top h2 {
+.top.top h2 {
   font-size: 21px;
   letter-spacing: -0.03em;
   margin: 0;
@@ -90,8 +90,8 @@
   color: #4e6580;
   line-height: 1.75;
 }
-.top a,
-.footer button {
+.top.top a,
+.week .footer button {
   margin-left: auto;
   color: #0866b7;
   font-weight: 600;
@@ -104,8 +104,8 @@
   gap: 10px;
   margin: 16px 0 8px;
 }
-.tabs button,
-.footer button {
+.week .tabs button,
+.week .footer button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -118,16 +118,16 @@
   font-size: 14px;
   font-weight: 550;
 }
-.tabs button[aria-pressed="true"] {
+.week .tabs button[aria-pressed="true"] {
   background: #0866b7;
   color: white;
 }
-.tabs button b {
+.week .tabs button b {
   margin-left: auto;
   font-size: 21px;
   font-variant-numeric: tabular-nums;
 }
-.row {
+.week .row {
   display: grid;
   grid-template-columns: 60px minmax(70px, 12%) 1fr 16px;
   align-items: center;
@@ -137,17 +137,17 @@
   border-bottom: 1px solid #e6edf6;
   min-height: 44px;
 }
-.row:hover,
+.week .row:hover,
 .judge summary:hover {
   color: #0866b7;
 }
-.row span,
-.row b {
+.week .row span,
+.week .row b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.footer button {
+.week .footer button {
   margin: 5px 0;
   padding: 7px 12px;
   font-size: 12px;
@@ -178,20 +178,20 @@
     gap: 5px;
     margin: 10px 0 4px;
   }
-  .tabs button {
+  .week .tabs button {
     flex-direction: column-reverse;
     padding: 8px 0;
     font-size: 12px;
     gap: 4px;
   }
-  .tabs button b {
+  .week .tabs button b {
     margin: 0;
     font-size: 19px;
   }
   .tabs svg {
     display: none;
   }
-  .row {
+  .week .row {
     grid-template-columns: 42px 62px 1fr 14px;
     gap: 6px;
     font-size: 13px;
@@ -199,17 +199,17 @@
   .top {
     gap: 8px;
   }
-  .top h2 {
+  .top.top h2 {
     font-size: 18px;
   }
   .footer {
     gap: 2px;
   }
-  .footer button {
+  .week .footer button {
     font-size: 12px;
   }
-  .tools input,
-  .tools select {
+  .tools.tools input,
+  .tools.tools select {
     font-size: 16px;
   }
   .tools {

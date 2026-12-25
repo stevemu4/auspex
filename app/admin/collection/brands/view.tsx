@@ -323,6 +323,52 @@ function Rhythm({
     </section>
   );
 }
+function RelatedCase({ id, brand }: { id: string; brand: string }) {
+  const [state, set] = useState<{ caseId?: string; jobId?: string; unavailable?: boolean }>();
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void fetch("/api/archive/note-link/" + encodeURIComponent(id), {
+      cache: "no-store",
+      signal: ctrl.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((x) => {
+        if (!ctrl.signal.aborted) set(x);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) set({ unavailable: true });
+      });
+    return () => ctrl.abort();
+  }, [id]);
+  if (!state) return <small>正在核对投料记录…</small>;
+  if (state.caseId)
+    return (
+      <Link className="source-link" href={"/c/" + state.caseId}>
+        查看已关联案卷 ↗
+      </Link>
+    );
+  if (state.jobId)
+    return (
+      <Link className="source-link" href={"/?ingest=1&job=" + encodeURIComponent(state.jobId)}>
+        继续官号草稿 ↗
+      </Link>
+    );
+  return (
+    <p className="fine">
+      {state.unavailable ? "暂时无法核对关联。" : "未找到这篇笔记的直接投料记录。"}
+      <Link href={"/ask?q=" + encodeURIComponent(brand)}>查同品牌案卷</Link>
+      {!state.unavailable && (
+        <>
+          {" "}
+          · <Link href="/?ingest=1">确认未收录后投料</Link>
+        </>
+      )}
+    </p>
+  );
+}
 function Evidence({
   openTrend,
   note,
@@ -435,6 +481,7 @@ function Evidence({
         <b>{saves === null ? "—" : Math.round(saves * 100) + "%"}</b> 藏赞比 ·{" "}
         {ratio === undefined ? "暂无同品牌早期比较" : ratio.toFixed(1) + "× 同品牌可比样本"}
       </p>
+      <RelatedCase key={note.id} id={note.id} brand={note.brand} />
       <p className="excerpt">{note.excerpt || "未保存正文摘录"}</p>
       <button className="more" onClick={openTrend}>
         看走势 · {note.brand}

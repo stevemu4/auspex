@@ -205,6 +205,8 @@ function ArchiveContent({
           );
           setLoadError("");
           if (canEdit && new URLSearchParams(window.location.search).get("ingest") === "1") {
+            const job = new URLSearchParams(location.search).get("job");
+            if (job && /^xhs-[a-zA-Z0-9_-]{1,95}$/.test(job)) setResumeJobId(job);
             setIngestOpen(true);
             window.history.replaceState(null, "", window.location.pathname);
           }
@@ -651,8 +653,8 @@ function ArchiveContent({
         {canEdit && <CaseTools key={detail.id + detail.version} record={detail} />}
         <div className={activityStyles.pageGrid}>
           <article className={activityStyles.sheet}>
-            <Review c={detail} busy={busy} edit={canEdit} save={change} />
             <ActivityDetail
+              review={<Review c={detail} busy={busy} edit={canEdit} save={change} />}
               record={detail}
               onAnalyze={() => router.push(`/c/${detail.id}/workbench`)}
               onManage={canEdit ? () => router.push(`/c/${detail.id}/research`) : undefined}
