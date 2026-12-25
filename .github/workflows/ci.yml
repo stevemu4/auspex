@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         include:
@@ -33,7 +33,11 @@ jobs:
       - run: npm test --prefix companions/xhs-watch
       - if: matrix.node == '22'
         run: |
-          node companions/xhs-watch/node_modules/playwright/cli.js install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            export CHROME_CHANNEL=chrome
+          else
+            node companions/xhs-watch/node_modules/playwright/cli.js install --with-deps chromium
+          fi
           node --experimental-strip-types scripts/seed-demo-all.mjs
           AUSPEX_LOCAL_PREVIEW=1 AUSPEX_PREVIEW_PRIVATE_ROOMS=1 AUSPEX_PREVIEW_ROLE=admin node node_modules/next/dist/bin/next dev --webpack -H 127.0.0.1 -p 3315 > /tmp/preview.log 2>&1 &
           server=$!
