@@ -1,5 +1,7 @@
 "use client";
 
+import { visibleBoard, type Sheet } from "../../../lib/packaging/board";
+import { readReply, connectionMessage } from "../../archive-ui/archive-api";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -140,8 +142,6 @@ export default function PackagingLibrary({
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, []);
-  const [storageReady, ready] = useState(false);
-  const [storageError, storageFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/merch/packaging", { cache: "no-store", signal: controller.signal })
@@ -176,42 +176,106 @@ export default function PackagingLibrary({
       });
     return () => controller.abort();
   }, [retry, storageKey]);
+  const [saved, mark] = useState<Sheet>();
+  const [saving, sending] = useState(false);
+  const [storageError, storageFailed] = useState("");
+  const [refresh, checkAgain] = useState(0);
+  const dirty = !!saved && saved !== moodboard;
+  const boardUrl = "/api/merch/packaging/board";
   useEffect(() => {
-    let active = true;
-    try {
-      for (const k of Object.keys(localStorage))
-        if (k.startsWith(prefix) && k !== storageKey) localStorage.removeItem(k);
-    } catch {}
-    queueMicrotask(() => {
-      if (active) {
-        setMoodboard(loadMoodboard(storageKey));
-        ready(true);
-      }
-    });
+    if (syncState !== "ready" || dirty || saving) return;
+    const ctrl = new AbortController();
+    const refreshOnFocus = () => checkAgain((n) => n + 1);
+    window.addEventListener("focus", refreshOnFocus);
+    void fetch(boardUrl, { cache: "no-store", signal: ctrl.signal })
+      .then(async (res) => {
+        if ([401, 403].includes(res.status)) {
+          window.location.replace("/");
+          return;
+        }
+        const { sheet, fresh } = await readReply(res);
+        if (ctrl.signal.aborted) return;
+        let value = sheet;
+        if (fresh) {
+          const local = loadMoodboard(storageKey);
+          if (local.ids.length)
+            value = visibleBoard(local, new Set([...initial, ...extra].map((x) => x.id)));
+        }
+        mark(sheet);
+        setMoodboard(value);
+        storageFailed("");
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) storageFailed(connectionMessage(e));
+      });
     return () => {
-      active = false;
+      ctrl.abort();
+      window.removeEventListener("focus", refreshOnFocus);
     };
-  }, [storageKey]);
+  }, [syncState, dirty, saving, storageKey, initial, extra, refresh]);
   useEffect(() => {
-    if (!storageReady || syncState !== "ready") return;
-    try {
-      const visible = new Set([...initial, ...extra].map((x) => x.id));
-      const ids = moodboard.ids.filter((id) => visible.has(id));
-      const notes = Object.fromEntries(
-        ids
-          .filter((id) => typeof moodboard.notes[id] === "string")
-          .map((id) => [id, moodboard.notes[id]]),
-      );
-      const photos = Object.fromEntries(
-        ids
-          .filter((id) => typeof moodboard.photos[id] === "string")
-          .map((id) => [id, moodboard.photos[id]]),
-      );
-      localStorage.setItem(storageKey, JSON.stringify({ ...moodboard, ids, notes, photos }));
-    } catch {
-      queueMicrotask(() => storageFailed(true));
-    }
-  }, [storageReady, storageKey, syncState, initial, extra, moodboard]);
+    if (!dirty || saving || storageError || syncState !== "ready") return;
+    const before = moodboard;
+    const timer = setTimeout(() => {
+      sending(true);
+      void fetch(boardUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ base: saved, desired: before }),
+      })
+        .then(async (r) => {
+          if ([401, 403].includes(r.status)) {
+            window.location.replace("/");
+            return;
+          }
+          const data = await readReply(r);
+          mark(before);
+          try {
+            localStorage.removeItem(storageKey);
+          } catch {}
+          if (!data.sheet) throw Error("请刷新核对保存结果");
+        })
+        .catch((e) => storageFailed(connectionMessage(e)))
+        .finally(() => sending(false));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [dirty, saving, storageError, moodboard, saved, storageKey, syncState]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const storageReady = !!saved && syncState === "ready";
+  const boardStatus = (
+    <small role="status" style={{ color: storageError ? "#a13014" : "#375672" }}>
+      {storageError ? (
+        <>
+          未保存 · {storageError} 请先导出。
+          <button
+            type="button"
+            onClick={() => {
+              storageFailed("");
+              checkAgain((n) => n + 1);
+            }}
+          >
+            重试
+          </button>
+        </>
+      ) : syncState === "failed" ? (
+        "资料不完整 · 已暂停保存"
+      ) : !storageReady ? (
+        "正在读取灵感板"
+      ) : dirty || saving ? (
+        "正在保存…"
+      ) : (
+        "已同步至账号"
+      )}
+    </small>
+  );
   useEffect(() => {
     const url = similarSource?.thumbUrl;
     return () => {
@@ -280,6 +344,42 @@ export default function PackagingLibrary({
     };
   }, [merged]);
 
+  const initialSearch = useRef(params.get("q"));
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active && initialSearch.current) void runTextSearch(initialSearch.current);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!detailId && !compareOpen && !moodOpen) return;
+    const prior = document.activeElement;
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    dialog?.querySelector<HTMLElement>("button,input")?.focus();
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialog) return;
+      const controls = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          "button:enabled,input:enabled,a[href],textarea:enabled,[tabindex='0']",
+        ),
+      ).filter((el) => el.offsetWidth);
+      if (e.shiftKey && document.activeElement === controls[0]) {
+        e.preventDefault();
+        controls.at(-1)?.focus();
+      } else if (!e.shiftKey && document.activeElement === controls.at(-1)) {
+        e.preventDefault();
+        controls[0]?.focus();
+      }
+    };
+    document.addEventListener("keydown", trap);
+    return () => {
+      document.removeEventListener("keydown", trap);
+      if (prior instanceof HTMLElement) prior.focus();
+    };
+  }, [detailId, compareOpen, moodOpen]);
   async function runTextSearch(rawQuery: string) {
     const q = rawQuery.trim();
     abortRef.current?.abort();
@@ -844,7 +944,7 @@ export default function PackagingLibrary({
       </section>
 
       {notice && <div className={s.notice}>{notice}</div>}
-      {storageError && <p role="alert">浏览器无法保存灵感板，请及时导出。</p>}
+      {boardStatus}
       {syncWarning && (
         <div role="alert" className={s.notice}>
           {syncWarning}{" "}
@@ -1107,6 +1207,15 @@ export default function PackagingLibrary({
                 <article key={item.id} className={s.card} data-selected={inCompare}>
                   <div
                     className={s.mediaFrame}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={"查看包材 " + item.name}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                     onClick={() => {
                       setDetailId(item.id);
                       setDetailPhotoIdx(0);
@@ -1185,6 +1294,7 @@ export default function PackagingLibrary({
                         type="button"
                         className={s.cardAction}
                         data-active={inMood}
+                        disabled={!storageReady}
                         onClick={() => toggleMood(item.id)}
                       >
                         <Bookmark size={12} /> {inMood ? "已收藏" : "灵感板"}
@@ -1400,6 +1510,7 @@ export default function PackagingLibrary({
                       <button
                         type="button"
                         className={s.btnSoft}
+                        disabled={!storageReady}
                         onClick={() => toggleMood(detailEntry.id)}
                       >
                         <Bookmark size={14} />{" "}
@@ -1515,7 +1626,10 @@ export default function PackagingLibrary({
             <div className={s.modalHead}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1 }}>
                 <Bookmark size={18} />
+                {boardStatus}
                 <input
+                  disabled={!storageReady}
+                  maxLength={128}
                   value={moodboard.name}
                   onChange={(e) => setMoodboard((prev) => ({ ...prev, name: e.target.value }))}
                   aria-label="灵感板名称"
@@ -1576,6 +1690,8 @@ export default function PackagingLibrary({
                       <textarea
                         rows={2}
                         placeholder="添加设计师批注（例如：可借鉴宽底结构与哑金烫印，打样时测试 230g 白卡替代成本）…"
+                        disabled={!storageReady}
+                        maxLength={3000}
                         value={moodboard.notes[item.id] || ""}
                         onChange={(e) =>
                           setMoodboard((prev) => ({
@@ -1585,7 +1701,12 @@ export default function PackagingLibrary({
                         }
                       />
                     </div>
-                    <button type="button" className={s.btn} onClick={() => toggleMood(item.id)}>
+                    <button
+                      type="button"
+                      className={s.btn}
+                      disabled={!storageReady}
+                      onClick={() => toggleMood(item.id)}
+                    >
                       移除
                     </button>
                   </div>
