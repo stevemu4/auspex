@@ -109,6 +109,7 @@ export async function requireSpendRoom(
   store: ProviderLedgerStore = atomicBlobStore(),
   now = Date.now(),
   capOverride?: number,
+  share = 1,
 ) {
   let snapshot;
   try {
@@ -122,7 +123,9 @@ export async function requireSpendRoom(
   } catch {
     throw new SpendBlocked("SPEND_LEDGER_UNAVAILABLE");
   }
-  const cap = (capOverride ?? snapshot.dailySpendCapCny) * 1e9;
+  const cap = Math.floor(
+    Math.min(capOverride ?? snapshot.dailySpendCapCny, snapshot.dailySpendCapCny) * 1e9 * share,
+  );
   if (snapshot.spentNanoCny >= cap || snapshot.spentNanoCny + reserveNanoCny > cap)
     throw new SpendBlocked("GLOBAL_SPEND_CAP");
   let balance;

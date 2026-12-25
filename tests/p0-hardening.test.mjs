@@ -25,14 +25,14 @@ test("P0: spendEnabled defaults on and collectionBudgetShare reserves interactiv
 });
 
 test("P0: future holiday calendar stays unknown unless explicitly verified via env", () => {
-  const ts = Date.parse("2027-05-03T10:00:00+08:00");
+  const ts = Date.parse("2028-05-03T10:00:00+08:00");
   assert.equal(hasVerifiedHolidayCalendar(2026, {}), true);
-  assert.equal(hasVerifiedHolidayCalendar(2027, {}), false);
+  assert.equal(hasVerifiedHolidayCalendar(2028, {}), false);
   assert.equal(priceWindow(ts, {}), "unknown");
-  const env = { AUSPEX_VERIFIED_HOLIDAYS: JSON.stringify({ 2027: [["05-01", "05-05"]] }) };
-  assert.equal(hasVerifiedHolidayCalendar(2027, env), true);
+  const env = { AUSPEX_VERIFIED_HOLIDAYS: JSON.stringify({ 2028: [["05-01", "05-05"]] }) };
+  assert.equal(hasVerifiedHolidayCalendar(2028, env), true);
   assert.equal(priceWindow(ts, env), "offpeak");
-  assert.equal(priceWindow(Date.parse("2027-05-06T10:00:00+08:00"), env), "peak");
+  assert.equal(priceWindow(Date.parse("2028-05-08T10:00:00+08:00"), env), "peak");
 });
 
 test("P0: private room allowlist is opt-in UUID-only and preview bypass never activates in production", () => {

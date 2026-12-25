@@ -18,6 +18,8 @@ export async function collectImage(
     url = item.images[index],
     record = item.caseId ? await repo.get(item.caseId) : null;
   if (!url || !record) return { status: "skipped", reason: "没有可处理图片或案例" };
+  const model = process.env.AUSPEX_COLLECTION_IMAGE_MODEL?.trim();
+  if (!manual && !model) return { status: "review", reason: "未配置已验证的图片模型，请人工核对" };
   const { bytes, contentType } = await fetchPublicAsset(url, true);
   assertSupportedRaster(bytes);
   const meta = await sharp(bytes, { limitInputPixels: 50000000 }).metadata();
@@ -36,7 +38,7 @@ export async function collectImage(
     : await provider.json(
         "/chat/completions",
         {
-          model: process.env.RBB_MODEL || "deepseek-flash",
+          model: model || "manual",
           thinking: { type: "disabled" },
           response_format: { type: "json_object" },
           max_tokens: 1500,
@@ -91,7 +93,7 @@ export async function collectImage(
     caption: f.caption,
     imageGroup: f.group,
     imageReview: manual ? undefined : "machine",
-    imageModel: process.env.RBB_MODEL || "deepseek-flash",
+    imageModel: model || "manual",
     source: item.sourceName,
     sourceLabel: manual ? "管理员复核" : "DS自动初筛 · 待人工复核",
     text: f.reason,

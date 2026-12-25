@@ -51,7 +51,9 @@ const HOLIDAYS_2026 = [
   ["10-01", "10-07"],
 ];
 
+import { holidays2027 } from "./holidays.ts";
 const VERIFIED_HOLIDAYS: Record<number, Array<[string, string]>> = {
+  2027: holidays2027,
   2026: HOLIDAYS_2026 as Array<[string, string]>,
 };
 

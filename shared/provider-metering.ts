@@ -1,5 +1,10 @@
 import { dnsFallbackFetch } from "./dns-fetch.ts";
-import { spendEnabled, requireSpendRoom, worstCallNanoCny } from "./spend-budget.ts";
+import {
+  collectionBudgetShare,
+  spendEnabled,
+  requireSpendRoom,
+  worstCallNanoCny,
+} from "./spend-budget.ts";
 import { lockPlanJob } from "./plan-execution.ts";
 import { atomicBlobStore } from "./atomic-blob-store.ts";
 import {
@@ -379,9 +384,13 @@ export async function fetchMeteredJson(
   const key = await providerEventKey(call);
   const intentKey = key.replace("provider-usage-events/", "provider-call-intents/");
   // A repeated execution ID cannot issue another paid request, even after abort.
+  const share =
+    call.attribution?.kind === "system" && call.attribution.operation === "collection"
+      ? collectionBudgetShare()
+      : 1;
   const reserve = async () => {
     if (reservedNanoCny !== undefined)
-      await requireSpendRoom(reservedNanoCny, store, call.startedAt);
+      await requireSpendRoom(reservedNanoCny, store, call.startedAt, undefined, share);
     try {
       await store.setJSON(
         intentKey,
@@ -396,7 +405,13 @@ export async function fetchMeteredJson(
     }
   };
   if (reservedNanoCny !== undefined && store.reserveProviderCall) {
-    const { dailySpendCapCny } = await requireSpendRoom(reservedNanoCny, store, call.startedAt);
+    const { dailySpendCapCny } = await requireSpendRoom(
+      reservedNanoCny,
+      store,
+      call.startedAt,
+      undefined,
+      share,
+    );
     await store.reserveProviderCall(
       intentKey,
       {
@@ -404,7 +419,7 @@ export async function fetchMeteredJson(
         budgetGuarded: reservedNanoCny !== undefined,
       },
       reservedNanoCny,
-      dailySpendCapCny * 1e9,
+      Math.floor(dailySpendCapCny * 1e9 * share),
     );
   } else if (reservedNanoCny === undefined) await reserve();
   else {
@@ -460,7 +475,16 @@ export async function fetchMeteredJson(
     await recordProviderCall(
       {
         ...call,
-        reservedNanoCny,
+        // Only release an explicit pre-inference rejection. Keep uncertain calls reserved.
+        reservedNanoCny:
+          outcome === "http_error" &&
+          [400, 401, 402, 403, 413, 422, 429].includes(status) &&
+          payload.error &&
+          !payload.usage &&
+          !payload.choices &&
+          reservedNanoCny !== undefined
+            ? 0
+            : reservedNanoCny,
         usage: payload.usage ?? null,
         outcome,
         finishReason: choices?.[0]?.finish_reason,

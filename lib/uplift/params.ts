@@ -1,3 +1,4 @@
+import { holidays2027 } from "../../shared/holidays.ts";
 import { plusDays } from "./types.ts";
 export const params = {
   window: 42,
@@ -15,6 +16,9 @@ export const params = {
 };
 // State Council holiday notices for 2025 and 2026. Sales are stored in fen.
 const ranges = [
+  ...holidays2027.map(
+    ([start, end]) => ["2027-" + start, Number(end.slice(3)) - Number(start.slice(3)) + 1] as const,
+  ),
   ["2025-01-01", 1],
   ["2025-01-28", 8],
   ["2025-04-04", 3],
@@ -32,4 +36,4 @@ const ranges = [
 export const holidays = new Set(
   ranges.flatMap(([day, count]) => Array.from({ length: count }, (_, i) => plusDays(day, i))),
 );
-export const algorithmVersion = "same-store-1.0-cn2026";
+export const algorithmVersion = "same-store-1.0-cn2027";

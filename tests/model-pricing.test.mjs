@@ -47,8 +47,8 @@ test("Beijing peak boundaries, weekends, holidays and unknown future calendar", 
   }
   assert.equal(priceWindow(Date.parse("2026-10-01T10:00:00+08:00")), "offpeak");
   assert.equal(priceWindow(Date.parse("2026-10-10T10:00:00+08:00")), "offpeak");
-  assert.equal(priceWindow(Date.parse("2027-05-03T10:00:00+08:00")), "unknown");
-  assert.equal(priceWindow(Date.parse("2027-05-03T22:00:00+08:00")), "offpeak");
+  assert.equal(priceWindow(Date.parse("2028-05-03T10:00:00+08:00")), "unknown");
+  assert.equal(priceWindow(Date.parse("2028-05-03T22:00:00+08:00")), "offpeak");
 });
 
 test("cache details accept OpenAI shape and miss-only shape, and unknown cache yields a range", () => {
