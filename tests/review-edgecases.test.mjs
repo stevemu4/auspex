@@ -1,4 +1,5 @@
 // Synthetic provider fixtures exercise legacy count quotas; global money enforcement has its own default-on integration suites.
+process.env.AUSPEX_COLLECTION_IMAGE_MODEL = "fixture-vision";
 process.env.AUSPEX_SPEND_GATE_ENABLED = "false";
 // Codex 复核的 6 个反例（2026-10-28），断言已从“缺陷存在”改为期望的正确行为；另加两项生命周期集成测试和写入回退测试。
 import test from "node:test";

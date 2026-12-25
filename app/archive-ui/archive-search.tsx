@@ -1,5 +1,6 @@
 "use client";
-import { inCalendarMonth } from "../../lib/archive/calendar-view";
+import { findCases } from "../../lib/intelligence/query";
+import { readReply, connectionMessage } from "./archive-api";
 import { archiveSearchUrl } from "../../lib/archive/search-state";
 import { brandColor } from "../../lib/archive/brand-colors";
 import Link from "next/link";
@@ -51,7 +52,9 @@ export function ArchiveSearch({
   const [lastBrief, setBrief] = useState<{ key: string; value: ForwardBrief } | null>(null);
   const briefKey = JSON.stringify([goal, category, season, targetThreshold, focusIp, selected]);
   const brief = lastBrief?.key === briefKey ? lastBrief.value : null;
-  const report = lastReport?.question === query.trim() ? lastReport : null;
+  const [reportType, scope] = useState(type);
+  const report = lastReport?.question === query.trim() && reportType === type ? lastReport : null;
+  const [limit, more] = useState(40);
   const [error, setError] = useState("");
   const [retry, reload] = useState(0);
   const request = useRef(0);
@@ -85,7 +88,23 @@ export function ArchiveSearch({
     return () => ctrl.abort();
   }, [tab, radar, retry]);
 
-  async function runAiResearch(q: string) {
+  useEffect(() => {
+    let active = true;
+    try {
+      if (
+        tab === "research" &&
+        query.trim() &&
+        sessionStorage.getItem("auspex-last-report") === archiveSearchUrl(query, type)
+      )
+        queueMicrotask(() => {
+          if (active) void runAiResearch(query, type);
+        });
+    } catch {}
+    return () => {
+      active = false;
+    };
+  }, [query, type, tab]);
+  async function runAiResearch(q: string, filter: string) {
     const question = q.trim();
     if (!question) return;
     const id = ++request.current;
@@ -96,15 +115,20 @@ export function ArchiveSearch({
       const res = await fetch("/api/intelligence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "research", question }),
+        body: JSON.stringify({ action: "research", question, type: filter }),
       });
-      if (!res.ok) throw Error();
-      const data = await res.json();
-      if (id === request.current) setReport(data);
-    } catch {
-      if (id === request.current) setError("研判未完成，请检查连接后重新检索。");
+      const data = await readReply(res);
+      if (id === request.current) {
+        scope(filter);
+        setReport(data);
+        try {
+          sessionStorage.setItem("auspex-last-report", archiveSearchUrl(question, filter));
+        } catch {}
+      }
+    } catch (e) {
+      if (id === request.current) setError(connectionMessage(e));
     } finally {
-      if (id === request.current) setResearchBusy(false);
+      setResearchBusy(false);
     }
   }
   async function runConceptGenerator() {
@@ -151,28 +175,9 @@ export function ArchiveSearch({
     }
   }
 
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = filtered.filter((c) => {
-    const haystack = [
-      c.brandName,
-      c.title,
-      c.mechanic,
-      c.threshold,
-      ...(c.merch || []),
-      ...(c.platforms || []),
-      c.ip?.name || "",
-      c.ip?.kind || "",
-      c.start,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return words.every((w) =>
-      /^\d{4}-(0[1-9]|1[0-2])$/.test(w) ? inCalendarMonth(c, w) : haystack.includes(w),
-    );
-  });
-
+  const hits = findCases(filtered, query);
   const promptPresets = [
-    "双杯 保温袋",
+    "哪些品牌用了保温袋",
     "宋韵青瓷 特种纸 烫金包装",
     "返场 排队",
     new Date().toISOString().slice(0, 7),
@@ -198,7 +203,8 @@ export function ArchiveSearch({
         </p>
       )}
       <p className={s.muted}>
-        按关键词查找可见案卷、包材与官号记录。统计基于当前样本，企划草案供打样讨论。
+        可以直接提问。案卷按活动日匹配，「最近」指近 90
+        天。企划使用固定模板生成参考提纲，供打样讨论。
       </p>
 
       <div className={hub.hubTabs} role="tablist" aria-label="研究模式切换">
@@ -233,7 +239,7 @@ export function ArchiveSearch({
             setTab("concept");
           }}
         >
-          <Lightbulb size={14} /> 正向企划 & 概念生成
+          <Lightbulb size={14} /> 正向企划 · 参考提纲
         </button>
       </div>
 
@@ -479,7 +485,12 @@ export function ArchiveSearch({
 
               <div className={hub.citeRow}>
                 {brief.citations.map((c) => (
-                  <Link key={c.code} href={c.href} className={hub.citeLink} prefetch={false}>
+                  <Link
+                    key={c.code}
+                    href={c.kind === "case" ? archiveSearchUrl(query, type, c.id) : c.href}
+                    className={hub.citeLink}
+                    prefetch={false}
+                  >
                     [{c.code}] {c.brand} · {c.title}
                   </Link>
                 ))}
@@ -504,7 +515,7 @@ export function ArchiveSearch({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && query.trim()) {
                     e.preventDefault();
-                    void runAiResearch(query);
+                    void runAiResearch(query, type);
                   }
                 }}
               />
@@ -512,7 +523,7 @@ export function ArchiveSearch({
                 type="button"
                 className={hub.primaryBtn}
                 disabled={researchBusy || !query.trim()}
-                onClick={() => void runAiResearch(query)}
+                onClick={() => void runAiResearch(query, type)}
               >
                 <Sparkles size={13} /> {researchBusy ? "研判中…" : "跨库智能研判"}
               </button>
@@ -540,7 +551,7 @@ export function ArchiveSearch({
                 className={s.textbtn}
                 onClick={() => {
                   setQuery(tag);
-                  void runAiResearch(tag);
+                  void runAiResearch(tag, type);
                 }}
               >
                 ✦ {tag}
@@ -587,7 +598,12 @@ export function ArchiveSearch({
               {report.citations.length > 0 && (
                 <div className={hub.citeRow}>
                   {report.citations.map((c) => (
-                    <Link key={c.code} href={c.href} className={hub.citeLink} prefetch={false}>
+                    <Link
+                      key={c.code}
+                      href={c.kind === "case" ? archiveSearchUrl(query, type, c.id) : c.href}
+                      className={hub.citeLink}
+                      prefetch={false}
+                    >
                       [{c.code}] {c.brand} · {c.title}
                     </Link>
                   ))}
@@ -631,7 +647,7 @@ export function ArchiveSearch({
             )}
           </div>
           <ul className={s.hits}>
-            {hits.map((c) => (
+            {hits.slice(0, limit).map((c) => (
               <li key={c.id} className={s.hitRow}>
                 <Link
                   prefetch={false}
@@ -656,6 +672,11 @@ export function ArchiveSearch({
               </li>
             ))}
           </ul>
+          {hits.length > limit && (
+            <button className={hub.primaryBtn} onClick={() => more(limit + 40)}>
+              再看 {Math.min(40, hits.length - limit)} 份
+            </button>
+          )}
         </>
       )}
     </>

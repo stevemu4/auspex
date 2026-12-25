@@ -57,6 +57,7 @@ export type ExecutiveRadar = {
   scopeNotes: string[];
 };
 
+import { findCases, parseQuestion } from "./query.ts";
 export type ResearchReport = {
   question: string;
   engine: "evidence-engine";
@@ -64,6 +65,8 @@ export type ResearchReport = {
   coverage: {
     casesScanned: number;
     casesMatched: number;
+    casesShown: number;
+    sourceHosts: number;
     packagingMatched: number;
     xhsMatched: number;
   };
@@ -375,58 +378,32 @@ export function buildExecutiveRadar({
 }
 
 export function runCrossModuleResearch({
+  verified = new Map<string, string>(),
   question,
   cases,
   packaging = [],
   xhsBoard = null,
 }: {
   question: string;
+  verified?: ReadonlyMap<string, string>;
   cases: CaseSummary[];
   packaging?: PackagingEntry[];
   xhsBoard?: Board | null;
 }): ResearchReport {
-  const q = normalize(question);
-  const tokens = q
-    .split(/[\s,，。？?、/]+/u)
-    .map((t) => t.trim())
-    .filter(Boolean);
-
-  const scoreText = (text: string) => {
+  const { terms: tokens, since, today } = parseQuestion(question);
+  const extra = new Map<string, string>();
+  for (const p of packaging)
+    extra.set(p.project, [extra.get(p.project), "包材", p.form, p.name, p.details].join(" "));
+  const matches = findCases(cases, question, extra);
+  const matchedCases = matches.slice(0, 8);
+  const scoreText = (text: string, date?: string) => {
+    if (since && (!date || date < since || date > today)) return 0;
     const low = normalize(text);
-    if (!tokens.length) return 0;
-    let hits = 0;
-    for (const tok of tokens) {
-      if (low.includes(tok)) hits += 2;
-    }
-    return hits;
+    return tokens.every((t) => low.includes(t) || (t === "门槛" && /¥|满[0-9]/.test(text))) &&
+      (tokens.length || since)
+      ? 1
+      : 0;
   };
-
-  const matchedCases = cases
-    .map((c) => ({
-      c,
-      score: scoreText(
-        [
-          c.brandName,
-          c.title,
-          c.type,
-          c.mechanic,
-          c.threshold,
-          c.ip?.name,
-          c.ip?.kind,
-          ...(c.merch || []),
-          ...(c.platforms || []),
-          c.campaign?.context,
-          c.start,
-        ]
-          .filter(Boolean)
-          .join(" "),
-      ),
-    }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score || (b.c.start || "").localeCompare(a.c.start || ""))
-    .slice(0, 8)
-    .map((x) => x.c);
-
   const matchedPkgs = packaging
     .map((p) => {
       const tax = extractCraftTaxonomy(p);
@@ -434,6 +411,8 @@ export function runCrossModuleResearch({
         p,
         score: scoreText(
           [
+            "包材",
+            p.date,
             p.brand,
             p.name,
             p.form,
@@ -447,6 +426,7 @@ export function runCrossModuleResearch({
           ]
             .filter(Boolean)
             .join(" "),
+          p.date,
         ),
       };
     })
@@ -529,6 +509,8 @@ export function runCrossModuleResearch({
       text: `官号样本 · ${matchedXhs[0].title}`,
       citations: [xhsCodes[0]],
     });
+  const sources = new Map(matchedCases.map((c, i) => [caseCodes[i], verified.get(c.id) || ""]));
+  const sourceHosts = new Set([...sources.values()].filter(Boolean)).size;
   if (citations.length) {
     const projects = new Set([
       ...matchedCases.map((c) => c.id),
@@ -537,7 +519,12 @@ export function runCrossModuleResearch({
     const sample = matchedPkgs[0]?.form || matchedCases[0]?.type || "官号内容";
     findings.push({
       layer: "样本解读",
-      confidence: "推测",
+      confidence: enforceConfidenceCeiling(
+        "推测",
+        citations.map((c) => c.code),
+        new Set(citations.map((c) => c.code)),
+        sources,
+      ),
       text: `可围绕「${sample}」核对相近活动的参与方式。涉及 ${projects.size} 个项目，匹配记录可能同源，不能推断销售表现。`,
       citations: citations.map((c) => c.code),
     });
@@ -549,16 +536,17 @@ export function runCrossModuleResearch({
     });
   }
   const summary = citations.length
-    ? `「${question}」相关样本 · 案卷 ${matchedCases.length} 份，包材 ${matchedPkgs.length} 件，官号笔记 ${matchedXhs.length} 篇。`
+    ? `「${question}」相关样本 · 案卷命中 ${matches.length} 份，展示 ${matchedCases.length} 份，包材 ${matchedPkgs.length} 件，官号笔记 ${matchedXhs.length} 篇。`
     : "暂无依据，请缩短关键词或更换主题。";
   return {
     question,
     engine: "evidence-engine",
-    engineNote:
-      "本地关键词检索 · 空格分词，按命中数排序。最多展示 8 份案卷、6 件包材和 5 篇笔记，建议仅供验证。",
+    engineNote: `按条件同时匹配，跨库含关联包材。案卷按活动日排序，最多展示 8 份、包材 6 件、笔记 5 篇。引用案卷已确认事实涉及 ${sourceHosts} 个去重来源站点，无法证明来源独立，解读仅作推测。`,
     coverage: {
       casesScanned: cases.length,
-      casesMatched: matchedCases.length,
+      casesMatched: matches.length,
+      casesShown: matchedCases.length,
+      sourceHosts,
       packagingMatched: matchedPkgs.length,
       xhsMatched: matchedXhs.length,
     },

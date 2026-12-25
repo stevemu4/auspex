@@ -1,4 +1,5 @@
 // Synthetic provider fixtures exercise legacy count quotas; global money enforcement has its own default-on integration suites.
+process.env.AUSPEX_COLLECTION_IMAGE_MODEL = "fixture-vision";
 process.env.AUSPEX_SPEND_GATE_ENABLED = "false";
 // 验收：针对补丁后的代码。隔离 FileObjectStore + 手写的“DS 输出”，验证的是确定性流程（建任务、闸门、写回、幂等），
 // 不验证 DS 的真实判断能力，也不代表真实平台采集成功。

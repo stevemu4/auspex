@@ -1,3 +1,4 @@
+import { provenance } from "../../../lib/intelligence/query";
 import { archiveContext, failure, json } from "../../../lib/archive/access";
 import { assertSameOrigin } from "../../../lib/archive/origin";
 import { ownsPrivateRooms } from "../../../lib/archive/private-rooms";
@@ -67,7 +68,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { cases, packaging, xhsBoard } = await loadAuthorizedContext();
+    const { ctx, cases, packaging, xhsBoard } = await loadAuthorizedContext();
     const body = (await boundedBody(request, 16384).then((raw) => {
       try {
         return JSON.parse(raw.toString());
@@ -80,7 +81,18 @@ export async function POST(request: Request) {
     if (action === "research") {
       const question = typeof body?.question === "string" ? body.question.trim() : "";
       if (!question || question.length > 400) throw Error("INVALID_FIELDS");
-      return json(runCrossModuleResearch({ question, cases, packaging, xhsBoard }));
+      const narrowed = body?.type && body.type !== "全部";
+      const rows = narrowed ? cases.filter((c) => c.type === body?.type) : cases;
+      const ids = new Set(rows.map((c) => c.id));
+      const input = {
+        question,
+        cases: rows,
+        packaging: narrowed ? packaging.filter((p) => ids.has(p.project)) : packaging,
+        xhsBoard: narrowed ? null : xhsBoard,
+      };
+      const refs = runCrossModuleResearch(input).citations.filter((c) => c.kind === "case");
+      const verified = provenance(await Promise.all(refs.map((c) => ctx.repo.readableCase(c.id))));
+      return json(runCrossModuleResearch({ ...input, verified }));
     }
 
     if (action === "compare") {
