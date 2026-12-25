@@ -168,7 +168,11 @@ function median(sorted: number[]) {
         100;
 }
 function amount(c: CaseSummary) {
-  return extractYuan(c.threshold) ?? extractYuan(c.mechanic);
+  return c.threshold?.trim()
+    ? extractYuan(c.threshold)
+    : /满|消费达/.test(c.mechanic || "")
+      ? extractYuan(c.mechanic)
+      : null;
 }
 function caseCitation(c: CaseSummary, i: number): Citation {
   return {
@@ -349,6 +353,7 @@ export function buildExecutiveRadar({
       ],
     });
   const scopeNotes = [
+    `门槛统计纳入 ${priced.length} / ${cases.length} 份，排除 ${cases.length - priced.length} 份。单杯起价、换购加价、折扣、多个门槛与缺少明确金额的记录不纳入。`,
     `覆盖可见案卷 ${cases.length} 份（近 35 天开始 ${recentCases.length} 份）`,
     packaging.length
       ? `已联动包材图鉴 ${packaging.length} 件`
@@ -607,7 +612,7 @@ export function buildCompetitorMatrix({
 
   const yuans = cases.map((c) => ({
     brand: c.brandName,
-    yuan: extractYuan(c.threshold) ?? extractYuan(c.mechanic),
+    yuan: amount(c),
   }));
   const priced = yuans.filter((x) => x.yuan !== null) as Array<{ brand: string; yuan: number }>;
 

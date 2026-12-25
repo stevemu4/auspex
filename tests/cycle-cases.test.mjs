@@ -55,3 +55,9 @@ test("金额分开消费门槛、折扣、单价和换购", () => {
   ])
     assert.equal(extractYuan(v), null);
 });
+test("删除最后一条已确认门槛不能把候选金额当成已确认值", () => {
+  const c = structuredClone(base);
+  reconcile(c, c.facts[0], false);
+  c.facts.shift();
+  assert.equal(projectActivity(c).threshold, undefined);
+});

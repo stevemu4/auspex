@@ -1,5 +1,5 @@
 "use client";
-import { findCases } from "../../lib/intelligence/query";
+import { findCases, parseQuestion } from "../../lib/intelligence/query";
 import { readReply, connectionMessage } from "./archive-api";
 import { archiveSearchUrl } from "../../lib/archive/search-state";
 import { brandColor } from "../../lib/archive/brand-colors";
@@ -128,7 +128,7 @@ export function ArchiveSearch({
     } catch (e) {
       if (id === request.current) setError(connectionMessage(e));
     } finally {
-      setResearchBusy(false);
+      if (id === request.current) setResearchBusy(false);
     }
   }
   async function runConceptGenerator() {
@@ -176,6 +176,8 @@ export function ArchiveSearch({
   }
 
   const hits = findCases(filtered, query);
+  const parsed = parseQuestion(query);
+  const conditions = [parsed.relative || "", ...parsed.terms].filter(Boolean);
   const promptPresets = [
     "哪些品牌用了保温袋",
     "宋韵青瓷 特种纸 烫金包装",
@@ -254,6 +256,7 @@ export function ArchiveSearch({
             <div className={hub.trendsGrid}>
               <div className={hub.trendBox}>
                 <h3>价格与参与门槛分布</h3>
+                <p className={s.muted}>{radar.scopeNotes.find((n) => n.startsWith("门槛统计"))}</p>
                 {radar.trends.thresholdDistribution.map((b) => {
                   const max = Math.max(
                     ...radar.trends.thresholdDistribution.map((x) => x.count),
@@ -543,6 +546,29 @@ export function ArchiveSearch({
             {filters}
           </div>
 
+          {conditions.length > 0 && (
+            <div
+              className={s.filters}
+              aria-label="已识别条件"
+              style={{ flexWrap: "wrap", marginBottom: 10 }}
+            >
+              <small>同时匹配</small>
+              {conditions.map((w, i) => (
+                <button
+                  type="button"
+                  className={s.textbtn}
+                  key={i}
+                  aria-label={"移除条件 " + w}
+                  onClick={() => {
+                    setQuery(conditions.filter((_, k) => k !== i).join(" "));
+                    more(40);
+                  }}
+                >
+                  {w} ×
+                </button>
+              ))}
+            </div>
+          )}
           <div className={s.filters} aria-label="快捷研究问题">
             {promptPresets.map((tag) => (
               <button

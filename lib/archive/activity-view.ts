@@ -145,6 +145,9 @@ export function sourcePublication(e: Evidence) {
  * Never mutate the material, historical runs, or the caller's snapshot. */
 export function projectActivity(record: CaseRecord): CaseRecord {
   const content = activityContent(record);
+  // Do not turn a remaining unconfirmed candidate into an authoritative summary.
+  const indexed = (field: ActivityField, aliases: string[]) =>
+    field.confirmed || !record.facts.some((f) => aliases.includes(f.key));
 
   const split = (s: string) =>
     s
@@ -154,9 +157,20 @@ export function projectActivity(record: CaseRecord): CaseRecord {
   const kind = activityField(record, "IP 类别", [], record.ip?.kind);
   return {
     ...record,
-    ...(content.mechanic.text ? { mechanic: content.mechanic.text } : {}),
-    ...(content.threshold.text ? { threshold: content.threshold.text } : {}),
-    ...(content.partner.text
+    ...(indexed(content.mechanic, [
+      "营销机制",
+      "营销机制／权益",
+      "机制",
+      "mechanic",
+      "门槛与权益",
+    ]) && content.mechanic.text
+      ? { mechanic: content.mechanic.text }
+      : {}),
+    ...(indexed(content.threshold, ["门槛", "参与门槛", "购买门槛", "threshold"]) &&
+    content.threshold.text
+      ? { threshold: content.threshold.text }
+      : {}),
+    ...(indexed(content.partner, ["联名对象", "联名 IP", "ip"]) && content.partner.text
       ? { ip: { name: content.partner.text, kind: kind.text || "其他" } }
       : {}),
     ...(content.merch.confirmed ? { merch: split(content.merch.text) } : {}),

@@ -37,7 +37,7 @@ export function parseQuestion(text: string, now = Date.now()) {
         .filter(Boolean),
     ),
   );
-  return { terms, since, today };
+  return { terms, since, today, relative: relative?.[0] };
 }
 export function findCases(
   cases: CaseSummary[],

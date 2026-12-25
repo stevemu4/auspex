@@ -64,7 +64,7 @@ export function correctCase(c: CaseRecord, b: Record<string, unknown>, brands: B
       throw Error("PHASE_DATE_CONFLICT");
     }
   }
-  if (c.campaign?.category === c.type) c.campaign.category = type;
+  if (c.campaign && c.campaign.category === c.type) c.campaign.category = type;
   Object.assign(c, {
     title,
     brandName: brand.name,
@@ -74,6 +74,7 @@ export function correctCase(c: CaseRecord, b: Record<string, unknown>, brands: B
     start,
     end: end || undefined,
   });
+  c.signal ??= { reportPublished: false };
   if (datesChanged) {
     c.dateBasis = "待核实";
     c.signal.reviewDueAt = c.runs.length ? reviewDate(end) : undefined;

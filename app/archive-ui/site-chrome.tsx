@@ -184,6 +184,7 @@ export function SiteHeader({
       const r = await fetch("/api/auth/logout", { method: "POST" });
       if (!r.ok) throw new Error("退出失败，请重试。");
       try {
+        sessionStorage.removeItem("auspex-last-report");
         for (const k of Object.keys(localStorage))
           if (k.startsWith("auspex-packaging-board-v2:")) localStorage.removeItem(k);
       } catch {}
